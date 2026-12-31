@@ -166,6 +166,10 @@ enum class BackOutcome : std::uint8_t {
     return "empty";
 }
 
+// What `forward()` did: an entry Back popped is active again, a blocker holds the request, or there
+// is nothing to go forward to.
+enum class ForwardOutcome : std::uint8_t { Moved, Blocked, Empty };
+
 // Whether `back()` consumed the request. A pop or a modal dismissal did; `AtRoot` and `Empty` did
 // not, so the system Back stays unhandled and the embedding host applies its exit policy
 // (studio-device-profiles-v1.md section 4, rule 1). A held back is consumed: the user's Back was
@@ -227,6 +231,15 @@ public:
     // Section 2/10.1's back, in the priority order this module owns. Never fails: every outcome is
     // a defined behaviour, because "back with nothing to pop" is a normal user action, not a bug.
     [[nodiscard]] BackResult back();
+
+    // Re-enters the entry Back (or `pop_to`) popped last, with its params, query and state, as a
+    // browser's Forward does. A push that adds an entry, `reset_to` and `replace_all` empty the
+    // forward history (a replace keeps it); a blocker holds it like any other change. Bounded
+    // by `capacity` together with the stack, and not part of a restore snapshot.
+    [[nodiscard]] ForwardOutcome forward();
+    [[nodiscard]] bool can_go_forward() const noexcept {
+        return !forward_.empty();
+    }
 
     // Section 2's `pop_to`: removes every entry above `entry_id`. Popping to the active entry is a
     // successful no-op; an entry that is not in the stack is `UnknownEntry` and changes nothing.
@@ -363,7 +376,7 @@ private:
 
     // A request a blocker held: what `proceed()` replays.
     struct Held {
-        enum class Kind : std::uint8_t { Record, Back, PopTo };
+        enum class Kind : std::uint8_t { Record, Back, PopTo, Forward };
         Kind kind = Kind::Record;
         NavEntry entry;
         bool replace = false;
@@ -383,6 +396,7 @@ private:
     bool blocking_ = false;
     bool replaying_ = false;
     std::vector<NavEntry> entries_;
+    std::vector<NavEntry> forward_; // what Back popped, the next one to re-enter last
     Observable<RouteSnapshot> route_;
     std::uint64_t epoch_ = 0;
     std::uint64_t last_entry_id_ = 0;
@@ -399,5 +413,7 @@ private:
 // &controller)`): runs `back()`, publishes the pop at once so the frame that follows sees it, and
 // returns `back_consumed`. `controller` must point at a live `NavController`.
 [[nodiscard]] bool nav_back_handler(void* controller);
+// The same for Forward: true unless there is nothing to go forward to.
+[[nodiscard]] bool nav_forward_handler(void* controller);
 
 } // namespace tessera::appfw

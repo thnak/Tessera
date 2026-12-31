@@ -33,8 +33,10 @@ bool AppHost::handle_overlay_input(const ui::InputEvent& event) {
         }
         return false;
     case ui::InputEventType::PointerDown:
-        // The press still reaches whatever is under it; only the overlays close.
-        if (overlays.handle_pointer_down(event.x, event.y) > 0) {
+        // The press still reaches whatever is under it; only the overlays close. A Back button
+        // press closes nothing here: its release is the Back that dismisses, one step.
+        if (event.button != ui::PointerButton::Back && event.button != ui::PointerButton::Forward &&
+            overlays.handle_pointer_down(event.x, event.y) > 0) {
             state.loop.mark_render_dirty();
         }
         return false;
@@ -62,6 +64,11 @@ void AppHost::attach_escape_default(ui::InputRouter& router) {
     impl_->escape_routed = true;
     router.set_escape_default(
         [](void* user) { return static_cast<AppHost*>(user)->dismiss_on_escape(); }, this);
+    router.set_history_default(
+        [](void* user, bool forward) {
+            return static_cast<AppHost*>(user)->navigate_history(forward);
+        },
+        this);
 }
 
 ui::OverlayHost& AppHost::overlays() {

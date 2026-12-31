@@ -35,7 +35,10 @@ no browser/JS router runtime.
 - `push`, `pop`, `replace`, `reset`, `pop_to`, `replace_all`.
 - A stack entry has `route_id`, params, per-route state, and a stable entry id.
 - Back = pop unless the route/overlay handles it; Android back, browser-style back, and
-  keyboard shortcuts map to the same operation.
+  keyboard shortcuts map to the same operation (section 10.1, "Back and forward inputs").
+- Forward re-enters what back (or `pop_to`) left, newest first, with its params, query and state,
+  as a browser does. A push that adds an entry, `reset` and `replace_all` empty that history; a
+  replace keeps it. Stack and forward history together never exceed the stack bound.
 - Replace does not grow history; reset clears it; pop_to removes entries above the target.
 - The stack is bounded (`NavControllerConfig::capacity`, 64 by default). A push onto a full stack
   drops the oldest entry above the root and succeeds, like a browser forgetting its oldest history;
@@ -116,6 +119,7 @@ RouteMatch match(std::string_view path);
   that selects what is persisted is not specified here (see
   [`state-restoration-v1.md`](state-restoration-v1.md)).
 - Restoration is versioned; unknown/old state falls back safely.
+- The forward history is not persisted: a restored stack has nothing to go forward to.
 - Multi-window: each window has its own stack; a deep link targets a window (targeting policy: open question in section 11).
 - Logout clears user-scoped routes/state; auth screens are not restored as protected content.
 - See [`state-restoration-v1.md`](state-restoration-v1.md).
@@ -188,6 +192,19 @@ Back priority (canonical):
 2. Topmost modal/sheet navigation entry.
 3. Normal route stack pop.
 4. Root/OS exit policy (unsaved-work guard first).
+
+Forward asks the application's forward handler, else the route stack's forward history. A blocker
+holds a forward as it holds a back.
+
+Back and forward inputs, handled by the input router as default actions, so a handler that calls
+`preventDefault` (or handles the key) keeps the input:
+
+| Input | Operation |
+|---|---|
+| Mouse Back / Forward button, on release; `preventDefault` on press or release cancels | back / forward |
+| Alt+Left / Alt+Right, with no other modifier and not repeating | back / forward |
+| Browser Back / Forward key (`WM_APPCOMMAND`, `XF86Back`/`XF86Forward`, `KEY_BACK`/`KEY_FORWARD`, `BrowserBack`/`BrowserForward`) | back / forward |
+| Android system Back | back |
 
 Guard pipeline:
 

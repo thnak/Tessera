@@ -38,6 +38,8 @@ public:
     void replace(std::string_view path);
     // False at the root.
     bool back();
+    // False when nothing was popped since the last push.
+    bool forward();
 
     // The active location without its query, the pattern it matches (empty: none), and one param
     // or query value of it.
@@ -52,6 +54,7 @@ private:
     std::vector<std::string> patterns_;
     std::optional<tessera::appfw::RouteTable> table_;
     std::vector<std::string> history_{"/"};
+    std::vector<std::string> forward_;
 };
 
 } // namespace tessera::dev

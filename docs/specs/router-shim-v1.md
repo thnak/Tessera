@@ -38,6 +38,7 @@ spec and that file are the same facts and the shim tests name every row.
 | `navigate(to)` | supported | one expression argument, a path string | `navigate.push(to)` |
 | `navigate(to, { replace })` | supported | `replace` as a boolean literal, no other option | `.replace(to)` or `.push(to)` |
 | `navigate(-1)` | supported | exactly `-1`, no options | `navigate.back()` |
+| `navigate(1)` | supported | exactly `1`, no options | `navigate.forward()` |
 | `Routes`, `Route` | supported | `<Routes>` holding `<Route path="/p" element={<X />} />`, `path` a static pattern of the app root's `RouteTable` (relative or absolute; a relative one resolves against the parent route, and at the top against `/`; absolute-under-parent when nested), `element` a JSX element; `<Route index element>` and `<Route path element>` with nested `Route` children (a layout, `path` optional); a `className` static string on a non-spliced `Routes` (issue #1237) | a `Fragment` (a `View` when `Routes` is the root or sits in an expression) of `tesseraRoutePattern === "/p" && <X />` children over `useObservable(router.pattern)`; the `className` is the wrapper `View`'s class; a layout shows for every pattern beneath it and receives the matching child as its children (section 4.1) |
 | `Navigator` | supported | `<Navigator effect="slide" duration="normal" easing="ease-in-out" sharedElements={false}>` holding the `<Routes>`; the props are literals, all optional; one per component. Not an import: a Tessera element that the shim pass owns ([ADR-152](../../decisions/ADR-152-navigator-route-transitions.md)) | a `Fragment` plus a mount effect `router.set_transition(effect, ms, easing, shared)`; the router service runs every push, pop and replace that changes the screen as a view transition |
 | `Outlet` | supported | `<Outlet />` inside an element of a layout component that declares `children: Children`; the one prop is `context={ctx}` (see `useOutletContext`) | the layout's `{children}` slot (section 4.1) |
@@ -62,7 +63,7 @@ spec and that file are the same facts and the shim tests name every row.
 
 `useLocation` as a whole object (`const location = useLocation();`), a member other than `pathname`/`search`/`hash` (`state`, `key`), an argument, and use inside a custom hook are `TESSERA_SHIM_FORM`. `search` and `hash` are always empty today: the route carries typed params, not a query or fragment.
 
-`navigate(n)` with another number, a location object (`{ pathname }`), a state/relative/viewTransition
+`navigate(n)` with a number other than `-1` and `1`, a location object (`{ pathname }`), a state/relative/viewTransition
 option, no argument and more than two arguments are `TESSERA_SHIM_FORM`. `useNavigate` with an
 argument, as a destructuring or inside a custom hook is `TESSERA_SHIM_FORM`.
 
@@ -207,6 +208,7 @@ exactly when the condition first holds.
 | `push(path)` | `NavController::push` | route match, typed params and the route's duplicate policy apply |
 | `replace(path)` | `NavController::replace` | history does not grow |
 | `back()` | `NavController::back` | modal/sheet first, then pop; at root is reported, not an error |
+| `forward()` | `NavController::forward` | re-enters what back left; nothing to go to is not an error |
 | `param(key)` | none (read) | the keyed string observable of one route param, created on first use (at attach, never in a frame), stable for the service's life, republished with the location; empty when the active route lacks the key |
 | `pathname()`, `search()`, `hash()` | none (read) | scalar `Observable<std::string>` for `useLocation`, republished at the frame boundary from `NavController::route()`; the path is rebuilt from the route pattern and its params (percent-encoded), `NavRouterService` takes the window's scheduler |
 | `set_block(key, when)` | `set_blocking` | the keyed hold a blocker lowers to (ADR-116): sets or clears the flag `key`, the controller blocks while `block(true)` or any key is set; `NavRouterService` is also the unload guard (`on_terminate_requested` defers while blocking) |

@@ -143,6 +143,10 @@ ui::KeyCode logical_key(WPARAM virtual_key) {
         return ui::key::kMeta;
     case VK_CAPITAL:
         return ui::key::kCapsLock;
+    case VK_BROWSER_BACK:
+        return ui::key::kBrowserBack;
+    case VK_BROWSER_FORWARD:
+        return ui::key::kBrowserForward;
     default:
         return ui::key::kUnknown;
     }
@@ -410,6 +414,16 @@ bool Win32InputTranslator::handle(HWND window, UINT message, WPARAM wparam, LPAR
         push(event);
         // System keys (Alt combinations, F10) must still reach DefWindowProc.
         return message == WM_KEYDOWN || message == WM_KEYUP;
+    }
+    case WM_APPCOMMAND: { // devices that report neither a button nor a key
+        ui::InputEvent event;
+        event.type = ui::InputEventType::KeyDown;
+        if ((event.key = app_command_key(lparam)) == ui::key::kUnknown) {
+            return false;
+        }
+        push(event);
+        result = TRUE;
+        return true;
     }
     case WM_SYSCOMMAND: {
         // A lone Alt or F10 asks the system for its menu loop, which would take the next keys from

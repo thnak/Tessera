@@ -16,6 +16,7 @@
 #endif
 
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "win32_pointer_translation.hpp"
 #include "win32_text_store_model.hpp"
 
@@ -24,6 +25,18 @@
 #include <windows.h>
 
 namespace tessera::hal {
+
+// The key a `WM_APPCOMMAND` stands for: browser back and forward; unknown for every other command.
+[[nodiscard]] inline ui::KeyCode app_command_key(LPARAM lparam) {
+    switch (GET_APPCOMMAND_LPARAM(lparam)) {
+    case APPCOMMAND_BROWSER_BACKWARD:
+        return ui::key::kBrowserBack;
+    case APPCOMMAND_BROWSER_FORWARD:
+        return ui::key::kBrowserForward;
+    default:
+        return ui::key::kUnknown;
+    }
+}
 
 // Translates Win32 mouse, touch/pen (WM_POINTER*, WM_TOUCH fallback), IME/text (WM_IME_*,
 // WM_CHAR), wheel, keyboard and character messages into ui::InputEvent and pushes them into the

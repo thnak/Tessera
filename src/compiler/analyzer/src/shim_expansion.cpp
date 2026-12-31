@@ -6,6 +6,7 @@
 //   navigate("/orders")                  ->  navigate.push("/orders")
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
 //   navigate(-1)                         ->  navigate.back()
+//   navigate(1)                          ->  navigate.forward()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //   const { pathname } = useLocation();  ->  shim_location.cpp
 // Zustand: shim_store.cpp; forms: shim_forms.cpp. The output is subset code, adding no IR kind.
@@ -398,7 +399,6 @@ private:
         });
     }
 
-    // `navigate(-1)`: a unary minus applied to the literal 1.
     [[nodiscard]] static bool is_minus_one(const Expr& arg) {
         return arg.kind == ExprKind::Unary && arg.text == "-" && arg.operands.size() == 1 &&
                arg.operands[0] && arg.operands[0]->kind == ExprKind::Number &&
@@ -426,16 +426,18 @@ private:
         bool keep_argument = true;
         if (argc == 0 || argc > 2) {
             sink_.error(kForm, "`navigate` takes a path and an optional options object", call.span,
-                        "write `navigate(\"/path\")` or `navigate(-1)`");
+                        "write `navigate(\"/path\")`, `navigate(-1)` or `navigate(1)`");
             return;
         }
         const Expr& first = *call.operands[1];
         if (is_minus_one(first) && argc == 1) {
             method = "back";
             keep_argument = false;
+        } else if (first.kind == ExprKind::Number && first.number == 1.0 && argc == 1) {
+            method = "forward", keep_argument = false;
         } else if (first.kind == ExprKind::Number || first.kind == ExprKind::Unary) {
-            sink_.error(kForm, "`navigate(n)` with a number is supported only as `navigate(-1)`",
-                        first.span, "use `navigate(-1)`, or navigate to a path");
+            sink_.error(kForm, "`navigate(n)` takes only `-1` (back) or `1` (forward)", first.span,
+                        "use `navigate(-1)` or `navigate(1)`, or navigate to a path");
             return;
         } else if (first.kind == ExprKind::Object) {
             sink_.error(kForm, "`navigate` takes a path string, not a location object", first.span,

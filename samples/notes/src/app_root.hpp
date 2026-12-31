@@ -51,6 +51,10 @@ class CommittingRouter final : public tessera::appfw::RouterService {
         inner_->back();
         (void)controller_->commit();
     }
+    void forward() override {
+        inner_->forward();
+        (void)controller_->commit();
+    }
     [[nodiscard]] tessera::appfw::NavigationErrorCode last_error() const noexcept override {
         return inner_->last_error();
     }

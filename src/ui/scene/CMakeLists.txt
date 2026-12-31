@@ -40,6 +40,7 @@ add_library(tessera_scene STATIC
     hover_dispatch.cpp
     input_dispatch.cpp
     input_dispatch_click.cpp
+    input_dispatch_history.cpp
     input_dispatch_scrollbar.cpp
     menubar_activation.cpp
     input_router_state.cpp

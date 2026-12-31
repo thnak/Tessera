@@ -36,8 +36,10 @@ NavController::NavController(const RouteTable& table, ui::UpdateScheduler& sched
         config_.capacity = NavControllerConfig{}.capacity;
     }
     entries_.reserve(config_.capacity);
+    forward_.reserve(config_.capacity);
     if (config_.host_driven) {
-        scheduler.set_route_driver({this, &NavController::frame_boundary});
+        scheduler.set_route_driver(
+            {this, &NavController::frame_boundary, &nav_back_handler, &nav_forward_handler});
     }
 }
 
@@ -149,6 +151,7 @@ std::expected<PushOutcome, NavigationError> NavController::record(NavEntry entry
         ++evicted_;
     }
     entries_.push_back(std::move(entry));
+    forward_.clear(); // a new push replaces what Back left behind
     touch();
     return PushOutcome::Committed;
 }
@@ -214,12 +217,32 @@ BackResult NavController::back() {
         return result;
     }
     const bool modal = presentation_is_dismissible(entries_.back().presentation);
+    forward_.push_back(std::move(entries_.back()));
     entries_.pop_back();
     pending_transition_kind_ = NavTransitionKind::Pop;
     touch();
     result.outcome = modal ? BackOutcome::DismissedModal : BackOutcome::Popped;
     result.active_entry = entries_.back().entry_id;
     return result;
+}
+
+ForwardOutcome NavController::forward() {
+    if (forward_.empty()) {
+        return ForwardOutcome::Empty;
+    }
+    if (must_hold()) {
+        Held request;
+        request.kind = Held::Kind::Forward;
+        hold(std::move(request));
+        return ForwardOutcome::Blocked;
+    }
+    // The stack and the forward history together never exceed the bound: only Back fills the
+    // latter and a push empties it.
+    entries_.push_back(std::move(forward_.back()));
+    forward_.pop_back();
+    pending_transition_kind_ = NavTransitionKind::Push;
+    touch();
+    return ForwardOutcome::Moved;
 }
 
 std::expected<void, NavigationError> NavController::pop_to(std::uint64_t entry_id) {
@@ -237,7 +260,11 @@ std::expected<void, NavigationError> NavController::pop_to(std::uint64_t entry_i
             hold(std::move(request));
             return std::unexpected(NavigationError{NavigationErrorCode::Blocked, {}, 0});
         }
-        entries_.resize(index + 1);
+        // Several steps back at once, so Forward walks them again in order.
+        while (entries_.size() > index + 1) {
+            forward_.push_back(std::move(entries_.back()));
+            entries_.pop_back();
+        }
         pending_transition_kind_ = NavTransitionKind::Pop;
         touch();
         return {};
@@ -290,6 +317,7 @@ std::expected<void, NavigationError> NavController::replace_all(std::vector<NavE
     // in an order back would pop wrongly.
     entries.resize(active_index + 1);
     entries_ = std::move(entries);
+    forward_.clear();
     pending_transition_kind_ = NavTransitionKind::Other;
     touch();
     return {};
@@ -300,6 +328,7 @@ std::expected<void, NavigationError> NavController::reset_to(std::string_view pa
     if (!entry.has_value()) {
         return std::unexpected(entry.error());
     }
+    forward_.clear();
     entries_.clear();
     entries_.push_back(std::move(*entry));
     pending_transition_kind_ = NavTransitionKind::Other;
@@ -361,6 +390,15 @@ bool NavController::commit() {
         published_entry_.reset();
     }
     return changed;
+}
+
+bool nav_forward_handler(void* controller) {
+    auto& nav = *static_cast<NavController*>(controller);
+    const ForwardOutcome outcome = nav.forward();
+    if (outcome == ForwardOutcome::Moved) {
+        nav.commit();
+    }
+    return outcome != ForwardOutcome::Empty;
 }
 
 bool nav_back_handler(void* controller) {

@@ -101,6 +101,7 @@ void DevRouter::load(const ir::IrModule& module) {
 
 void DevRouter::reset(std::vector<std::string> history) {
     history_ = std::move(history);
+    forward_.clear();
     if (history_.empty()) {
         history_.emplace_back("/");
     }
@@ -115,6 +116,7 @@ void DevRouter::push(std::string_view path) {
         history_.erase(history_.begin() + 1);
     }
     history_.emplace_back(path);
+    forward_.clear();
 }
 
 void DevRouter::replace(std::string_view path) {
@@ -125,7 +127,17 @@ bool DevRouter::back() {
     if (history_.size() < 2) {
         return false;
     }
+    forward_.push_back(std::move(history_.back()));
     history_.pop_back();
+    return true;
+}
+
+bool DevRouter::forward() {
+    if (forward_.empty()) {
+        return false;
+    }
+    history_.push_back(std::move(forward_.back()));
+    forward_.pop_back();
     return true;
 }
 

@@ -245,6 +245,8 @@ struct AppHost::Impl {
     bool escape_routed = false;
     BackHandler back_handler = nullptr;
     void* back_handler_user = nullptr;
+    BackHandler forward_handler = nullptr;
+    void* forward_handler_user = nullptr;
     BackDispatch last_back = BackDispatch::None;
     std::size_t unhandled_backs = 0;
     // The constructor sheet, kept so registration can rebuild the cascade; `sheet` is the active

@@ -59,6 +59,9 @@ std::expected<void, NavigationError> NavController::proceed() {
     case Held::Kind::PopTo:
         result = pop_to(request.target);
         break;
+    case Held::Kind::Forward:
+        (void)forward();
+        break;
     }
     replaying_ = false;
     return result;

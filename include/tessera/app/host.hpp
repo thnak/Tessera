@@ -185,10 +185,10 @@ public:
     [[nodiscard]] bool context_menu_open();
     void close_context_menu();
 
-    // Back order: topmost dismissible overlay, else this handler (null: no routes), else unhandled.
+    // Back: topmost dismissible overlay, this handler, the route stack. Forward: handler, stack.
     void set_back_handler(BackHandler handler, void* user = nullptr);
-    // The outcome of the most recent BackRequested, and how many reached `Unhandled` since the
-    // host was created. Both are plain counters: reading them never blocks or allocates.
+    void set_forward_handler(BackHandler handler, void* user = nullptr);
+    bool navigate_history(bool forward); // the router's history default; true when consumed
     [[nodiscard]] BackDispatch last_back_dispatch() const;
     [[nodiscard]] std::size_t unhandled_back_count() const;
 

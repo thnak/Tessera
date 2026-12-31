@@ -35,6 +35,9 @@ inline constexpr KeyCode kCapsLock = 0x113;
 // the keyboard path of the context-menu request (issue #1327), so it sits with the modifier keys
 // it shares a keyboard corner with rather than with the F keys.
 inline constexpr KeyCode kMenu = 0x114;
+// The keyboard's and some mice's Back and Forward keys.
+inline constexpr KeyCode kBrowserBack = 0x115;
+inline constexpr KeyCode kBrowserForward = 0x116;
 // F1..F12 are kF1 + 0..11.
 inline constexpr KeyCode kF1 = 0x120;
 

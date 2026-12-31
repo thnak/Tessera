@@ -253,24 +253,14 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
             }
         }
 
-        // Default action: the static copy and select-all chords (issue #1326 slices 2 and 3b),
-        // only for a KeyDown nobody consumed, so a focused editable's own Ctrl+C/Ctrl+A and an app
-        // accelerator on the same chord win. A copy or a select-all consumes the key.
-        bool static_copied = false;
-        bool static_selected_all = false;
+        // Default actions, only for a KeyDown nobody consumed: browser-style back and forward
+        // (Alt+Left/Right, the browser keys), then the static copy and select-all chords (issue
+        // #1326 slices 2 and 3b). A focused editable's own Ctrl+C/Ctrl+A/Alt+arrow and an app
+        // accelerator on the same chord win; each of these consumes the key.
         if (type == EventType::KeyDown && !consumed && !prevent_default &&
             result.accelerator_fired == kInvalidBindingId) {
-            static_copied = static_selection_copy(root, input);
-            if (static_copied) {
-                consumed = true;
-            }
-        }
-        if (type == EventType::KeyDown && !consumed && !prevent_default &&
-            result.accelerator_fired == kInvalidBindingId) {
-            static_selected_all = static_selection_select_all(root, input);
-            if (static_selected_all) {
-                consumed = true;
-            }
+            consumed = history_key(input) || static_selection_copy(root, input) ||
+                       static_selection_select_all(root, input);
         }
 
         // Default action: Tab moves sequential focus unless a handler prevented it, even with no
@@ -369,6 +359,15 @@ InputDispatchResult InputRouter::dispatch_content(Node& root, const InputEvent& 
         return result;
     }
     result.type = type;
+    // The back and forward mouse buttons reach handlers but move no focus, hover or click.
+    if (is_history_button(input.button)) {
+        Event event = make_pointer_event(type, input);
+        if (Node* target = root.hit_test_deep(input.x, input.y)) {
+            result = dispatch_to_target(*target, event);
+        }
+        history_button(input, event.prevent_default);
+        return result;
+    }
     if (dispatch_scrollbar_pointer(root, input)) {
         return result;
     }

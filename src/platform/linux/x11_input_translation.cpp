@@ -14,6 +14,8 @@ constexpr unsigned long kXkHome = 0xFF50;
 constexpr unsigned long kXkLeft = 0xFF51;
 constexpr unsigned long kXkUp = 0xFF52;
 constexpr unsigned long kXkRight = 0xFF53;
+constexpr unsigned long kXf86Back = 0x1008FF26;
+constexpr unsigned long kXf86Forward = 0x1008FF27;
 constexpr unsigned long kXkDown = 0xFF54;
 constexpr unsigned long kXkPrior = 0xFF55;
 constexpr unsigned long kXkNext = 0xFF56;
@@ -122,6 +124,10 @@ ui::KeyCode logical_key_from_keysym(unsigned long keysym) {
         return ui::key::kArrowUp;
     case kXkRight:
         return ui::key::kArrowRight;
+    case kXf86Back:
+        return ui::key::kBrowserBack;
+    case kXf86Forward:
+        return ui::key::kBrowserForward;
     case kXkDown:
         return ui::key::kArrowDown;
     case kXkShiftLeft:

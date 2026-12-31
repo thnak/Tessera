@@ -270,6 +270,15 @@ public:
         escape_default_user_ = user;
     }
 
+    // The default action of the back and forward mouse buttons (on release), Alt+Left/Right and
+    // the browser keys: the host navigates. It runs after the handlers, so `preventDefault` on the
+    // press, the release or the key keeps the page. App state, like the Escape default.
+    using HistoryDefault = bool (*)(void* user, bool forward);
+    void set_history_default(HistoryDefault action, void* user) {
+        history_default_ = action;
+        history_default_user_ = user;
+    }
+
     // Application-level keyboard accelerators. The registry is owned by the router and survives
     // `reset()` (bindings are app state, not scene interaction state).
     // The host-owned behavior services (layout read model, window title sink, clipboard) the
@@ -367,6 +376,12 @@ private:
     // Click synthesis (input_dispatch_click.cpp).
     void synthesize_pointer_click(Node& root, const InputEvent& input);
     void synthesize_key_click(const InputEvent& input, bool consumed);
+    // input_dispatch_history.cpp. `history_key` is true when the key navigated.
+    [[nodiscard]] static bool is_history_button(PointerButton button) noexcept {
+        return button == PointerButton::Back || button == PointerButton::Forward;
+    }
+    bool history_key(const InputEvent& input);
+    void history_button(const InputEvent& input, bool prevented);
     bool dispatch_click(Node& target, ClickSource source, const InputEvent* input);
     bool dispatch_double_click(Node& target, const InputEvent& input);
     // The click's default action (input_dispatch_click.cpp): follow a link, or forward a label's
@@ -454,6 +469,9 @@ private:
     LinkHandler link_handler_;
     EscapeDefault escape_default_ = nullptr;
     void* escape_default_user_ = nullptr;
+    HistoryDefault history_default_ = nullptr;
+    void* history_default_user_ = nullptr;
+    bool history_prevented_ = false; // the held history button's press was `preventDefault`ed
     // The last KeyDown was prevented, so the character it would type is dropped (dispatch_text).
     bool text_prevented_ = false;
     // Static-text selection (issue #1326 slice 2): the borrowed bridge (app state, survives

@@ -1976,6 +1976,12 @@ tessera_add_test_executable(route_driver_tests TEST route_driver
     SOURCES route_driver_tests.cpp
     LIBS tessera_app tessera_runtime tessera_appfw_navigation)
 
+# Mouse side buttons, Alt+arrows and the browser keys through the pump, the router and the host.
+tessera_add_test_executable(history_input_tests TEST history_input
+    SOURCES history_input_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_accessibility tessera_input_pump
+        tessera_appfw_navigation)
+
 tessera_add_test_executable(spec_units_tests TEST spec_units
     SOURCES spec_units_tests.cpp
     LIBS tessera_style_query)

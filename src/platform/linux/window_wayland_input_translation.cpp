@@ -45,6 +45,8 @@ constexpr KeyEntry kKeys[] = {
     {103, ui::key::kArrowUp},
     {106, ui::key::kArrowRight},
     {108, ui::key::kArrowDown},
+    {158, ui::key::kBrowserBack},    // KEY_BACK
+    {159, ui::key::kBrowserForward}, // KEY_FORWARD
     {42, ui::key::kShift},
     {54, ui::key::kShift},
     {29, ui::key::kControl},

@@ -16,7 +16,7 @@ struct NamedKey {
 };
 
 // Short enough for a linear scan: consulted per key event, never per frame.
-constexpr std::array<NamedKey, 21> kNamedKeys{{
+constexpr std::array<NamedKey, 23> kNamedKeys{{
     {"Backspace", ui::key::kBackspace},
     {"Tab", ui::key::kTab},
     {"Enter", ui::key::kEnter},
@@ -38,6 +38,8 @@ constexpr std::array<NamedKey, 21> kNamedKeys{{
     {"Meta", ui::key::kMeta},
     {"CapsLock", ui::key::kCapsLock},
     {"Spacebar", ui::key::kSpace},
+    {"BrowserBack", ui::key::kBrowserBack},
+    {"BrowserForward", ui::key::kBrowserForward},
 }};
 
 constexpr std::uint32_t kReplacement = 0xFFFD;

@@ -45,6 +45,8 @@ public:
     virtual void replace(std::string_view path) = 0;
     // `navigate(-1)`: the controller's back, in its section 10.1 priority.
     virtual void back() = 0;
+    // `navigate(1)`: re-enter what back left; a service without forward history ignores it.
+    virtual void forward() {}
     // `useBlocker(when)` (ADR-105): while `when` is true a push, replace or back is held instead of
     // applied. `proceed()` applies the held request (`blocker.proceed()`), `reset_block()` drops it
     // (`blocker.reset()`). A held request is recorded as `last_error() == Blocked`.
@@ -128,6 +130,7 @@ public:
     void push(std::string_view path) override;
     void replace(std::string_view path) override;
     void back() override;
+    void forward() override;
     void block(bool when) override;
     void set_block(std::string_view key, bool when) override;
     void proceed() override;

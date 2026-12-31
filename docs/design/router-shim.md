@@ -25,6 +25,7 @@ emulating a browser history:
 |---|---|
 | `navigate(to, { replace })` | `RouterService.push` / `replace`: the controller's request, committed at the frame boundary |
 | `navigate(-1)` | `RouterService.back`: the controller's back, in its section 10.1 priority |
+| `navigate(1)` | `RouterService.forward`: the controller's forward history |
 | `<Routes>`, `<Route>` | a route-switched child over the pattern of the active route; a nested `<Route>` is a layout over its descendants' patterns and `<Outlet>` is the layout's children slot (decision 9) |
 | `useLocation` | a render-time read of the route observables; `useParams` is one keyed observable read per name (decision 10) |
 | `<Link>`, `<NavLink>` | rewritten to `a href` (ADR-059 group B, #542): one behaviour for `a href` and `Link`; `NavLink` adds the active state (decision 8) |

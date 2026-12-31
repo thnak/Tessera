@@ -68,6 +68,11 @@ void test_replace_back_and_an_expression_path() {
     call = first_call(back, 0);
     check(call != nullptr && call->method == "back" && call->args.empty(),
           "navigate(-1) is back with no argument");
+
+    Lowered forward(app(kImport, kBody, "<View onClick={() => navigate(1)} />"));
+    call = first_call(forward, 0);
+    check(call != nullptr && call->method == "forward" && call->args.empty(),
+          "navigate(1) is forward with no argument");
 }
 
 void test_an_aliased_hook_and_the_react_router_specifier() {
@@ -214,7 +219,7 @@ void test_rejected_router_forms() {
     const auto click = [](std::string_view call) {
         return app(kImport, kBody, "<View onClick={() => " + std::string(call) + "} />");
     };
-    expect_code("a number other than -1", click("navigate(2)"), "TESSERA_SHIM_FORM");
+    expect_code("a number other than -1 and 1", click("navigate(2)"), "TESSERA_SHIM_FORM");
     expect_code("a location object", click("navigate({ pathname: \"/a\" })"), "TESSERA_SHIM_FORM");
     expect_code("an unsupported option", click("navigate(\"/a\", { state: id })"),
                 "TESSERA_SHIM_FORM");

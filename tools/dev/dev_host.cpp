@@ -238,6 +238,10 @@ bool DevHost::call(const ir::Service& service, std::string_view method,
         if (!router_.back()) {
             return false;
         }
+    } else if (method == "forward") {
+        if (!router_.forward()) {
+            return false;
+        }
     } else {
         diagnostics_.add("info", "TESSERA_DEV_CALL_IGNORED",
                          "`RouterService." + std::string(method) +
@@ -294,6 +298,8 @@ bool DevHost::forward_route(appfw::RouterService& router, std::string_view metho
         router.replace(at(0));
     } else if (method == "back") {
         router.back();
+    } else if (method == "forward") {
+        router.forward();
     } else if (method == "proceed") {
         router.proceed();
     } else if (method == "reset_block") {

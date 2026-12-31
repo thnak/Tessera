@@ -71,7 +71,9 @@ runtime.shutdown();                                    // before anything an I/O
 Two things need no call at all. The host drives the `NavController` built over its scheduler: it
 pushes the table's initial route at the first frame (unless the app pushed one, a deep link for
 instance) and publishes each later request at a frame boundary. The window also blinks the caret of
-the focused text field. To take either over, set `NavControllerConfig::host_driven = false` and call
+the focused text field. Back and forward need no call either: the mouse's side buttons, Alt+Left /
+Alt+Right and the browser keys walk the route history (`set_back_handler` and
+`set_forward_handler` run before it). To take either over, set `NavControllerConfig::host_driven = false` and call
 `commit()` yourself, or set `WindowOptions::caret_active` and `caret_target_fn`
 (`app::CaretSeam` answers both). `runtime.run` is `attach`, `bind_behaviors` and `host.run`; call
 those instead to keep the binding (`set_after_input`) or to add frame hooks

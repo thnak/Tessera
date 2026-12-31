@@ -90,6 +90,9 @@ struct RouteDriver {
     void* user = nullptr;
     // Publishes the pending route; called by the host at the start of each frame, before the flush.
     void (*frame_boundary)(void* user) = nullptr;
+    // One step through the history; true when consumed (moved, or held by a blocker).
+    bool (*back)(void* user) = nullptr;
+    bool (*forward)(void* user) = nullptr;
 };
 
 // Per-window dirty-component queue (issue #5). Setters raise tickets; the host calls `flush()`

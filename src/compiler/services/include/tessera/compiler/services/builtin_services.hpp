@@ -23,6 +23,7 @@ namespace tessera::compiler::services {
         router.methods.push_back({"push", {{"path", "string"}}, "void"});
         router.methods.push_back({"replace", {{"path", "string"}}, "void"});
         router.methods.push_back({"back", {}, "void"});
+        router.methods.push_back({"forward", {}, "void"});
         // `useBlocker(when)` (ADR-105): the guard on the controller and its two answers.
         router.methods.push_back({"block", {{"when", "bool"}}, "void"});
         // The keyed hold a blocker lowers to (two blockers do not release each other).

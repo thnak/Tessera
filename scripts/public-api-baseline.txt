@@ -704,12 +704,14 @@ struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavControllerC
 struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavEntry
 struct include/tessera/appfw/navigation_stack.hpp tessera::appfw::RouteSnapshot
 enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::BackOutcome
+enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::ForwardOutcome
 enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavTransitionKind
 enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::PushOutcome
 alias include/tessera/appfw/navigation_stack.hpp tessera::appfw::NavTransitionFn
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_consumed
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_outcome_name
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_back_handler
+function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_forward_handler
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_transition_kind_name
 
 header include/tessera/appfw/navigation_unload_guard.hpp
@@ -6454,6 +6456,8 @@ constant include/tessera/ui/key_code.hpp tessera::ui::key::kArrowLeft
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kArrowRight
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kArrowUp
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kBackspace
+constant include/tessera/ui/key_code.hpp tessera::ui::key::kBrowserBack
+constant include/tessera/ui/key_code.hpp tessera::ui::key::kBrowserForward
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kCapsLock
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kControl
 constant include/tessera/ui/key_code.hpp tessera::ui::key::kDelete
@@ -7785,6 +7789,7 @@ function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 header include/tessera/ui/scene/update_scheduler.hpp
 class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::Node
 class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateScheduler
+struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::RouteDriver
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateFlushStats
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateTicket
 

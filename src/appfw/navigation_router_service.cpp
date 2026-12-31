@@ -311,4 +311,9 @@ void NavRouterService::back() {
                                                          : NavigationErrorCode::None;
 }
 
+void NavRouterService::forward() {
+    last_error_ = controller_->forward() == ForwardOutcome::Blocked ? NavigationErrorCode::Blocked
+                                                                    : NavigationErrorCode::None;
+}
+
 } // namespace tessera::appfw
