@@ -14,8 +14,8 @@ set(_array_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(GLOB _array_inputs CONFIGURE_DEPENDS ${_array_src}/ui/*.tsx ${_array_src}/tessera.json)
 # The `tessera.json` `packages` entry is project-relative, so the bundled library is staged beside
 # a copy of the project, as a new app's CMakeLists does.
-set(_array_components Field FieldArray FieldArrayRow FieldLabel FieldStatus Form FriendsPage
-    FriendsPageFriendsRow)
+set(_array_components AccountsPage AccountsPageAccountsRow Field FieldArray FieldArrayRow
+    FieldLabel FieldStatus Form FriendsPage FriendsPageFriendsRow)
 set(_array_outputs "")
 set(_array_sources "")
 foreach (_name ${_array_components})
@@ -33,6 +33,7 @@ add_custom_command(
             ${_array_stage}/packages/tessera-ui
     COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${_array_gen} --namespace fieldarray
             --root ${_array_stage} ${_array_stage}/ui/FriendsPage.tsx
+            ${_array_stage}/ui/AccountsPage.tsx
     DEPENDS tessera_codegen_cli ${_array_inputs}
     COMMENT "Generating the field-array test project"
     VERBATIM)

@@ -4,6 +4,7 @@
 // driven through the pointer, focus and IME paths. Rows are read in document order; each keeps its
 // own text while rows are removed and inserted around it.
 
+#include "AccountsPage.hpp"
 #include "FriendsPage.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/testing/expect.hpp"
@@ -79,7 +80,7 @@ std::string values(FriendsApp& app) {
 }
 
 // A pointer click on a node: the production hit test, capture, focus and click synthesis.
-void click(FriendsApp& app, ui::Node& node) {
+void click(testing::TestApp& app, ui::Node& node) {
     const auto bounds = node.world_bounds();
     ui::InputEvent event;
     event.x = bounds.x + bounds.width * 0.5f;
@@ -104,7 +105,7 @@ void click_nth(FriendsApp& app, std::uint64_t id, std::size_t index) {
     }
 }
 
-void press(FriendsApp& app, std::uint64_t id) {
+void press(testing::TestApp& app, std::uint64_t id) {
     testing::expect(app.tap(id), "tapped a button");
     (void)app.settle();
 }
@@ -200,6 +201,63 @@ void a_failed_submit_shows_the_error_on_the_row() {
                     "the empty row shows its error");
 }
 
+class AccountsApp final : public testing::TestApp {
+public:
+    void build_scene() override {
+        mount(page_);
+    }
+
+private:
+    fieldarray::AccountsPage page_;
+};
+
+std::vector<ui::Node*> accounts(AccountsApp& app, std::uint64_t id) {
+    std::vector<ui::Node*> out;
+    collect(*app.find(5000), id, out);
+    return out;
+}
+
+std::string users(AccountsApp& app) {
+    std::string out;
+    for (ui::Node* input : accounts(app, 5101)) {
+        out += text_of(*input);
+        out += '|';
+    }
+    return out;
+}
+
+void records_seed_their_columns_and_hide_the_secret_one() {
+    AccountsApp app;
+    app.build();
+    testing::expect(users(app) == "ann|bo|", "the user column is seeded");
+    const std::string tree = text_of(*app.find(5000));
+    testing::expect(tree.find("hunter2") == std::string::npos,
+                    "a secret seed is nowhere in the tree");
+    press(app, 5001);
+    testing::expect(users(app) == "ann|bo|new|", "append takes a record in any key order");
+    testing::expect(text_of(*app.find(5000)).find("pnew") == std::string::npos,
+                    "the appended secret stays out of the tree");
+}
+
+void reset_restores_the_seeded_rows() {
+    AccountsApp app;
+    app.build();
+    const std::vector<ui::Node*> remove = accounts(app, 5103);
+    testing::expect(remove.size() == 2, "two rows");
+    click(app, *remove.front());
+    press(app, 5001);
+    testing::expect(users(app) == "bo|new|", "one removed, one appended");
+    press(app, 5004);
+    testing::expect(users(app) == "ann|bo|", "reset returns the seeded rows");
+}
+
+void a_required_secret_blocks_the_submit() {
+    AccountsApp app;
+    app.build();
+    press(app, 5002);
+    testing::expect(text_of(*app.find(5003)) == "sent 0", "the empty secret blocks the submit");
+}
+
 } // namespace
 
 int main() {
@@ -209,6 +267,9 @@ int main() {
     submit_validates_rows_and_focuses_the_first_bad_one();
     enter_in_a_row_submits_the_form();
     a_failed_submit_shows_the_error_on_the_row();
+    records_seed_their_columns_and_hide_the_secret_one();
+    reset_restores_the_seeded_rows();
+    a_required_secret_blocks_the_submit();
     if (testing::failures() != 0) {
         testing::err() << testing::failures() << " failure(s)\n";
         return 1;
