@@ -104,13 +104,13 @@ bool drive_worker(Harness& harness, ByteLog* log = nullptr) {
     {
         const ByteStream bytes = record(read_output(harness.provider.peer(1)));
         const auto messages = split_messages(bytes);
-        if (!expect(messages.size() == 1, "one RegisterEvent") ||
-            !expect_equal(messages[0].header.member, "RegisterEvent", "RegisterEvent member")) {
+        if (!expect(messages.size() == 1, "one Embed") ||
+            !expect_equal(messages[0].header.member, "Embed", "Embed member")) {
             return false;
         }
     }
 
-    (void)harness.provider.peer(1).write_all(empty_return(4));
+    (void)harness.provider.peer(1).write_all(embed_return(4));
     if (!pump_sync_ok(session, 0, "ready pump") || !expect(session.ready(), "session is ready")) {
         return false;
     }

@@ -124,9 +124,10 @@ bool atspi_closed_peer_turns_accessibility_off() {
            expect(log.lines.size() == 1, "the failure is reported exactly once");
 }
 
-// With the lazy tree on (what the window driver sets), a dirty window builds nothing until a client
-// has called into the bridge; the first tick after that builds and publishes, and the dirty mark
-// that waited is not lost.
+// With the lazy tree on (what the window driver sets), the first tick builds once and only then
+// registers, so a client always finds a root. After that a dirty window builds nothing until a
+// client has called into the bridge; the first tick after the call builds and publishes, and the
+// dirty mark that waited is not lost.
 bool atspi_lazy_tree_builds_only_after_a_client_asks() {
     auto harness = std::make_shared<Harness>();
     Log log;
@@ -140,10 +141,14 @@ bool atspi_lazy_tree_builds_only_after_a_client_asks() {
                 "the lazy AT-SPI controller starts")) {
         return false;
     }
+    const bool unregistered = !controller.atspi_session_for_testing()->running();
+    (void)controller.tick();
+    const bool registered =
+        controller.atspi_session_for_testing()->running() && controller.status().snapshots == 1;
     controller.mark_dirty();
     (void)controller.tick();
     (void)controller.tick();
-    const bool idle_before = controller.status().snapshots == 0;
+    const bool idle_before = controller.status().snapshots == 1;
     // A client call latches the demand (the bridge is the same object the session serves).
     AtspiBridge* bridge = controller.atspi_bridge_for_testing();
     if (!expect(bridge != nullptr, "the controller owns the bridge")) {
@@ -167,9 +172,11 @@ bool atspi_lazy_tree_builds_only_after_a_client_asks() {
         (void)bridge->dispatch(request, reply);
     }
     (void)controller.tick();
-    return expect(idle_before, "no tree was built before a client asked") &&
-           expect(controller.status().snapshots == 1, "the first tick after the demand builds") &&
-           expect(controller.status().publishes == 1, "and publishes");
+    return expect(unregistered, "nothing registers before the first tree") &&
+           expect(registered, "the first tick builds once and registers") &&
+           expect(idle_before, "no other tree was built before a client asked") &&
+           expect(controller.status().snapshots == 2, "the first tick after the demand builds") &&
+           expect(controller.status().publishes == 2, "and publishes");
 }
 
 } // namespace app_a11y_host_test

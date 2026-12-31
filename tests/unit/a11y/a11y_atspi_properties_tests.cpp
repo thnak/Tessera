@@ -4,6 +4,7 @@
 // serves for the interfaces it exposes, the variant signatures it must produce, and the error
 // values for unknown interfaces, properties, and malformed bodies.
 
+#include "a11y_atspi_fixture.hpp"
 #include "a11y_dbus_test_support.hpp"
 #include "tessera/dbus/wire.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -44,7 +45,6 @@ void set_node_text(std::array<char, kMaxTextBytes>& target, std::string_view tex
 constexpr std::string_view kProperties = "org.freedesktop.DBus.Properties";
 constexpr std::string_view kPath = "/org/a11y/atspi/accessible/0";
 constexpr std::string_view kInvalidArgs = "org.freedesktop.DBus.Error.InvalidArgs";
-constexpr std::string_view kUnknownMethod = "org.freedesktop.DBus.Error.UnknownMethod";
 
 std::vector<std::uint8_t> encode_call(std::string_view member, std::string_view signature,
                                       const std::vector<std::string>& strings,
@@ -254,6 +254,39 @@ bool unknown_interface_get_all() {
            expect_equal(messages[0].header.error_name, kInvalidArgs, "InvalidArgs for GetAll");
 }
 
+// The registry writes `Application.Id` while it embeds the app, and a client sets a slider through
+// `Value.CurrentValue`; both are `Properties.Set`.
+bool set_properties() {
+    AtspiBridge bridge;
+    bridge.publish(a11y_atspi_test::make_snapshot());
+    const auto set = [&bridge](std::uint16_t node, std::string_view interface,
+                               std::string_view property, std::string_view signature,
+                               const a11y_atspi_test::Body& value) {
+        return a11y_atspi_test::exchange(bridge, {a11y_atspi_test::path_of(node),
+                                                  "org.freedesktop.DBus.Properties", "Set", "ssv",
+                                                  [&](MessageWriter& writer) {
+                                                      writer.write_string(interface);
+                                                      writer.write_string(property);
+                                                      writer.write_variant(signature, value);
+                                                  }});
+    };
+    const auto id = set(0, tessera::ui::a11y::kApplicationInterface, "Id", "i",
+                        [](MessageWriter& writer) { writer.write_int32(7); });
+    if (!a11y_atspi_test::is_return(id, "")) {
+        return false;
+    }
+    const auto value = set(3, tessera::ui::a11y::kValueInterface, "CurrentValue", "d",
+                           [](MessageWriter& writer) { writer.write_double(12.5); });
+    std::array<tessera::ui::a11y::ActionRequest, 2> actions{};
+    if (!a11y_atspi_test::is_return(value, "") ||
+        !expect(bridge.take_actions(actions) == 1 && actions[0].value == 12.5, "queued value")) {
+        return false;
+    }
+    const auto refused = set(1, tessera::ui::a11y::kValueInterface, "CurrentValue", "d",
+                             [](MessageWriter& writer) { writer.write_double(1.0); });
+    return a11y_atspi_test::is_error(refused, kInvalidArgs);
+}
+
 bool malformed_and_unknown_members() {
     // `Get` with one string is not a valid argument list.
     const auto malformed_bytes = dispatch(encode_call("Get", "s", {"org.a11y.atspi.Accessible"}));
@@ -266,8 +299,8 @@ bool malformed_and_unknown_members() {
         "Set", "ss", {std::string(tessera::ui::a11y::kAccessibleInterface), std::string("Name")}));
     const auto unknown = messages_of(set_bytes);
     return expect(unknown.size() == 1 && unknown[0].header.type == MessageType::Error,
-                  "Set is not served") &&
-           expect_equal(unknown[0].header.error_name, kUnknownMethod, "UnknownMethod for Set");
+                  "a Set without a value is an error") &&
+           expect_equal(unknown[0].header.error_name, kInvalidArgs, "InvalidArgs for that Set");
 }
 
 } // namespace
@@ -293,6 +326,9 @@ int main() {
     }
     if (!malformed_and_unknown_members()) {
         return 7;
+    }
+    if (!set_properties()) {
+        return 8;
     }
     tessera::testing::out() << "a11y_atspi_properties: ok\n";
     return 0;

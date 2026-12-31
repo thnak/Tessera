@@ -35,14 +35,15 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
     const bool is_root = index == 0;
 
     if (member == "GetName" || member == "GetLocalizedName") {
-        start_reply(call.header, "s").write_string(name_of(node));
+        start_reply(call.header, "s").write_string(accessible_name(index));
     } else if (member == "GetDescription") {
         start_reply(call.header, "s").write_string(description_of(node));
     } else if (member == "GetRole") {
-        start_reply(call.header, "u")
-            .write_uint32(static_cast<std::uint32_t>(atspi_role(node.role)));
-    } else if (member == "GetRoleName") {
-        start_reply(call.header, "s").write_string(atspi_role_name(node.role));
+        start_reply(call.header, "u").write_uint32(static_cast<std::uint32_t>(root_role(index)));
+    } else if (member == "GetRoleName" || member == "GetLocalizedRoleName") {
+        const bool app_root = root_role(index) == AtspiRole::Application;
+        start_reply(call.header, "s")
+            .write_string(app_root ? std::string_view("application") : atspi_role_name(node.role));
     } else if (member == "GetState") {
         const StateSet states = atspi_states(node);
         start_reply(call.header, "au").write_array('u', [&states](MessageWriter& array) {
@@ -80,7 +81,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
             write_reference(writer, node.children()[child]);
         }
     } else if (member == "GetParent") {
-        write_reference(start_reply(call.header, "(so)"), parent_of(index));
+        write_parent_reference(start_reply(call.header, "(so)"), index);
     } else if (member == "GetIndexInParent") {
         const A11yIndex parent = parent_of(index);
         std::int32_t position = -1;

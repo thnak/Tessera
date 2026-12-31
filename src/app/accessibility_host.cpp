@@ -185,6 +185,7 @@ void AccessibilityHost::Impl::teardown() {
         session.reset();
     }
     bridge.reset();
+    session_started = false;
     // The provider is borrowed from the shell, so teardown only forgets it: the shell owns its
     // lifetime and the Java view keeps querying it until the view is destroyed.
     provider = nullptr;

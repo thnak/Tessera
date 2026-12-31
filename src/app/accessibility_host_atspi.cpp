@@ -12,6 +12,7 @@
 // simply appears as `SessionPhase::Failed` on a later tick, which turns accessibility off.
 
 #include "accessibility_host_impl.hpp"
+#include "tessera/hal/platform.hpp"
 
 #include <array>
 #include <utility>
@@ -25,7 +26,11 @@ namespace a11y = tessera::ui::a11y;
 
 bool AccessibilityHost::Impl::start_atspi() {
     status.backend = AccessibilityBackend::Atspi;
-    bridge = std::make_unique<a11y::AtspiBridge>();
+    a11y::BridgeConfig bridge_config;
+    if (!config.application_name.empty()) {
+        bridge_config.application_name = config.application_name;
+    }
+    bridge = std::make_unique<a11y::AtspiBridge>(std::move(bridge_config));
     if (!config.create_atspi) {
         config.create_atspi = [](a11y::AtspiBridge& target) {
             return std::make_unique<a11y::AtspiSession>(target,
@@ -33,11 +38,22 @@ bool AccessibilityHost::Impl::start_atspi() {
         };
     }
     bridge->set_demand_driven(config.lazy_tree);
+    // The window driver parks without a deadline when nothing changes; the bridge thread has to
+    // end that wait for its requests to be served.
+    bridge->set_ui_wake([target = platform] { target->wake(); });
     session = config.create_atspi(*bridge);
     if (session == nullptr) {
         disable("atspi", "no AT-SPI transport on this build");
         return false;
     }
+    status.enabled = true;
+    dirty = true;
+    // A lazy tree registers on the first tick, after one build: the registry announces the
+    // application as soon as it registers, and whoever asks then must find a root.
+    return config.lazy_tree || start_atspi_session();
+}
+
+bool AccessibilityHost::Impl::start_atspi_session() {
     // Non-blocking: this only spawns the worker thread. The handshake itself runs on that thread;
     // a failure is observed by a later tick() through the session's phase, never by waiting here.
     const auto started = session->start();
@@ -46,8 +62,7 @@ bool AccessibilityHost::Impl::start_atspi() {
         disable("atspi", reason);
         return false;
     }
-    status.enabled = true;
-    dirty = true;
+    session_started = true;
     return true;
 }
 
@@ -71,7 +86,10 @@ bool AccessibilityHost::Impl::tick_atspi() {
     bool published = false;
     // `dirty` stays set while nobody has asked: the first client call finds it and the tree is
     // built on the next tick.
-    if (dirty && bridge->demanded()) {
+    if (dirty && session_started && !bridge->demanded()) {
+        bridge->mark_stale();
+    }
+    if (dirty && (!session_started || bridge->demanded())) {
         // Build on the UI thread; the bridge copies the bounded tree into its own retained buffer
         // under a short mutex and the worker serves it on the accessibility bus.
         try {
@@ -87,6 +105,9 @@ bool AccessibilityHost::Impl::tick_atspi() {
         ++status.publishes;
         dirty = false;
         published = true;
+    }
+    if (!session_started && !start_atspi_session()) {
+        return false;
     }
 
     // Tick-boundary action drain, bounded per tick: assistive technology validates and queues the
@@ -118,6 +139,8 @@ bool AccessibilityHost::Impl::tick_atspi() {
             if (action.node != 0) {
                 apply_actions(std::span<const AccessibilityAction>(&action, 1));
                 ++status.actions;
+                // The action changed the scene after this iteration decided what to draw.
+                platform->wake();
             }
         }
     }

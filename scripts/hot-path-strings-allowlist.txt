@@ -6,7 +6,7 @@
 # Rules: parse, std-string-view, literal-compare.
 src/ui/accessibility/a11y_table.cpp parse 3
 src/ui/accessibility/a11y_tree.cpp literal-compare 3
-src/ui/accessibility/atspi_bridge.cpp literal-compare 2
+src/ui/accessibility/atspi_bridge.cpp literal-compare 1
 src/ui/accessibility/atspi_bridge.cpp parse 3
 src/ui/accessibility/atspi_bridge.cpp std-string-view 7
 src/ui/accessibility/atspi_mapping.cpp parse 1

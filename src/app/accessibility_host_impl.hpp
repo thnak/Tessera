@@ -37,6 +37,7 @@ struct AccessibilityHost::Impl {
     // accessibility_host_provider.cpp.
     bool start_uia();
     bool start_atspi();
+    bool start_atspi_session();
     bool start_provider();
     // One tick's work for the active backend. Returns true when a snapshot was published.
     bool tick_uia();
@@ -87,6 +88,8 @@ struct AccessibilityHost::Impl {
     // The AT-SPI backend's dirty flag. The UIA backend's flag lives in `UiaHost` (it owns the
     // publication contract), so `mark_dirty`/`is_dirty` forward there when it is the active one.
     bool dirty = false;
+    // The AT-SPI worker is running; a lazy tree starts it after its first build.
+    bool session_started = false;
     // The last static-selection revision the tree reflects (issue #1326 tail T3b).
     std::uint64_t selection_revision = 0;
     bool diagnostic_reported = false;

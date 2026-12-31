@@ -16,6 +16,9 @@ namespace {
 constexpr std::string_view kUnknownObject = "org.freedesktop.DBus.Error.UnknownObject";
 constexpr std::string_view kUnknownMethod = "org.freedesktop.DBus.Error.UnknownMethod";
 constexpr std::string_view kEventInterface = "org.a11y.atspi.Event.Object";
+constexpr std::string_view kPeerInterface = "org.freedesktop.DBus.Peer";
+constexpr std::string_view kPingMember = "Ping";
+constexpr std::string_view kSetMember = "Set";
 // How long the first client call waits for the tree the UI thread builds once it is demanded. The
 // UI loop ticks accessibility at least every 50 ms even when settled, plus the build itself.
 constexpr std::chrono::milliseconds kFirstPublishWait{500};
@@ -68,8 +71,10 @@ void AtspiBridge::publish(const A11ySnapshot& snapshot) {
 
 void AtspiBridge::note_demand(const ParsedMessage& call) {
     // Peer and Introspectable are how a bus or a tool probes a name, not a client reading the tree.
+    // Neither is the registry writing `Application.Id` while it embeds us.
     const std::string_view iface = call.header.interface;
-    if (iface == "org.freedesktop.DBus.Peer" || iface == "org.freedesktop.DBus.Introspectable") {
+    if (iface == kPeerInterface || iface == "org.freedesktop.DBus.Introspectable" ||
+        (iface == kPropertiesInterface && call.header.member == kSetMember)) {
         return;
     }
     if (parse_object_path(call.header.path) == kInvalidIndex) {
@@ -78,6 +83,7 @@ void AtspiBridge::note_demand(const ParsedMessage& call) {
     if (demanded_.exchange(true, std::memory_order_acq_rel)) {
         return;
     }
+    wake_ui();
     std::unique_lock lock(demand_mutex_);
     demand_cv_.wait_for(lock, kFirstPublishWait,
                         [this] { return published_.load(std::memory_order_acquire); });
@@ -97,6 +103,18 @@ bool AtspiBridge::post_event(const A11yEvent& event) {
 void AtspiBridge::set_event_wake(std::function<void()> wake) {
     std::lock_guard lock(wake_mutex_);
     event_wake_ = std::move(wake);
+}
+
+void AtspiBridge::set_ui_wake(std::function<void()> wake) {
+    std::lock_guard lock(wake_mutex_);
+    ui_wake_ = std::move(wake);
+}
+
+void AtspiBridge::wake_ui() {
+    std::lock_guard lock(wake_mutex_);
+    if (ui_wake_) {
+        ui_wake_();
+    }
 }
 
 std::size_t AtspiBridge::post_announcements(accessibility::AnnouncementQueue& announcements) {
@@ -160,6 +178,12 @@ std::expected<void, WireError> AtspiBridge::dispatch(std::span<const std::uint8_
 }
 
 void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_t>& out) {
+    // `Peer` holds for every path: the registry pings `/` and drops an application that refuses.
+    if (call.header.interface == kPeerInterface && call.header.member == kPingMember) {
+        start_reply(call.header, std::string_view{});
+        std::ignore = finish_reply(out);
+        return;
+    }
     const A11yIndex index = parse_object_path(call.header.path);
     if (index == kInvalidIndex || static_cast<std::size_t>(index) >= snapshot_.nodes.size()) {
         start_error(call.header, kUnknownObject, "no such accessible");
@@ -221,6 +245,12 @@ std::string_view AtspiBridge::bus_name() const {
 void AtspiBridge::set_bus_address(std::string address) {
     std::lock_guard lock(mutex_);
     config_.bus_address = std::move(address);
+}
+
+void AtspiBridge::set_desktop(std::string_view name, std::string_view path) {
+    std::lock_guard lock(mutex_);
+    desktop_name_.assign(name);
+    desktop_path_.assign(path);
 }
 
 std::uint32_t AtspiBridge::next_serial() {
@@ -308,6 +338,27 @@ void AtspiBridge::write_reference(MessageWriter& writer, A11yIndex index) {
     writer.end_struct();
 }
 
+void AtspiBridge::write_parent_reference(MessageWriter& writer, A11yIndex index) {
+    if (index != 0 || desktop_path_.empty()) {
+        write_reference(writer, parent_of(index));
+        return;
+    }
+    writer.begin_struct();
+    writer.write_string(desktop_name_);
+    writer.write_object_path(desktop_path_);
+    writer.end_struct();
+}
+
+std::string_view AtspiBridge::accessible_name(A11yIndex index) const {
+    const std::string_view name = name_of(snapshot_.nodes[index]);
+    return name.empty() && index == 0 ? std::string_view(config_.application_name) : name;
+}
+
+AtspiRole AtspiBridge::root_role(A11yIndex index) const {
+    const Role role = snapshot_.nodes[index].role;
+    return index == 0 && role == Role::Generic ? AtspiRole::Application : atspi_role(role);
+}
+
 A11yIndex AtspiBridge::parent_of(A11yIndex index) const {
     for (std::size_t candidate = 0; candidate < snapshot_.nodes.size(); ++candidate) {
         const A11yNode& node = snapshot_.nodes[candidate];
@@ -340,6 +391,7 @@ bool AtspiBridge::queue_action(const ActionRequest& request) {
     }
     actions_[(action_head_ + action_count_) % kMaxPendingActions] = request;
     ++action_count_;
+    wake_ui();
     return true;
 }
 

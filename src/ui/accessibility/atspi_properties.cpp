@@ -22,7 +22,12 @@ constexpr std::array<std::string_view, 6> kAccessibleProperties{
 constexpr std::array<std::string_view, 6> kApplicationProperties{
     "Name", "ToolkitName", "Version", "AtspiVersion", "Id", "Locale"};
 constexpr std::array<std::string_view, 2> kTextProperties{"CharacterCount", "CaretOffset"};
+constexpr std::string_view kSetMember = "Set";
+constexpr std::string_view kIdProperty = "Id";
+constexpr std::string_view kCurrentValueProperty = "CurrentValue";
 constexpr std::string_view kActionCountProperty = "NActions";
+constexpr std::string_view kInt32Signature = "i";
+constexpr std::string_view kDoubleSignature = "d";
 constexpr std::array<std::string_view, 1> kActionProperties{kActionCountProperty};
 constexpr std::array<std::string_view, 4> kValueProperties{"CurrentValue", "MinimumValue",
                                                            "MaximumValue", "MinimumIncrement"};
@@ -71,14 +76,14 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
     const A11yNode& node = snapshot_.nodes[index];
     if (interface == kAccessibleInterface) {
         if (property == "Name") {
-            writer.write_variant(
-                "s", [&node](MessageWriter& value) { value.write_string(name_of(node)); });
+            const std::string_view name = accessible_name(index);
+            writer.write_variant("s", [name](MessageWriter& value) { value.write_string(name); });
         } else if (property == "Description") {
             writer.write_variant(
                 "s", [&node](MessageWriter& value) { value.write_string(description_of(node)); });
         } else if (property == "Parent") {
             writer.write_variant("(so)", [this, index](MessageWriter& value) {
-                write_reference(value, parent_of(index));
+                write_parent_reference(value, index);
             });
         } else if (property == "ChildCount") {
             writer.write_variant(
@@ -121,7 +126,8 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
         } else if (property == "AtspiVersion") {
             writer.write_variant("s", [](MessageWriter& value) { value.write_string("2.1"); });
         } else if (property == "Id") {
-            writer.write_variant("i", [](MessageWriter& value) { value.write_int32(0); });
+            writer.write_variant(
+                "i", [this](MessageWriter& value) { value.write_int32(application_id_); });
         } else if (property == "Locale") {
             writer.write_variant(
                 "s", [this](MessageWriter& value) { value.write_string(config_.locale); });
@@ -208,6 +214,9 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         std::ignore = finish_reply(out);
         return true;
     }
+    if (member == kSetMember) {
+        return handle_property_set(call, index, out);
+    }
     if (member == "GetAll") {
         MessageReader reader(call.body);
         const std::string_view interface = reader.read_string();
@@ -236,6 +245,37 @@ bool AtspiBridge::handle_properties(const ParsedMessage& call, A11yIndex index,
         return true;
     }
     return false;
+}
+
+bool AtspiBridge::handle_property_set(const ParsedMessage& call, A11yIndex index,
+                                      std::vector<std::uint8_t>& out) {
+    MessageReader reader(call.body);
+    const std::string_view interface = reader.read_string();
+    const std::string_view property = reader.read_string();
+    const auto signature = reader.read_variant_signature();
+    if (reader.failed() || !signature) {
+        return reply_invalid_args(call.header, call.body, out);
+    }
+    if (interface == kApplicationInterface && property == kIdProperty && index == 0 &&
+        *signature == kInt32Signature) {
+        const std::int32_t id = reader.read_int32();
+        if (reader.failed()) {
+            return reply_invalid_args(call.header, call.body, out);
+        }
+        application_id_ = id;
+    } else if (interface == kValueInterface && property == kCurrentValueProperty &&
+               *signature == kDoubleSignature) {
+        const double requested = reader.read_double();
+        if (reader.failed() || !atspi_value(snapshot_.nodes[index]).has_value ||
+            !queue_action(ActionRequest{index, Action::SetValue, 0, requested})) {
+            return reply_invalid_args(call.header, call.body, out);
+        }
+    } else {
+        return reply_invalid_args(call.header, call.body, out);
+    }
+    start_reply(call.header, std::string_view{});
+    std::ignore = finish_reply(out);
+    return true;
 }
 
 } // namespace tessera::ui::a11y

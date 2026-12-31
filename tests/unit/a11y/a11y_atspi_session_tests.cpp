@@ -2,7 +2,7 @@
 //
 // `AtspiSession` handshake replay: the exact bytes the session must send for the session-bus
 // Hello, the `org.a11y.Bus.GetAddress` request, the accessibility-bus Hello, and the
-// `Registry.RegisterEvent` mask, each replayed against the daemon replies it expects. The session
+// `Socket.Embed` plug, each replayed against the daemon replies it expects. The session
 // is pumped directly on the test thread, so the byte order is fully deterministic.
 
 #include "a11y_session_fixture.hpp"
@@ -21,7 +21,6 @@ using namespace a11y_session_test;
 using tessera::ui::a11y::kA11yBusMember;
 using tessera::ui::a11y::kA11yBusName;
 using tessera::ui::a11y::kA11yBusPath;
-using tessera::ui::a11y::kEventRegistrations;
 using tessera::ui::a11y::kRegistryBusName;
 using tessera::ui::a11y::kRegistryInterface;
 using tessera::ui::a11y::kRegistryMember;
@@ -44,13 +43,12 @@ std::vector<std::uint8_t> get_address_call(std::uint32_t serial) {
                        std::string_view{}, [](MessageWriter&) {});
 }
 
-std::vector<std::uint8_t> register_event_call(std::uint32_t serial) {
+std::vector<std::uint8_t> embed_call(std::uint32_t serial, std::string_view unique_name) {
     return encode_call(serial, kRegistryBusName, kRegistryPath, kRegistryInterface, kRegistryMember,
-                       "as", [](MessageWriter& writer) {
-                           writer.write_array('s', [](MessageWriter& array) {
-                               for (const std::string_view name : kEventRegistrations) {
-                                   array.write_string(name);
-                               }
+                       "(so)", [unique_name](MessageWriter& writer) {
+                           writer.write_struct([unique_name](MessageWriter& plug) {
+                               plug.write_string(unique_name);
+                               plug.write_object_path("/org/a11y/atspi/accessible/0");
                            });
                        });
 }
@@ -153,39 +151,19 @@ bool drive_handshake(Harness& harness, ByteLog* log = nullptr) {
         return false;
     }
 
-    // 6. Hello reply -> `Registry.RegisterEvent` with the three object event names (serial 4).
+    // 6. Hello reply -> `Socket.Embed` with the application root (serial 4).
     (void)harness.provider.peer(1).write_all(string_return(3, ":1.7"));
-    if (!pump_ok(session, 0, "register pump")) {
+    if (!pump_ok(session, 0, "embed pump")) {
         return false;
     }
     const ByteStream sixth = record(read_output(harness.provider.peer(1)));
-    if (!expect_equal(hex(sixth), hex(register_event_call(4)), "RegisterEvent bytes") ||
+    if (!expect_equal(hex(sixth), hex(embed_call(4, ":1.7")), "Embed bytes") ||
         !expect_phase(session, SessionPhase::Registering, "registering phase")) {
         return false;
     }
-    // Decode the payload independently of the encoder used for the comparison.
-    const auto registered = split_messages(sixth);
-    if (!expect(registered.size() == 1, "one RegisterEvent message")) {
-        return false;
-    }
-    MessageReader reader(registered[0].body);
-    if (!expect(reader.read_array_header('s').has_value(), "RegisterEvent body is an array")) {
-        return false;
-    }
-    std::vector<std::string> names;
-    while (!reader.array_done()) {
-        names.emplace_back(reader.read_string());
-    }
-    if (!expect(reader.finish_array().has_value(), "event array is well framed") ||
-        !expect(names.size() == kEventRegistrations.size(), "three event names registered") ||
-        !expect_equal(names[0], "object:state-changed", "state-changed registered") ||
-        !expect_equal(names[1], "object:property-change", "property-change registered") ||
-        !expect_equal(names[2], "object:bounds-changed", "bounds-changed registered")) {
-        return false;
-    }
 
-    // 7. The registry's empty reply completes the handshake.
-    (void)harness.provider.peer(1).write_all(empty_return(4));
+    // 7. The desktop reference completes the handshake.
+    (void)harness.provider.peer(1).write_all(embed_return(4));
     if (!pump_ok(session, 0, "ready pump")) {
         return false;
     }

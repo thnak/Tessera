@@ -82,6 +82,7 @@ std::expected<bool, SessionError> AtspiSession::read_once(int timeout_ms, PumpRe
                 // The registry went away after the handshake: that is a clean shutdown, not an
                 // error, and the worker exits so `stop()` can join.
                 phase_.store(SessionPhase::Closed);
+                bridge_.wake_ui();
                 result.closed = true;
                 return false;
             }

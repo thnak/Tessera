@@ -236,9 +236,10 @@ std::expected<void, SessionError> AtspiSession::handle_message(const ParsedMessa
         return std::unexpected(fail(SessionError::BusError));
     }
     case MessageType::MethodCall: {
-        // Assistive technology can only reach us after the registry hands out our bus name, so a
-        // call before `Ready` means the peer is not the bus we handshook with.
-        if (phase() != SessionPhase::Ready) {
+        // Assistive technology can only reach us once the registry knows our bus name, so a call
+        // before `Embed` was sent means the peer is not the bus we handshook with. The registry
+        // itself calls in (it sets `Application.Id`) before it answers `Embed`.
+        if (phase() != SessionPhase::Ready && phase() != SessionPhase::Registering) {
             return std::unexpected(fail(SessionError::Protocol));
         }
         const auto dispatched = bridge_.dispatch(raw, out_);
@@ -283,12 +284,12 @@ std::expected<void, SessionError> AtspiSession::handle_reply(const MessageHeader
             phase_.store(SessionPhase::A11yAddress);
             return send_get_address();
         }
-        if (!config_.register_events) {
+        if (!config_.register_application) {
             phase_.store(SessionPhase::Ready);
             return {};
         }
         phase_.store(SessionPhase::Registering);
-        return send_register_event();
+        return send_embed();
     }
     case CallKind::GetA11yAddress: {
         MessageReader reader(body);
@@ -304,10 +305,22 @@ std::expected<void, SessionError> AtspiSession::handle_reply(const MessageHeader
         bridge_.set_bus_address(std::string(address));
         return connect_a11y_bus(std::string(address));
     }
-    case CallKind::RegisterEvent:
-        // The registry answers with an empty method return once the event mask is recorded.
+    case CallKind::Embed: {
+        // The answer is the desktop's `(so)` reference: the parent of the application root.
+        MessageReader reader(body);
+        if (!reader.begin_struct()) {
+            return std::unexpected(fail(SessionError::Protocol));
+        }
+        const std::string_view name = reader.read_string();
+        const std::string_view path = reader.read_object_path();
+        reader.end_struct();
+        if (reader.failed()) {
+            return std::unexpected(fail(SessionError::Protocol));
+        }
+        bridge_.set_desktop(name, path);
         phase_.store(SessionPhase::Ready);
         return {};
+    }
     }
     return std::unexpected(fail(SessionError::Protocol));
 }
@@ -322,9 +335,12 @@ std::expected<void, SessionError> AtspiSession::send_get_address() {
                      kA11yBusMember, std::string_view{});
 }
 
-std::expected<void, SessionError> AtspiSession::send_register_event() {
-    return send_call(CallKind::RegisterEvent, kRegistryBusName, kRegistryPath, kRegistryInterface,
-                     kRegistryMember, "as");
+std::expected<void, SessionError> AtspiSession::send_embed() {
+    // The registry announces the application before its reply reaches us, so a client can ask for
+    // the root's parent first: name the desktop by its well-known name until the reply arrives.
+    bridge_.set_desktop(kRegistryBusName, kRegistryPath);
+    return send_call(CallKind::Embed, kRegistryBusName, kRegistryPath, kRegistryInterface,
+                     kRegistryMember, "(so)");
 }
 
 std::expected<void, SessionError>
@@ -346,11 +362,11 @@ AtspiSession::send_call(CallKind kind, std::string_view destination, std::string
     if (!begun) {
         return std::unexpected(fail(SessionError::Protocol));
     }
-    if (kind == CallKind::RegisterEvent) {
-        writer_.write_array('s', [](MessageWriter& array) {
-            for (const std::string_view name : kEventRegistrations) {
-                array.write_string(name);
-            }
+    if (kind == CallKind::Embed) {
+        const std::string name = unique_name();
+        writer_.write_struct([&name](MessageWriter& plug) {
+            plug.write_string(name);
+            plug.write_object_path(kRootObjectPath);
         });
     }
     const auto ended = writer_.end_message();

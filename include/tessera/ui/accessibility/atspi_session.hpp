@@ -56,7 +56,8 @@ using tessera::dbus::TransportError;
 //   session bus -> connect -> SASL EXTERNAL -> `org.freedesktop.DBus.Hello`
 //               -> `org.a11y.Bus.GetAddress` at `/org/a11y/bus`
 //   a11y bus    -> connect -> SASL EXTERNAL -> `Hello`
-//               -> `org.a11y.atspi.Registry.RegisterEvent` for the object events the bridge emits
+//               -> `org.a11y.atspi.Socket.Embed` on the registry's root, which makes the
+//                  application appear under the desktop (`RegisterEvent` is for listeners)
 //
 // Every step is a state machine over bytes the transport already delivered, so a step never blocks
 // waiting for a reply that has not arrived: `pump` reads within a fixed budget, frames complete
@@ -99,8 +100,8 @@ enum class SessionPhase : std::uint8_t {
     A11yAddress,    // `org.a11y.Bus.GetAddress` sent, waiting for the accessibility bus address
     A11yConnect,    // connecting/serializing the accessibility bus connection
     A11yHello,      // `Hello` sent on the accessibility bus
-    Registering,    // `Registry.RegisterEvent` sent, waiting for the (empty) reply
-    Ready,          // registered: serving method calls and emitting events
+    Registering,    // `Socket.Embed` sent, waiting for the desktop reference
+    Ready,          // embedded: serving method calls and emitting events
     Closed,         // the peer closed, or `stop()` finished
     Failed,         // terminal error; `error()` says which step failed
 };
@@ -117,15 +118,9 @@ inline constexpr std::string_view kA11yBusName = "org.a11y.Bus";
 inline constexpr std::string_view kA11yBusPath = "/org/a11y/bus";
 inline constexpr std::string_view kA11yBusMember = "GetAddress";
 inline constexpr std::string_view kRegistryBusName = "org.a11y.atspi.Registry";
-inline constexpr std::string_view kRegistryPath = "/org/a11y/atspi/registry";
-inline constexpr std::string_view kRegistryInterface = "org.a11y.atspi.Registry";
-inline constexpr std::string_view kRegistryMember = "RegisterEvent";
-
-// The object events registered after the accessibility bus hello. They match the `EventKind`
-// members `atspi_events.hpp` emits: state/property/bounds changes.
-inline constexpr std::size_t kEventRegistrationCount = 3;
-inline constexpr std::array<std::string_view, kEventRegistrationCount> kEventRegistrations{
-    "object:state-changed", "object:property-change", "object:bounds-changed"};
+inline constexpr std::string_view kRegistryPath = "/org/a11y/atspi/accessible/root";
+inline constexpr std::string_view kRegistryInterface = "org.a11y.atspi.Socket";
+inline constexpr std::string_view kRegistryMember = "Embed";
 
 // Creates the sockets a session connects through. The default provider is `UnixTransportProvider`
 // (nullptr off Linux); tests inject a loopback provider so no test needs a daemon or a socket.
@@ -158,8 +153,8 @@ struct SessionConfig {
     // instead of cycling through `idle_wait_ms` sleeps and short reads (about 80 wakeups a second
     // on a quiet app). Another thread ends the wait with `Transport::interrupt`.
     int idle_read_timeout_ms = 250;
-    // Skip `Registry.RegisterEvent` when the host registers events itself.
-    bool register_events = true;
+    // Skip `Socket.Embed` when the host registers the application itself.
+    bool register_application = true;
 };
 
 // Reads DBUS_SESSION_BUS_ADDRESS/XDG_RUNTIME_DIR into an owned config. The only environment touch.
@@ -215,7 +210,7 @@ public:
     [[nodiscard]] std::size_t pumps() const;
 
 private:
-    enum class CallKind : std::uint8_t { Hello = 0, GetA11yAddress, RegisterEvent };
+    enum class CallKind : std::uint8_t { Hello = 0, GetA11yAddress, Embed };
     struct PendingCall {
         std::uint32_t serial = 0;
         CallKind kind = CallKind::Hello;
@@ -246,7 +241,7 @@ private:
     // Handshake calls: each writes one complete message into `out_` and records its serial.
     [[nodiscard]] std::expected<void, SessionError> send_hello();
     [[nodiscard]] std::expected<void, SessionError> send_get_address();
-    [[nodiscard]] std::expected<void, SessionError> send_register_event();
+    [[nodiscard]] std::expected<void, SessionError> send_embed();
     [[nodiscard]] std::expected<void, SessionError>
     send_call(CallKind kind, std::string_view destination, std::string_view path,
               std::string_view interface, std::string_view member, std::string_view signature);

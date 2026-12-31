@@ -97,6 +97,11 @@ public:
     // idle wait and send it. `AtspiSession` installs it; an empty function removes it. The callback
     // must be cheap and must not call back into the bridge.
     void set_event_wake(std::function<void()> wake);
+    // Wakes the UI thread, which may be parked with nothing to draw: called when a client first
+    // asks for the tree, when an action is queued and when the session ends. It must be safe on
+    // any thread (`hal::Platform::wake`). Install before the session starts.
+    void set_ui_wake(std::function<void()> wake);
+    void wake_ui();
 
     // Demand-driven tree (a screen reader that is not running costs nothing). Off by default: the
     // tree is then wanted from the start, as every caller before this existed. With it on,
@@ -107,6 +112,11 @@ public:
     // never resets: a client that has once asked is assumed to keep listening.
     void set_demand_driven(bool on) noexcept {
         demand_driven_.store(on, std::memory_order_release);
+    }
+    // UI thread: the retained tree is out of date and nobody has asked for a new one yet. The
+    // first client call then waits for the next publish, and falls back to the retained tree.
+    void mark_stale() noexcept {
+        published_.store(false, std::memory_order_release);
     }
     [[nodiscard]] bool demanded() const noexcept {
         return !demand_driven_.load(std::memory_order_acquire) ||
@@ -136,6 +146,8 @@ public:
 
     void set_bus_name(std::string name);
     [[nodiscard]] std::string_view bus_name() const;
+    // The desktop reference `Socket.Embed` returned: the application root's parent.
+    void set_desktop(std::string_view name, std::string_view path);
     // The accessibility bus address the registry returned, reported by
     // `GetApplicationBusAddress`. `AtspiSession` fills it in after `org.a11y.Bus.GetAddress`.
     void set_bus_address(std::string address);
@@ -173,6 +185,9 @@ private:
     // `org.freedesktop.DBus.Properties` `Get`/`GetAll` (see atspi_properties.cpp).
     bool handle_properties(const ParsedMessage& call, A11yIndex index,
                            std::vector<std::uint8_t>& out);
+    // `Properties.Set`: `Application.Id` (the registry sets it) and `Value.CurrentValue`.
+    bool handle_property_set(const ParsedMessage& call, A11yIndex index,
+                             std::vector<std::uint8_t>& out);
     // Writes the variant value for one interface property; false when the interface or the property
     // is not part of the bridge's property table.
     bool write_property_value(MessageWriter& writer, A11yIndex index, std::string_view interface,
@@ -192,6 +207,12 @@ private:
 
     // Appends a `(so)` accessible reference for `index`; kInvalidIndex writes the null reference.
     void write_reference(MessageWriter& writer, A11yIndex index);
+    // The parent reference of `index`: the desktop for the application root.
+    void write_parent_reference(MessageWriter& writer, A11yIndex index);
+    // `name_of`, except that an unnamed application root is named after the application.
+    [[nodiscard]] std::string_view accessible_name(A11yIndex index) const;
+    // `atspi_role`, except that a plain root is the application object itself.
+    [[nodiscard]] AtspiRole root_role(A11yIndex index) const;
     // Queues the events that `next` implies over the retained tree. Caller holds `mutex_`.
     void post_tree_events(const A11ySnapshot& next);
     [[nodiscard]] A11yIndex parent_of(A11yIndex index) const;
@@ -209,6 +230,7 @@ private:
     std::condition_variable demand_cv_;
     std::mutex wake_mutex_;
     std::function<void()> event_wake_;
+    std::function<void()> ui_wake_;
     mutable std::mutex mutex_;
     A11ySnapshot snapshot_;
     BridgeConfig config_;
@@ -217,6 +239,9 @@ private:
     std::size_t action_head_ = 0;
     std::size_t action_count_ = 0;
     std::string bus_name_;
+    std::string desktop_name_;
+    std::string desktop_path_;
+    std::int32_t application_id_ = 0;
     // (node id, previous index) of the retained tree, sorted; reused between publishes.
     std::vector<std::pair<NodeId, A11yIndex>> previous_ids_;
     std::string path_buffer_;

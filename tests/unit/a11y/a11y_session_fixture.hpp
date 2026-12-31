@@ -153,6 +153,16 @@ inline std::vector<std::uint8_t> empty_return(std::uint32_t reply_serial) {
     return encode_return(reply_serial, std::string_view{}, [](MessageWriter&) {});
 }
 
+// The registry's answer to `Socket.Embed`: the desktop's `(so)` reference.
+inline std::vector<std::uint8_t> embed_return(std::uint32_t reply_serial) {
+    return encode_return(reply_serial, "(so)", [](MessageWriter& writer) {
+        writer.write_struct([](MessageWriter& desktop) {
+            desktop.write_string("org.a11y.atspi.Registry");
+            desktop.write_object_path("/org/a11y/atspi/accessible/root");
+        });
+    });
+}
+
 // Splits a stream into parsed messages; `bytes` must outlive the returned views.
 inline std::vector<ParsedMessage> split_messages(std::span<const std::uint8_t> bytes) {
     std::vector<ParsedMessage> messages;

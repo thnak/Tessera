@@ -4345,7 +4345,6 @@ function include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::t
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kA11yBusMember
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kA11yBusName
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kA11yBusPath
-constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kEventRegistrationCount
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kRegistryBusName
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kRegistryInterface
 constant include/tessera/ui/accessibility/atspi_session.hpp tessera::ui::a11y::kRegistryMember

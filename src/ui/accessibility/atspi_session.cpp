@@ -7,6 +7,10 @@
 #include <system_error>
 #include <utility>
 
+#if defined(__linux__)
+#include <pthread.h>
+#endif
+
 namespace tessera::ui::a11y {
 namespace {
 
@@ -134,6 +138,10 @@ void AtspiSession::wake_worker() {
 }
 
 void AtspiSession::run_loop() {
+#if defined(__linux__)
+    // Named so a leaked worker is visible in `/proc/<pid>/task` (the AT-SPI CI test looks).
+    (void)pthread_setname_np(pthread_self(), "tessera-atspi");
+#endif
     // True once an idle pump really waited in `read_some`: the transport blocks, so the next idle
     // wait can be one long read that another thread interrupts, not a timed sleep plus a short
     // read.
@@ -197,6 +205,7 @@ SessionError AtspiSession::fail(SessionError error) {
     }
     phase_.store(SessionPhase::Failed, std::memory_order_release);
     close_transport();
+    bridge_.wake_ui(); // the UI thread reports it, even if it is parked
     return error;
 }
 
