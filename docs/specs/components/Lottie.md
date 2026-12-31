@@ -149,7 +149,8 @@ still raster), and not a Video (decoded media with audio and a media service).
 |---|---|---|
 | FR1, FR2 (limits, errors) | `lottie`, `codegen_lottie_tsx_runtime` | Decode from bytes; byte, nesting, frame and size caps; cycles refused; no file read; `onError` once |
 | FR3 to FR6, ORD1, ORD3 to ORD5 | `lottie`, `codegen_lottie_tsx_runtime` | Fixed steps, speed, segment, marker, loop, one `onComplete` |
-| FR7, PR3, ORD2 | `codegen_lottie_tsx_runtime`, `app_window_lottie` | Paused, finished, off-screen and unmounted arm no wake and present nothing |
+| FR7, PR3, ORD2 | `codegen_lottie_tsx_runtime`, `lottie_binding`, `app_window_lottie` | Paused, finished, off-screen and unmounted arm no wake, post no task and present nothing |
+| FR2, PR2 | `lottie_binding` | Nothing is decoded or drawn until the worker runs; one task at a time; a dropped element's task does nothing |
 | FR8, AR4 | `lottie`, `codegen_lottie_tsx_runtime` | Reduced motion holds the first frame |
 | FR10, AV2 | `lottie` | `contain` and `fill`; golden contact sheet `tests/golden/lottie/square_sheet.png` |
 | AR1, AR2 | `codegen_lottie_tsx_runtime` | A labelled element is an image |
@@ -169,8 +170,14 @@ The window driver lends it a paint slot, the device and `WindowOptions::image_as
 
 Differences from sections 3 to 6:
 
-- Decoding and rasterization run on the UI thread (FR2, PR2 are not met), and there is one texture per
-  element, no cache shared between elements (PR4).
+- Decoding and rasterization run on the window group's content thread (FR2, PR2). One task per
+  element is in flight, so a slow raster drops frames. A frame is drawn one worker turn after it is
+  due, and an element is empty until its first raster: a capture taken before that shows nothing. A
+  new size draws the old raster stretched until the new one arrives.
+- There is one texture per element and no cache shared between elements (PR4). Memory per element is
+  bounded: at most 4 MiB of document and 2048 by 2048 pixels of raster, held as the texture, the last
+  frame (kept to survive a lost device) and the worker's two buffers, 64 MiB at the cap and 1 MiB at
+  256 pixels.
 - `onError` carries no error value; no state classes, `--lottie-*` variables or `lottie.css` exist.
 - Raster images and text inside a document are not drawn: ThorVG is built without those loaders.
 - The web driver lends no content host, so a web build reports `onError`.
@@ -188,6 +195,7 @@ Differences from sections 3 to 6:
   each frame.
 - **DEC5:** segments are composition frames; `marker` names a range of the document.
 - **DEC6:** dotLottie is deferred; v1 reads `.json` only.
-- **Open:** the memory budget and the scope of a shared frame cache.
+- **Open:** the scope of a shared frame cache and a budget across elements (section 9 gives the
+  per-element bound).
 - **Open:** whether a failed document shows a fallback part.
 - **Open:** whether Lottie is a catalogue tier, and whether it is part of v1.
