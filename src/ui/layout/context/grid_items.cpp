@@ -147,8 +147,13 @@ void GridLayout::remeasure_heights_at_column_widths() {
     }
     for (Item& item : items_) {
         const bool ratio = item.node->style.aspect_ratio > 0.0f && item.height_auto;
-        if (!ratio &&
-            (item.justify_self != GridAlign::Stretch || !item.width_auto || !item.height_auto)) {
+        // A width that follows the column (`auto`, a percentage, `calc()` with one) is only known
+        // now, and the content's height follows it (V-34). A length was measured at already.
+        const bool length_width =
+            !item.width_auto && style_math::is_defined(style_math::resolved_dimension(
+                                    item.node->style, style_math::Dimension::Width,
+                                    style_math::kUndefined, style_math::kUndefined));
+        if (!ratio && (!item.height_auto || length_width)) {
             continue;
         }
         float cell_width = columns_.step * static_cast<float>(item.column_span - 1);
@@ -159,6 +164,11 @@ void GridLayout::remeasure_heights_at_column_widths() {
         const float available = item.justify_self != GridAlign::Stretch && item.width_auto
                                     ? std::min(item.max_content_width, inner)
                                     : inner;
+        // A text or empty leaf that fits keeps the lines of its max-content measure.
+        if (!ratio && item.node->children.empty() && item.justify_self != GridAlign::Stretch &&
+            item.width_auto && item.max_content_width <= inner) {
+            continue;
+        }
         item.max_content_height = layout_item(*item.node, available, -1.0f, false).size.height;
     }
 }
