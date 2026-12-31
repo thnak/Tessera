@@ -4029,6 +4029,7 @@ endif ()
 # the single index while the slice owns its own registrations.
 add_subdirectory(testing)
 add_subdirectory(forms_rhf)
+add_subdirectory(row_instances)
 
 # The photo-viewer sample (issue #1861): its base is generated from the shipped TSX by the host CLI.
 if (TARGET tessera_codegen_cli AND TARGET tessera_testing AND NOT CMAKE_CROSSCOMPILING)
