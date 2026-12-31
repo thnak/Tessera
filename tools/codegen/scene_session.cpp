@@ -374,6 +374,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         held_press_.reset();
     }
     const ui::InputDispatchResult result = router_.dispatch(*root_, event);
+    track_form_focus();
     // Issue #1140 item 4: a committed edit landed in a form-bound widget's buffer during that
     // dispatch; fold it into the controller now (the generated edit adapter's `set_value`), so
     // a handler this same dispatch runs -- a submit click -- reads the typed value.

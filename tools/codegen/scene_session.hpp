@@ -301,13 +301,13 @@ private:
     void track_persisted();
     static void on_service_call(void* context, const std::string& target, const std::string& method,
                                 const std::vector<eval::Value>& args);
-
     void attach_text_fields(const SceneBuildResult& built);
     void detach_text_fields();
     void attach_forms(const SceneBuildResult& built);
     bool run_form_action(const std::string& action, std::size_t form_index, std::size_t frame);
     void apply_form_fields(std::size_t form_index);
     void sync_form_fields();
+    void track_form_focus(); // a field focus left is touched, like the generated blur listener
     // `value` is the payload of a `TextChangeEvent` callback; null for a payload-free one.
     bool run_form_callback(const std::string& handler_id, std::size_t frame,
                            const std::string* value = nullptr);

@@ -169,6 +169,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("bool " + form.symbol + "errors_visible_ = false;");
         emit_form_state_members(writer, form);
         emit_form_bound_members(writer, form);
+        emit_form_focus_members(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) + "` (pre-order index " +
                         std::to_string(field.ordinal) + ").");
@@ -228,13 +229,37 @@ void emit_form_state_calls(CppWriter& writer, const FormPlan& plan) {
 void emit_form_adapters(CppWriter& writer, const ir::Component& component, const FormPlan& plan) {
     bool any = false;
     for (const FormBinding& form : plan.forms) {
-        any = any || first_text_field_of(form) != nullptr;
+        any = any || !form.fields.empty();
     }
     if (!any) {
         return;
     }
     writer.open("namespace");
-    bool helper_emitted = false;
+    // Focus the first focusable node of a field's slot content (the input itself, or the first
+    // child of a wrapper); no-op without a manager.
+    writer.open("void focus_generated_field(tessera::ui::FocusManager* manager, "
+                "tessera::ui::Node* node)");
+    writer.line("if (manager == nullptr) {");
+    ++writer.indent;
+    writer.line("return;");
+    --writer.indent;
+    writer.line("}");
+    writer.line("while (node != nullptr && !node->focusable()) {");
+    ++writer.indent;
+    writer.line("if (node->children().empty()) {");
+    ++writer.indent;
+    writer.line("return;");
+    --writer.indent;
+    writer.line("}");
+    writer.line("node = node->children().front().get();");
+    --writer.indent;
+    writer.line("}");
+    writer.line("if (node != nullptr) {");
+    ++writer.indent;
+    writer.line("manager->request_focus(node);");
+    --writer.indent;
+    writer.line("}");
+    writer.close("");
     for (const FormBinding& form : plan.forms) {
         for (const FormFieldBinding& field : form.fields) {
             if (!field.text_widget) {
@@ -247,37 +272,9 @@ void emit_form_adapters(CppWriter& writer, const ir::Component& component, const
                         "(tessera::ui::text_change_event(event));");
             writer.close("");
             emit_form_field_submit_trampoline(writer, component, form.ordinal, field);
-            if (!helper_emitted) {
-                helper_emitted = true;
-                writer.line("");
-                writer.line(
-                    "// Focus the first focusable node of a field's slot content (the input");
-                writer.line(
-                    "// itself, or the first child of a wrapper); no-op without a manager.");
-                writer.open("void focus_generated_field(tessera::ui::FocusManager* manager, "
-                            "tessera::ui::Node* node)");
-                writer.line("if (manager == nullptr) {");
-                ++writer.indent;
-                writer.line("return;");
-                --writer.indent;
-                writer.line("}");
-                writer.line("while (node != nullptr && !node->focusable()) {");
-                ++writer.indent;
-                writer.line("if (node->children().empty()) {");
-                ++writer.indent;
-                writer.line("return;");
-                --writer.indent;
-                writer.line("}");
-                writer.line("node = node->children().front().get();");
-                --writer.indent;
-                writer.line("}");
-                writer.line("if (node != nullptr) {");
-                ++writer.indent;
-                writer.line("manager->request_focus(node);");
-                --writer.indent;
-                writer.line("}");
-                writer.close("");
-            }
+        }
+        if (!form.fields.empty()) {
+            emit_form_focus_adapters(writer, component, form);
         }
     }
     writer.close("");
@@ -386,6 +383,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
                     "::" + form_method(form.ordinal, "submit_form") + "()");
         writer.line(form_method(form.ordinal, "seed_form") + "();");
         writer.line("this->" + form.symbol + "errors_visible_ = true;");
+        emit_form_focus_before_submit(writer, form);
         writer.line("const tessera::ui::forms::SubmitResult result = form_" +
                     std::to_string(form.ordinal) + "().submit();");
         writer.line("this->" + form.symbol + "last_submit_ = result;");
@@ -408,7 +406,8 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
                 form_field_member(form.ordinal, field.symbol, "id") + ") {");
             ++writer.indent;
             writer.line("this->" + form.symbol + "report_ = " + escape_string(field.name) + ";");
-            writer.line("focus_generated_field(this->" + form.symbol + "focus_,");
+            writer.line("focus_generated_field(this->" + form.symbol + "focus_ != nullptr");
+            writer.line("        ? this->" + form.symbol + "focus_ : this->focus_manager_,");
             writer.line("    this->" + form_field_member(form.ordinal, field.symbol, "widget") +
                         ");");
             --writer.indent;
@@ -427,6 +426,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.line("return result;");
         writer.close("");
         writer.line("");
+        emit_form_focus_source(writer, component, form);
         emit_form_reset_source(writer, component, form);
         emit_form_state_source(writer, component, form);
     }

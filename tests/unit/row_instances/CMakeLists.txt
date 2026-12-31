@@ -14,7 +14,7 @@ set(_rows_gen ${CMAKE_CURRENT_BINARY_DIR}/generated)
 file(GLOB _rows_inputs CONFIGURE_DEPENDS ${_rows_src}/ui/*.tsx ${_rows_src}/tessera.json)
 # The `tessera.json` `packages` entry is project-relative, so the bundled library is staged beside
 # a copy of the project, as a new app's CMakeLists does.
-set(_rows_components Field FieldLabel FieldStatus Form FormRow ItemRow RowsPage)
+set(_rows_components BlurForm Field FieldLabel FieldStatus Form FormRow ItemRow RowsPage)
 set(_rows_outputs "")
 set(_rows_sources "")
 foreach (_name ${_rows_components})

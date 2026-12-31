@@ -411,7 +411,49 @@ export function Signup(): Node {
                text_cell(session.state(), "state::submitted"));
 }
 
+// Without `validateOnSubmit` a submit needs every field touched, which leaving a field does, as in
+// the generated app (forms-and-validation-v1.md sections 1 and 2).
+void test_leaving_a_field_touches_it() {
+    constexpr const char* kSource = R"(
+import { Form, Field } from "tessera-ui";
+export function Pair(): Node {
+  const [sent, setSent] = useState<string>("no");
+  return (
+    <View>
+      <Form onSubmit={() => setSent("yes")}>
+        <Field name="first" required><TextInput automationId="3301" /></Field>
+        <Field name="second"><TextInput automationId="3302" /></Field>
+        <button type="submit" automationId="3303">Save</button>
+      </Form>
+      <Text>{sent}</Text>
+    </View>
+  );
+}
+)";
+    auto evaluated = cli::evaluate_source(kSource, options().file, options().salt, "Pair");
+    if (!expect(evaluated.has_value(),
+                "the pair evaluates: " + (evaluated ? std::string() : evaluated.error().detail))) {
+        return;
+    }
+    const ui::style::CompiledStyleSheet sheet = preview_sheet();
+    cli::PreviewSession::Options session_options;
+    cli::PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
+    if (!expect(session.built(), "the pair builds: " + session.build_error())) {
+        return;
+    }
+    (void)session.click(3303);
+    expect(text_cell(session.state(), "state::sent") == "no", "an untouched form is refused");
+    cli::PreviewInput input;
+    input.kind = cli::PreviewInput::Kind::Text;
+    input.text = "a"; // the refused submit focused the first field
+    (void)session.dispatch(input);
+    (void)session.click(3302);
+    (void)session.click(3303);
+    expect(text_cell(session.state(), "state::sent") == "yes", "both fields were left");
+}
+
 int main() {
+    test_leaving_a_field_touches_it();
     test_form_submit_reset_buttons_run();
     test_form_widgets_paint_their_seeds();
     test_enter_in_a_form_field_submits();

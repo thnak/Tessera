@@ -284,6 +284,10 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
                     (static_id_text(target->name) ? static_symbol_expr(target->name)
                                                   : literal_text(ir::LiteralValue{target->name})) +
                     ");");
+        if (const FormBinding* binding =
+                state.forms == nullptr ? nullptr : state.forms->form(ordinal)) {
+            emit_form_focus_bindings(writer, variable, *binding);
+        }
         // ADR-136: the host is `display: contents` by default in the cascade; a size-observing
         // root needs no exemption (the observer reads the root's own box).
     }

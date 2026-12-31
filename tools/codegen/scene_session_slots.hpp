@@ -138,6 +138,7 @@ struct PreviewFormState {
     std::size_t submit_count = 0;
     bool submitted = false;
     bool stale = false; // the controller or component state changed since the tree was painted
+    std::string focused_field; // the field holding focus; leaving it marks it touched
 };
 
 // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the args.

@@ -4,6 +4,7 @@
 // keyed list whose rows are removed, inserted and reordered.
 
 import { useState } from "tessera";
+import { BlurForm } from "./BlurForm";
 import { FormRow } from "./FormRow";
 import { ItemRow } from "./ItemRow";
 
@@ -59,6 +60,7 @@ export function RowsPage() {
       <button automationId="3006" onClick={() => setItems(items.slice(0, items.length - 1))}>
         drop last
       </button>
+      <BlurForm />
       <View automationId="3010">
         {items.map((item) => (
           <ItemRow

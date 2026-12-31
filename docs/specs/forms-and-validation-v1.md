@@ -207,6 +207,12 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   `FocusManager` set with `set_form_focus()`. A successful submit clears the report. Validate runs
   the controller's `validate_all()`, invokes the `validate` callback prop, and refreshes the
   Fields.
+- **Touched.** Leaving a form-bound widget marks its field touched: the binding listens for
+  `Focus`/`Blur` on the Form instance's host node and touches the field that held focus. A submit
+  also touches the field that still has focus (Enter). Typing alone does not touch, so an
+  untouched field still refuses a submit unless the `Form` sets `validateOnSubmit`. The preview
+  does the same. A component with a `Form` is lent the app's `FocusManager` like one with a
+  `ref.focus()`, so the first invalid Field takes focus without a `set_form_focus()` call.
 - **Tests:** `forms_lowering` (import resolution and the prop records), `forms_form_codegen`
   (rejection matrix: controller-owned Field props, malformed/duplicate seeds, unknown or dynamic
   rules, duplicate names, nested Form, wrong callback shape), `forms_codegen` (generated shape,

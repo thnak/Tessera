@@ -191,6 +191,9 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     bool ran = true;
     if (action == "form::submit") {
         state.errors_visible = true;
+        if (const auto id = controller.find_field(state.focused_field)) {
+            (void)controller.touch(*id); // Enter submits while its field still has focus
+        }
         const forms::SubmitResult result = controller.submit();
         state.last_submit = result;
         state.report.clear();
@@ -237,6 +240,34 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     return false;
 }
 
+void PreviewSession::track_form_focus() {
+    for (auto& state_ptr : form_states_) {
+        PreviewFormState& state = *state_ptr;
+        if (!state.controller) {
+            continue;
+        }
+        std::string focused;
+        for (const SceneFormField& field : state.binding.fields) {
+            const ui::Node* const widget =
+                field.widget != 0 ? node_by_automation_id(field.widget) : nullptr;
+            if (widget != nullptr &&
+                (ui::style::has_state(widget->pseudo_state(), ui::style::PseudoState::Focus) ||
+                 ui::style::has_state(widget->pseudo_state(),
+                                      ui::style::PseudoState::FocusWithin))) {
+                focused = field.name;
+                break;
+            }
+        }
+        if (focused == state.focused_field) {
+            continue;
+        }
+        if (const auto id = state.controller->find_field(state.focused_field)) {
+            (void)state.controller->touch(*id);
+        }
+        state.focused_field = std::move(focused);
+    }
+}
+
 // The generated edit adapter's `set_value`, run after `attach_text_fields()`: each form-bound
 // widget's buffer is the typed value, so it lands in the controller (which re-validates the
 // field) and the Field cells refresh from the controller. A widget the session attached this
@@ -261,10 +292,6 @@ void PreviewSession::sync_form_fields() {
                         const std::string buffer(text_field->editor.buffer().text());
                         if (current == nullptr || current->value.text != buffer) {
                             (void)controller.set_value(*id, forms::FormValue::from_string(buffer));
-                            // A committed edit is an interaction: the field is touched, which
-                            // is what lets a later submit pass the touched gate (the generated
-                            // adapter's edit is likewise a user interaction, not a seed).
-                            (void)controller.touch(*id);
                         }
                     }
                     break;

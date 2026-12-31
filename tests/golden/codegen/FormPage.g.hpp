@@ -20,6 +20,8 @@
 #include "tessera/ui/forms/form_model.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 #include "tessera/ui/scene/focus.hpp"
+#include "tessera/ui/scene/focus.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
 #include <array>
@@ -158,6 +160,10 @@ namespace demo {
       // Errors are surfaced after the first interaction or an explicit validate/submit;
       // a pristine form does not show its Required rule (forms v1 section 2).
       bool form_controller_2_errors_visible_ = false;
+      // The field holding focus; its blur marks it touched.
+      tessera::ui::forms::FieldId form_controller_2_focused_ = tessera::ui::forms::kInvalidFieldId;
+      void form_2_focus_entered();
+      void form_2_focus_left();
       // Field `email` (pre-order index 3).
       tessera::ui::forms::FieldId form_controller_2_id_email_ = tessera::ui::forms::kInvalidFieldId;
       tessera::ui::Node* form_controller_2_widget_email_ = nullptr;
@@ -192,12 +198,27 @@ namespace demo {
       void form_2_field_email_changed(const tessera::ui::TextChangeEvent& event);
       void form_2_field_age_changed(const tessera::ui::TextChangeEvent& event);
       void form_2_field_bio_changed(const tessera::ui::TextChangeEvent& event);
+    private:
+      // `ref.focus()` / `ref.blur()` (issue #226) act through the host's FocusManager.
+      tessera::ui::FocusManager* focus_manager_ = nullptr;
+    public:
+      void set_focus_manager(tessera::ui::FocusManager* manager) {
+          focus_manager_ = manager;
+      }
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
       // unmount() runs cleanups in reverse declaration order.
       void mount();
       void update_effects();
       void unmount();
+      // ADR-064 item 7: attach after build(), when every ref holds its node.
+      void attach_behaviors(tessera::ui::InputRouter& router);
+      // Recompute outputs from the interaction state, after a dispatch; no hash.
+      void refresh_behaviors();
+      // Drive every deadline once per frame (a Toast timer; #1376). Free with none.
+      void tick_behaviors(double now_s);
+      // Detach in reverse declaration order. Idempotent.
+      void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -337,8 +358,6 @@ namespace demo {
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_7_label = tessera::ui::DirtyMask<3>::of({2});
       // prop binding of node::7 `name` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<3> kDirty_prop_7_name = tessera::ui::DirtyMask<3>::of({2});
-      // Focus the first focusable node of a field's slot content (the input
-      // itself, or the first child of a wrapper); no-op without a manager.
       inline void focus_generated_field(tessera::ui::FocusManager* manager, tessera::ui::Node* node) {
         if (manager == nullptr) {
           return;
@@ -395,6 +414,12 @@ namespace demo {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           (void)component->submit_form_2();
         }
+        static void form_2_focus_entered_adapter(void* context, const tessera::ui::Event&) {
+          static_cast<FormPageBase<Self>*>(context)->form_2_focus_entered();
+        }
+        static void form_2_focus_left_adapter(void* context, const tessera::ui::Event&) {
+          static_cast<FormPageBase<Self>*>(context)->form_2_focus_left();
+        }
       };
     }
     template <class Self>
@@ -417,6 +442,8 @@ namespace demo {
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(502ull + node_id_base_));
       node_2->set_element_kind("Component");
       node_2->set_component_name(tessera::ui::style::kSymbol<"Form">);
+      node_2->bind_event(tessera::ui::EventType::Focus, &Thunks<Self>::form_2_focus_entered_adapter, this);
+      node_2->bind_event(tessera::ui::EventType::Blur, &Thunks<Self>::form_2_focus_left_adapter, this);
       std::vector<std::unique_ptr<tessera::ui::Node>> slot_2;
       // node::3 ("comp::Field" instance, slot children: 1)
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(503ull + node_id_base_));
@@ -828,6 +855,8 @@ namespace demo {
       using namespace FormPage_detail;
       seed_form_2();
       this->form_controller_2_errors_visible_ = true;
+      // Enter submits while its field still has focus: the user has interacted with it.
+      (void)form_2().touch(this->form_controller_2_focused_);
       const tessera::ui::forms::SubmitResult result = form_2().submit();
       this->form_controller_2_last_submit_ = result;
       this->form_controller_2_report_.clear();
@@ -838,15 +867,18 @@ namespace demo {
       } else if (result.status == tessera::ui::forms::SubmitStatus::Invalid) {
         if (result.first_invalid == form_controller_2_id_email_) {
           this->form_controller_2_report_ = "email";
-          focus_generated_field(this->form_controller_2_focus_,
+          focus_generated_field(this->form_controller_2_focus_ != nullptr
+                  ? this->form_controller_2_focus_ : this->focus_manager_,
               this->form_controller_2_widget_email_);
         } else if (result.first_invalid == form_controller_2_id_age_) {
           this->form_controller_2_report_ = "age";
-          focus_generated_field(this->form_controller_2_focus_,
+          focus_generated_field(this->form_controller_2_focus_ != nullptr
+                  ? this->form_controller_2_focus_ : this->focus_manager_,
               this->form_controller_2_widget_age_);
         } else if (result.first_invalid == form_controller_2_id_bio_) {
           this->form_controller_2_report_ = "bio";
-          focus_generated_field(this->form_controller_2_focus_,
+          focus_generated_field(this->form_controller_2_focus_ != nullptr
+                  ? this->form_controller_2_focus_ : this->focus_manager_,
               this->form_controller_2_widget_bio_);
         } else {
           // No owned field to focus yet (a disabled-only form).
@@ -858,6 +890,33 @@ namespace demo {
       this->child_5_.apply_state();
       this->child_7_.apply_state();
       return result;
+    }
+    template <class Self>
+    void FormPageBase<Self>::form_2_focus_entered() {
+      using namespace FormPage_detail;
+      this->form_controller_2_focused_ = tessera::ui::forms::kInvalidFieldId;
+      if (this->form_controller_2_widget_email_ != nullptr && (tessera::ui::style::has_state(this->form_controller_2_widget_email_->pseudo_state(), tessera::ui::style::PseudoState::Focus) || tessera::ui::style::has_state(this->form_controller_2_widget_email_->pseudo_state(), tessera::ui::style::PseudoState::FocusWithin))) {
+        this->form_controller_2_focused_ = form_controller_2_id_email_;
+      }
+      if (this->form_controller_2_widget_age_ != nullptr && (tessera::ui::style::has_state(this->form_controller_2_widget_age_->pseudo_state(), tessera::ui::style::PseudoState::Focus) || tessera::ui::style::has_state(this->form_controller_2_widget_age_->pseudo_state(), tessera::ui::style::PseudoState::FocusWithin))) {
+        this->form_controller_2_focused_ = form_controller_2_id_age_;
+      }
+      if (this->form_controller_2_widget_bio_ != nullptr && (tessera::ui::style::has_state(this->form_controller_2_widget_bio_->pseudo_state(), tessera::ui::style::PseudoState::Focus) || tessera::ui::style::has_state(this->form_controller_2_widget_bio_->pseudo_state(), tessera::ui::style::PseudoState::FocusWithin))) {
+        this->form_controller_2_focused_ = form_controller_2_id_bio_;
+      }
+    }
+    template <class Self>
+    void FormPageBase<Self>::form_2_focus_left() {
+      using namespace FormPage_detail;
+      if (this->form_controller_2_focused_ == tessera::ui::forms::kInvalidFieldId) {
+          return;
+      }
+      (void)form_2().touch(this->form_controller_2_focused_);
+      this->form_controller_2_focused_ = tessera::ui::forms::kInvalidFieldId;
+      apply_form_fields_2();
+      this->child_3_.apply_state();
+      this->child_5_.apply_state();
+      this->child_7_.apply_state();
     }
     template <class Self>
     void FormPageBase<Self>::reset_form_2() {
@@ -1415,6 +1474,24 @@ namespace demo {
       snapshot.push_back(tessera::ui::state_cell("state::items", state_items_));
       snapshot.push_back(tessera::ui::state_cell("state::hint", state_hint_));
       return snapshot;
+    }
+    template <class Self>
+    void FormPageBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+      using namespace FormPage_detail;
+      focus_manager_ = &router.focus_manager();
+    }
+    template <class Self>
+    void FormPageBase<Self>::refresh_behaviors() {
+      using namespace FormPage_detail;
+    }
+    template <class Self>
+    void FormPageBase<Self>::detach_behaviors() {
+      using namespace FormPage_detail;
+      focus_manager_ = nullptr;
+    }
+    template <class Self>
+    void FormPageBase<Self>::tick_behaviors(double) {
+      using namespace FormPage_detail;
     }
   }
 }
