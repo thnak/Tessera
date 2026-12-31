@@ -74,6 +74,36 @@ std::size_t count_awaits(const std::vector<Action>& actions) {
     return total;
 }
 
+bool is_handler_value(const Handler& handler, const std::string& name) {
+    return std::ranges::any_of(handler.params,
+                               [&name](const Param& param) { return param.name == name; }) ||
+           std::ranges::find(handler.captures, name) != handler.captures.end();
+}
+
+void validate_async_names(ValidationContext& context, const Handler& handler,
+                          const std::vector<Action>& actions, const SourceSpan& where) {
+    for (const Action& action : actions) {
+        if (action.kind == ActionKind::PreventDefault ||
+            action.kind == ActionKind::StopPropagation) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "async handler `" + handler.id +
+                               "` cannot prevent or stop an event it runs after",
+                           where);
+        }
+        const bool binds = action.kind == ActionKind::Await || action.kind == ActionKind::Join ||
+                           action.kind == ActionKind::CreateTask || action.kind == ActionKind::Try;
+        if (binds && !action.result.empty() && is_handler_value(handler, action.result)) {
+            context.report("TESSERA_IR_UNSUPPORTED",
+                           "async handler `" + handler.id + "` binds `" + action.result +
+                               "`, which names one of its parameters",
+                           where);
+        }
+        for_each_child_list(action, [&](const std::vector<Action>& list) {
+            validate_async_names(context, handler, list, where);
+        });
+    }
+}
+
 // ADR-124 decision 5.2: an awaited service call (a step that can fail) outside every `try` that
 // has a `catch` has no error route. A `try` with only a `finally` does not route.
 bool unrouted_await(const std::vector<Action>& actions, bool routed) {
@@ -284,12 +314,9 @@ void validate_async_use(ValidationContext& context, const Component& component) 
                            "handler `" + handler.id + "` is marked `async` but awaits nothing",
                            component.source);
         }
-        if (!handler.params.empty() || !handler.captures.empty()) {
-            context.report("TESSERA_IR_UNSUPPORTED",
-                           "async handler `" + handler.id +
-                               "` takes no parameters and reads no list-template locals in V1",
-                           component.source);
-        }
+        // The run keeps its own copies of the parameters and captures, so no step local may take
+        // their names, and the event they came from is gone before its first step.
+        validate_async_names(context, handler, handler.actions, component.source);
         const bool misplaced = misplaced_await(handler.actions);
         if (misplaced) {
             context.report("TESSERA_IR_UNSUPPORTED",

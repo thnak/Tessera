@@ -52,6 +52,8 @@ struct PayloadParams {
     std::string types;
     std::string args;
     std::vector<std::string> names;
+    // The declared type of each of `names`, for a caller that needs a value of its own.
+    std::vector<std::string> each_type{};
     bool typed = false; // the single parameter is a payload record
 };
 [[nodiscard]] std::optional<PayloadParams>

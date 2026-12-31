@@ -5332,6 +5332,7 @@ if (TARGET codegen_async_chain_tsx_emit)
             ${_tessera_async_chain_tsx_dir}/Saver.g.hpp
             ${_tessera_async_chain_tsx_dir}/Runner.g.hpp
             ${_tessera_async_chain_tsx_dir}/Folder.g.hpp
+            ${_tessera_async_chain_tsx_dir}/Rows.g.hpp
         COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_async_chain_tsx_dir}
         COMMAND codegen_async_chain_tsx_emit ${_tessera_async_chain_tsx_dir}
         DEPENDS codegen_async_chain_tsx_emit
@@ -5341,7 +5342,8 @@ if (TARGET codegen_async_chain_tsx_emit)
         ${_tessera_async_chain_tsx_dir}/Reader.g.hpp
         ${_tessera_async_chain_tsx_dir}/Saver.g.hpp
         ${_tessera_async_chain_tsx_dir}/Runner.g.hpp
-        ${_tessera_async_chain_tsx_dir}/Folder.g.hpp)
+        ${_tessera_async_chain_tsx_dir}/Folder.g.hpp
+        ${_tessera_async_chain_tsx_dir}/Rows.g.hpp)
     target_include_directories(codegen_async_chain_tsx_runtime_tests PRIVATE
         ${_tessera_async_chain_tsx_dir}
         ${CMAKE_CURRENT_SOURCE_DIR}/codegen_base/async_chain_tsx)

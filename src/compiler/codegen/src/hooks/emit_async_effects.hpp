@@ -15,6 +15,7 @@
 #pragma once
 
 #include "core/codegen_internal.hpp"
+#include "events/emit_handler_captures.hpp"
 
 #include <span>
 #include <string>
@@ -31,9 +32,11 @@ namespace tessera::compiler::codegen::internal {
 [[nodiscard]] bool is_async_event_handler(const ir::Component& component,
                                           const ir::Handler& handler);
 // Name and parameters of an async handler's coroutine: `handler_1_run(...)` of an event handler,
-// `handler_1(...)` of an effect body. The render-time copies of what it reads come last.
+// `handler_1(...)` of an effect body. An event handler's own values come first
+// (emit_async_params.hpp), the render-time copies of what it reads last.
 [[nodiscard]] std::string async_run_signature(const ir::Component& component,
                                               const ir::Handler& handler,
+                                              const HandlerCaptureTable& captures,
                                               std::span<const ir::RecordType> records);
 // Whether the component has an async event handler (so it owns slots to cancel at unmount).
 [[nodiscard]] bool has_async_handlers(const ir::Component& component);
@@ -41,8 +44,10 @@ namespace tessera::compiler::codegen::internal {
 // result never reaches a setter (ADR-124).
 void emit_async_handler_cancels(CppWriter& writer, const ir::Component& component);
 // The body of the starter: latest wins for an idempotent handler, ignore-while-running otherwise.
-void emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
-                                const ir::Handler& handler);
+[[nodiscard]] bool emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
+                                              const ir::Handler& handler,
+                                              const HandlerCaptureTable& captures,
+                                              std::span<const ir::RecordType> records);
 
 // The private `AsyncEffectSlot` fields, one per async effect and async event handler.
 void emit_async_effect_fields(CppWriter& writer, const ir::Component& component);
@@ -65,6 +70,7 @@ void emit_async_effect_fields(CppWriter& writer, const ir::Component& component)
 // The coroutine definition of an async effect's handler.
 [[nodiscard]] bool emit_async_handler(CppWriter& writer, const ir::Component& component,
                                       const ir::Handler& handler,
+                                      const HandlerCaptureTable& captures,
                                       std::span<const ir::RecordType> records, bool has_update,
                                       std::string& error);
 

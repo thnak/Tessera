@@ -12,6 +12,7 @@
 
 #include "Folder.hpp"
 #include "Reader.hpp"
+#include "Rows.hpp"
 #include "Runner.hpp"
 #include "Saver.hpp"
 #include "demo/async_remote.hpp"
@@ -310,9 +311,33 @@ void test_a_response_for_a_stale_key_is_dropped() {
     folder.unmount();
 }
 
+// The run keeps copies of the event's text and of the row it was started from.
+void test_handler_values_outlive_the_event() {
+    Rig rig;
+    demo::Rows rows;
+    rig.mount(rows);
+    rig.app.pump_ticks(1);
+    {
+        std::string typed = "a long enough field text to live on the heap";
+        rows.handler_1(tessera::ui::TextChangeEvent{typed, typed, 0, 0});
+        typed.assign(typed.size(), 'x'); // the borrowed text is gone once the handler returned
+    }
+    rig.app.pump_ticks(1);
+    rig.settle(0.3);
+    check_text(text_at(rig.app.root(), 1), "44", "the request was given the event's text");
+    check_text(text_at(rig.app.root(), 0), "a long enough field text to live on the heap",
+               "and the step after it reads the same text");
+    click_child(rig.app.root(), 4); // the second row
+    rig.app.pump_ticks(1);
+    rig.settle(0.3);
+    check_text(text_at(rig.app.root(), 0), "item-7", "the row's own value reached the call");
+    rows.unmount();
+}
+
 } // namespace
 
 int main() {
+    test_handler_values_outlive_the_event();
     test_a_response_for_a_stale_key_is_dropped();
     test_a_suspended_app_delivers_at_wake();
     test_requirements();

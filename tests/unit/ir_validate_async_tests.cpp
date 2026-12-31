@@ -280,7 +280,23 @@ void test_async_handlers() {
     expect(
         "an async handler with a parameter",
         [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) { body.params.push_back({"v", "int"}); });
+        },
+        "");
+    expect(
+        "a catch variable that takes a parameter's name",
+        [](auto& m) {
             add_async_handler(m, [](ir::Handler& body) { body.params.push_back({"e", "int"}); });
+        },
+        kUnsupported);
+    expect(
+        "preventDefault in an async handler",
+        [](auto& m) {
+            add_async_handler(m, [](ir::Handler& body) {
+                ir::Action stop;
+                stop.kind = ir::ActionKind::PreventDefault;
+                body.actions.push_back(std::move(stop));
+            });
         },
         kUnsupported);
     expect(

@@ -281,6 +281,7 @@ std::optional<PayloadParams> handler_params(const ir::Handler& handler,
     std::string types;
     std::string args;
     std::vector<std::string> names;
+    std::vector<std::string> each_type;
     for (const HandlerCapture& capture : found->second) {
         const std::string type =
             capture.is_index ? capture.cpp_type : "const " + capture.cpp_type + "&";
@@ -290,11 +291,13 @@ std::optional<PayloadParams> handler_params(const ir::Handler& handler,
         types += type + ", ";
         args += param + ", ";
         names.push_back(param);
+        each_type.push_back(type);
     }
     params->decl = decl + params->decl;
     params->types = types + params->types;
     params->args = args + params->args;
     params->names.insert(params->names.begin(), names.begin(), names.end());
+    params->each_type.insert(params->each_type.begin(), each_type.begin(), each_type.end());
     return params;
 }
 

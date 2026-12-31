@@ -139,6 +139,7 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         out.types = "const tessera::ui::Event&";
         out.args = "event";
         out.names = {"event"};
+        out.each_type = {out.types};
         return out;
     }
     const auto scalar_type = [](const std::string& ir_type) -> std::string {
@@ -177,6 +178,7 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         out.types = type;
         out.args = name;
         out.names = {name};
+        out.each_type = {type};
         return out;
     }
     // Several parameters (#1178): a behavior callback with a multi-value payload. Each is a
@@ -198,6 +200,7 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         out.types += separator + type;
         out.args += separator + name;
         out.names.push_back(name);
+        out.each_type.push_back(type);
     }
     return out;
 }

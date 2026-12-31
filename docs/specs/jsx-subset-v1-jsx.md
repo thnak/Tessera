@@ -397,8 +397,11 @@ const save = async () => {
 
 - **`async` handler.** `const f = async () => { ... }` (a declared handler) or `onX={async () => { ... }}`: a block
   body of handler statements, `await svc.m(...)` / `const r = await svc.m(...)`, `await sleep(ms)`, `try/catch/finally` (with
-  `await` in the try body only) and chains. No parameters in V1 (read state or props), no `bind::` region, not inside
-  a list template. `async` anywhere else is `TESSERA_JSX_SUBSET_ASYNC`.
+  `await` in the try body only) and chains. Parameters are plain names, as for a synchronous handler (the event, or what a callback prop passes);
+  the run keeps its own copies of them and of the list values the handler reads. A step local may not take a
+  parameter's name, and `preventDefault()` / `stopPropagation()` are `TESSERA_JSX_SUBSET_ASYNC` (the event is
+  dispatched before the first step). No destructured parameter and no `bind::` region. One slot per call site:
+  the rows of a list share it. `async` anywhere else is `TESSERA_JSX_SUBSET_ASYNC`.
 - **Chain.** A top-level statement `svc.m(a).then(r => ...)...`: at most one `.catch`, one trailing `.finally`, `.then`
   steps before the `.catch`. A `.then` callback is an arrow of setter and service calls, or one arrow whose whole body is
   the next async service call (`r => svc.next(r)`), whose result the following `.then` receives. The parameter type is

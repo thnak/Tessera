@@ -184,6 +184,14 @@ void test_effect_chains() {
 // ADR-075: the accepted `fetch` form and what it refuses (the base URL is checked only when the
 // manifest carries the project's bases, `test_fetch_bases`).
 void test_fetch_forms() {
+    accept("", "an async handler with an event parameter",
+           "<View onClick={async (e) => { try { await api.ping(); setN(1); } "
+           "catch (x) { setS(x.message); } }}/>");
+    reject("", "TESSERA_JSX_SUBSET_ASYNC", "preventDefault in an async handler",
+           "<View onClick={async (e) => { e.preventDefault(); try { await api.ping(); } "
+           "catch (x) { setS(x.message); } }}/>");
+    reject("", "TESSERA_JSX_SUBSET_ASYNC", "stopPropagation before a chain",
+           "<View onClick={e => { e.stopPropagation(); api.ping().catch(() => setS(\"x\")); }}/>");
     accept("", "a typed fetch chain",
            "<View onClick={() => fetch(\"https://a.example/items\").then(r => r.json<string[]>())"
            ".then(x => setS(x[0])).catch(e => setS(e.message))}/>");
@@ -351,8 +359,8 @@ void test_try_and_await_rejections() {
 // Decision 2, rows for `async` placement, `new Promise`/`Promise.resolve`, `setTimeout`, and
 // top-level `await`/`for await`/`async function*`.
 void test_rejected_constructs() {
-    reject("  const go = async (x) => { setS(\"a\"); };\n", "TESSERA_JSX_SUBSET_ASYNC",
-           "an async handler with a parameter", "<View onClick={go}/>");
+    reject("  const go = async ({ x }) => { setS(\"a\"); };\n", "TESSERA_JSX_SUBSET_ASYNC",
+           "an async handler with a destructured parameter", "<View onClick={go}/>");
     reject("  const go = useMemo(async () => { setS(\"a\"); }, []);\n", "TESSERA_JSX_SUBSET_ASYNC",
            "an async useMemo body", "<View onClick={go}/>");
     reject("  const go = async () => { new Promise(() => {}); };\n", "TESSERA_JSX_SUBSET_ASYNC",

@@ -3,8 +3,10 @@
 #include "emit_async_effects.hpp"
 #include "emit_async_fetch.hpp"
 #include "emit_async_join.hpp"
+#include "emit_async_params.hpp"
 #include "emit_async_slots.hpp"
 #include "emit_async_stale.hpp"
+#include "core/emit_locals.hpp"
 #include "emit_expr_actions.hpp"
 #include "emit_payload_locals.hpp"
 #include "emit_render_reads.hpp"
@@ -46,32 +48,6 @@ void write_block(CppWriter& writer, std::string_view text) {
 }
 
 } // namespace
-
-bool is_async_event_handler(const ir::Component& component, const ir::Handler& handler) {
-    return handler.async && !is_async_effect_handler(component, handler.id);
-}
-
-bool is_async_effect_handler(const ir::Component& component, const std::string& handler_id) {
-    return std::any_of(
-        component.effects.begin(), component.effects.end(),
-        [&](const ir::Effect& effect) { return effect.async && effect.handler == handler_id; });
-}
-
-std::string async_run_signature(const ir::Component& component, const ir::Handler& handler,
-                                std::span<const ir::RecordType> records) {
-    return method_name(handler.id) +
-           (is_async_event_handler(component, handler)
-                ? "_run(tessera::runtime::TaskContext tessera_context, std::uint32_t "
-                  "tessera_generation"
-                : "(tessera::runtime::TaskContext tessera_context") +
-           render_copy_params(render_reads(handler.actions, component), records) + ")";
-}
-
-bool has_async_handlers(const ir::Component& component) {
-    return std::ranges::any_of(component.handlers, [&](const ir::Handler& handler) {
-        return is_async_event_handler(component, handler);
-    });
-}
 
 namespace {
 
@@ -398,13 +374,14 @@ bool awaits_a_service(std::span<const ir::Action> actions) {
 } // namespace
 
 bool emit_async_handler(CppWriter& writer, const ir::Component& component,
-                        const ir::Handler& handler, std::span<const ir::RecordType> records,
-                        bool has_update, std::string& error) {
+                        const ir::Handler& handler, const HandlerCaptureTable& captures,
+                        std::span<const ir::RecordType> records, bool has_update,
+                        std::string& error) {
     const bool event_handler = is_async_event_handler(component, handler);
     // An async event handler's body is the `_run` coroutine the starter spawns; it also takes the
     // generation of its run, which frees the slot when the run ends (ADR-124).
     writer.open("tessera::runtime::Task<void> " + component.name +
-                "::" + async_run_signature(component, handler, records));
+                "::" + async_run_signature(component, handler, captures, records));
     // An effect with no `await` never reads its context.
     writer.line("(void)tessera_context;");
     const std::string finish_line =
@@ -414,6 +391,15 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
                       : std::string();
     if (event_handler) {
         writer.line("(void)tessera_generation;");
+        const std::optional<AsyncRunParams> params = async_run_params(handler, captures, records);
+        if (!params) {
+            error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler.id +
+                    "` has an unsupported payload record";
+            return false;
+        }
+        for (const std::string& line : params->prologue) {
+            writer.line(line);
+        }
     }
     // The run outlives this render: it keeps the values the handler saw.
     const std::vector<ir::Param> reads = render_reads(handler.actions, component);
@@ -436,7 +422,17 @@ bool emit_async_handler(CppWriter& writer, const ir::Component& component,
         writer.line("try {");
         ++writer.indent;
     }
-    if (!body.steps(handler.actions, reads)) {
+    // What the actions can read: the handler's parameters and captures, then the render copies and
+    // whatever the steps bind.
+    std::vector<ir::Param> scope;
+    if (event_handler) {
+        scope = handler_action_params(handler, captures);
+        if (scope.size() > handler.params.size()) {
+            scope.push_back(ir::Param{"", std::string(kActionCaptureEnd)});
+        }
+    }
+    scope.insert(scope.end(), reads.begin(), reads.end());
+    if (!body.steps(handler.actions, scope)) {
         return false;
     }
     if (guarded) {

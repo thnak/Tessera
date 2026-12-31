@@ -4,11 +4,14 @@
 // cancels a run (ADR-104, ADR-124). The coroutine bodies are emit_async_effects.cpp.
 
 #include "emit_async_effects.hpp"
+#include "emit_async_params.hpp"
 #include "emit_async_slots.hpp"
 #include "emit_render_reads.hpp"
 #include "emit_timers.hpp"
 #include "events/emit_events.hpp"
 
+#include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +24,38 @@ std::string slot_name(const ir::Effect& effect) {
 }
 
 } // namespace
+
+bool is_async_event_handler(const ir::Component& component, const ir::Handler& handler) {
+    return handler.async && !is_async_effect_handler(component, handler.id);
+}
+
+bool is_async_effect_handler(const ir::Component& component, const std::string& handler_id) {
+    return std::any_of(
+        component.effects.begin(), component.effects.end(),
+        [&](const ir::Effect& effect) { return effect.async && effect.handler == handler_id; });
+}
+
+std::string async_run_signature(const ir::Component& component, const ir::Handler& handler,
+                                const HandlerCaptureTable& captures,
+                                std::span<const ir::RecordType> records) {
+    std::string signature = method_name(handler.id);
+    if (is_async_event_handler(component, handler)) {
+        // A payload with no C++ form already failed the handler's own declaration.
+        const std::optional<AsyncRunParams> params = async_run_params(handler, captures, records);
+        signature += "_run(tessera::runtime::TaskContext tessera_context, std::uint32_t "
+                     "tessera_generation";
+        signature += params ? params->decl : std::string();
+    } else {
+        signature += "(tessera::runtime::TaskContext tessera_context";
+    }
+    return signature + render_copy_params(render_reads(handler.actions, component), records) + ")";
+}
+
+bool has_async_handlers(const ir::Component& component) {
+    return std::ranges::any_of(component.handlers, [&](const ir::Handler& handler) {
+        return is_async_event_handler(component, handler);
+    });
+}
 
 std::string handler_slot_name(const ir::Handler& handler) {
     return member_name(handler.id) + "async_";
@@ -35,8 +70,13 @@ void emit_async_handler_cancels(CppWriter& writer, const ir::Component& componen
     }
 }
 
-void emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
-                                const ir::Handler& handler) {
+bool emit_async_handler_starter(CppWriter& writer, const ir::Component& component,
+                                const ir::Handler& handler, const HandlerCaptureTable& captures,
+                                std::span<const ir::RecordType> records) {
+    const std::optional<AsyncRunParams> params = async_run_params(handler, captures, records);
+    if (!params) {
+        return false;
+    }
     const std::string slot = handler_slot_name(handler);
     const std::string run = method_name(handler.id) + "_run";
     writer.line(std::string("auto* const tessera_async_host = ") + kAsyncHost + ";");
@@ -54,9 +94,11 @@ void emit_async_handler_starter(CppWriter& writer, const ir::Component& componen
                 slot + ");");
     writer.line("const std::uint32_t tessera_generation = " + slot + ".generation;");
     writer.line("if (!tessera_async_host->spawn(" + run + "(tessera_context, tessera_generation" +
-                render_copy_args(render_reads(handler.actions, component)) + "))) {");
+                params->args + render_copy_args(render_reads(handler.actions, component)) +
+                "))) {");
     writer.line("    tessera_async_host->refuse(" + slot + ", \"" + handler.id + "\");");
     writer.line("}");
+    return true;
 }
 
 void emit_async_effect_fields(CppWriter& writer, const ir::Component& component) {

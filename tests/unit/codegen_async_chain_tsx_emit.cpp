@@ -141,6 +141,39 @@ constexpr const char* kFolder =
     "  );\n"
     "}\n";
 
+// `Rows`: async handlers with values of their own (the event's text, the row of a list) that are
+// gone by the time the run resumes.
+constexpr const char* kRows =
+    "import { useState, useService } from \"tessera\";\n"
+    "export function Rows() {\n"
+    "  const api = useService<Remote>();\n"
+    "  const [ids, setIds] = useState<int[]>([5, 7]);\n"
+    "  const [status, setStatus] = useState<string>(\"idle\");\n"
+    "  const [size, setSize] = useState<int>(0);\n"
+    "  const rename = async (e: TextChangeEvent) => {\n"
+    "    try {\n"
+    "      const n = await api.count(e.value);\n"
+    "      setSize(n);\n"
+    "      setStatus(e.value);\n"
+    "    } catch (err) {\n"
+    "      setStatus(err.message);\n"
+    "    }\n"
+    "  };\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <Text>{status}</Text>\n"
+    "      <Text>{size}</Text>\n"
+    "      <TextInput onChange={rename} />\n"
+    "      {ids.map(n => (\n"
+    "        <View key={n} onClick={() => api.load(n).then(name => setStatus(name))\n"
+    "            .catch(err => setStatus(err.message))}>\n"
+    "          <Text>{n}</Text>\n"
+    "        </View>\n"
+    "      ))}\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
 } // namespace
 
 namespace {
@@ -220,8 +253,9 @@ int main(int argc, char** argv) {
     Compiled saver;
     Compiled runner;
     Compiled folder;
+    Compiled rows;
     if (!compile(kReader, manifest, reader) || !compile(kSaver, manifest, saver) ||
-        !compile(kRunner, manifest, runner) || !compile(kFolder, manifest, folder)) {
+        !compile(kRunner, manifest, runner) || !compile(kFolder, manifest, folder) || !compile(kRows, manifest, rows)) {
         return 1;
     }
     const std::vector<lowering::ModuleSource> sources{
@@ -232,7 +266,9 @@ int main(int argc, char** argv) {
         lowering::ModuleSource{"ui/Runner.tsx", runner.parsed.root.get(), runner.analyzed.get(),
                                runner.map.get()},
         lowering::ModuleSource{"ui/Folder.tsx", folder.parsed.root.get(), folder.analyzed.get(),
-                               folder.map.get()}};
+                               folder.map.get()},
+        lowering::ModuleSource{"ui/Rows.tsx", rows.parsed.root.get(), rows.analyzed.get(),
+                               rows.map.get()}};
     lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
     if (!lowered) {
         tessera::testing::err() << "lowering: " << lowered.error().front().code << ": "

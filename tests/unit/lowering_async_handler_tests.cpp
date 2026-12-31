@@ -313,8 +313,9 @@ void test_bounds() {
 }
 
 void test_misplaced_async() {
-    expect_rejected("  const go = async (x) => { setS(\"a\"); };\n", "TESSERA_JSX_SUBSET_ASYNC",
-                    "an async handler with a parameter", "<View onClick={go}/>");
+    expect_rejected("  const go = async ({ x }) => { setS(\"a\"); };\n",
+                    "TESSERA_JSX_SUBSET_ASYNC", "an async handler with a destructured parameter",
+                    "<View onClick={go}/>");
     expect_rejected("", "TESSERA_JSX_SUBSET_ASYNC", "a chain on a state value",
                     "<View onClick={() => s.then(r => setS(r))}/>");
     expect_rejected("", "TESSERA_REACT_SERVICE_ASYNC", "a chain on a sync method",

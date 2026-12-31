@@ -349,6 +349,9 @@ tick:
   (`ir::resources_read_by`), the generated run keeps the key it was started with and drops itself when the key
   differs after a step; `eval::TaskRunner` does the same at design time. The rule is
   [async-data-v1](../specs/async-data-v1.md) section 8.2.
+- **Parameters.** The starter keeps the handler's usual signature and passes the run its own copy of each value:
+  the list captures and the parameters by value, and the text a payload record borrows (`e.value`) as
+  `std::string`s the copy is pointed back at. `eval::TaskRunner` keeps them with the run at design time.
 - **Task-local await (ADR-104 slice 5).** An `async` service call bound with `const pending = api.load(id)` lives in
   the generated coroutine as a lazy `runtime::Task<T>` (`CreateTask`); `await pending` moves and awaits it once
   (`Await` of `method` `task`). The task carries the run's `TaskContext`, so a replaced or unmounted run cancels it

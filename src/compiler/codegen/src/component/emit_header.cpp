@@ -465,7 +465,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         // host, so it returns the task and takes the run's context.
         if (is_async_effect_handler(component, handler.id)) {
             writer.line("tessera::runtime::Task<void> " +
-                        async_run_signature(component, handler, module.types) + ";");
+                        async_run_signature(component, handler, capture_table, module.types) + ";");
             continue;
         }
         const std::optional<PayloadParams> params =
@@ -476,7 +476,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
         if (is_async_event_handler(component, handler)) {
             writer.line("tessera::runtime::Task<void> " +
-                        async_run_signature(component, handler, module.types) + ";");
+                        async_run_signature(component, handler, capture_table, module.types) + ";");
         }
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.

@@ -78,10 +78,17 @@ bool TaskRunner::start_handler(const ir::Component& component, Scope& scope,
         TaskStart task{&scope, &handler, &handler.actions, {}};
         task.keys = stale_keys(component, handler.actions);
         const Scope& values = source != nullptr ? *source : scope;
-        for (const std::string& name : handler.captures) {
+        const auto keep = [&](const std::string& name) {
             if (const auto found = values.find(name); found != values.end()) {
                 task.captures.emplace_back(name, found->second);
             }
+        };
+        for (const std::string& name : handler.captures) {
+            keep(name);
+        }
+        // The event's values are gone by the time a suspended run resumes.
+        for (const ir::Param& param : handler.params) {
+            keep(param.name);
         }
         (void)start(std::move(task));
         if (source != nullptr && source != &scope) {

@@ -17,6 +17,7 @@
 #include "async_join.hpp"
 #include "async_steps.hpp"
 #include "async_task.hpp"
+#include "expr_walk.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -35,6 +36,24 @@ constexpr std::string_view kDepth = "TESSERA_JSX_ASYNC_DEPTH";
 constexpr std::string_view kType = "TESSERA_JSX_ASYNC_TYPE";
 constexpr std::string_view kUnhandled = "TESSERA_JSX_ASYNC_UNHANDLED";
 constexpr std::string_view kSubset = "TESSERA_JSX_SUBSET_ASYNC";
+
+// The first `x.preventDefault()` / `x.stopPropagation()` call anywhere in `expr`, or null.
+const Expr* find_event_control(const Expr& expr) {
+    if (expr.kind == ExprKind::Call && !expr.operands.empty() && expr.operands[0] &&
+        expr.operands[0]->kind == ExprKind::Member &&
+        (expr.operands[0]->text == "preventDefault" ||
+         expr.operands[0]->text == "stopPropagation")) {
+        return &expr;
+    }
+    const Expr* found = nullptr;
+    auto visit = [&found](const Expr& child) {
+        if (found == nullptr) {
+            found = find_event_control(child);
+        }
+    };
+    for_each_child(expr, visit);
+    return found;
+}
 
 class AsyncBodyChecker {
 public:
@@ -203,10 +222,17 @@ void check_async_handler(Context& ctx, const Expr& arrow) {
     if (!uses_async(arrow)) {
         return;
     }
-    if (!arrow.params.empty()) {
+    if (!arrow.param_bindings.empty()) {
+        ctx.error(kSubset, "an async handler parameter is a plain name, not a destructured pattern",
+                  arrow.span, "write `async (e) => { ... }` and read `e.value`");
+        return;
+    }
+    // The event has finished dispatching by the time the first step runs.
+    if (const jsx::Expr* call = find_event_control(arrow)) {
         ctx.error(kSubset,
-                  "an async handler takes no parameters in V1: read the value from state or a prop",
-                  arrow.span, "write `async () => { ... }`");
+                  "`preventDefault()` and `stopPropagation()` have no effect in an async handler or "
+                  "chain: it runs after the event was dispatched",
+                  call->span, "keep them in a synchronous handler");
         return;
     }
     if (arrow.is_async && !is_handler_body(ctx, arrow)) {

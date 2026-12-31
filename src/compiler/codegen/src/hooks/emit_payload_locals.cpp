@@ -77,6 +77,10 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             captures = true;
             continue;
         }
+        if (param.type == kActionCaptureEnd) {
+            captures = false;
+            continue;
+        }
         if (captures) {
             // List-template captures appended by handler_action_params: either a field-granular
             // leaf named for its dotted path (`n_id` for `n.id`) or a whole item/index.

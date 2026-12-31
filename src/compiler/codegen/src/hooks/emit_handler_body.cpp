@@ -76,7 +76,8 @@ bool emit_handler_method(CppWriter& writer, const ir::Component& component,
                          std::string& error) {
     if (is_async_effect_handler(component, handler.id)) {
         std::string async_error;
-        if (!emit_async_handler(writer, component, handler, records, has_update, async_error)) {
+        if (!emit_async_handler(writer, component, handler, handler_captures, records, has_update,
+                                async_error)) {
             return fail_with(error, async_error);
         }
         return true;
@@ -92,11 +93,14 @@ bool emit_handler_method(CppWriter& writer, const ir::Component& component,
     }
     if (is_async_event_handler(component, handler)) {
         // ADR-124: the event starts the run; the steps are the `_run` coroutine.
-        emit_async_handler_starter(writer, component, handler);
+        if (!emit_async_handler_starter(writer, component, handler, handler_captures, records)) {
+            return fail_with(error, "handler `" + handler.id + "` has an unsupported payload record");
+        }
         writer.close("");
         writer.line("");
         std::string async_error;
-        if (!emit_async_handler(writer, component, handler, records, has_update, async_error)) {
+        if (!emit_async_handler(writer, component, handler, handler_captures, records, has_update,
+                                async_error)) {
             return fail_with(error, async_error);
         }
         return true;

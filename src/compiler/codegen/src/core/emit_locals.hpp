@@ -41,6 +41,9 @@ inline constexpr std::string_view kActionCaptureBoundary = "tessera.capture";
 
 // Separator the handler `for...of` emitter puts before the loop item it adds to the parameters. The
 // item is a local whatever its type (a record included), unlike a handler payload.
+// Ends the captures that follow `kActionCaptureBoundary`, so the locals an async body binds after
+// them are read by their own names.
+inline constexpr std::string_view kActionCaptureEnd = "tessera.capture_end";
 inline constexpr std::string_view kActionLoopBoundary = "tessera.loop";
 
 } // namespace tessera::compiler::codegen::internal
