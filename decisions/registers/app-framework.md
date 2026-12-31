@@ -21,7 +21,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-082](../ADR-082-add-on-packages-and-extension-api.md) — Add-ons: build-time extension packages, a versioned Extension API, and a runtime sandbox spike — **Accepted**.
 - [ADR-105](../ADR-105-router-guards-and-query.md) — Router guards, query params and Navigate: a blocker on the controller, a query on the entry, navigate-on-mount as a component — **Implemented**.
 - [ADR-106](../ADR-106-i18n-shim-namespaces-typed-keys-defaults.md) — The i18n shim gains namespaces, literal-union keys, default values and an i18next catalog import — **Implemented**.
-- [ADR-107](../ADR-107-forms-bridge-react-hook-form-zod.md) — react-hook-form and zod bridge for forms — **Implemented**.
+- [ADR-107](../ADR-107-forms-bridge-react-hook-form-zod.md) — react-hook-form and zod bridge for forms — **Implemented** (amended by ADR-165).
 - [ADR-108](../ADR-108-typed-data-layer-runtime.md) — The typed data layer: queries, mutations and interceptors over `HttpService` and `DataStore` — **Implemented**.
 - [ADR-112](../ADR-112-live-service.md) — `LiveService`: a live connection with topic observables, reconnect, polling fallback and query invalidation; an opt-in cookie jar — **Accepted**.
 - [ADR-114](../ADR-114-live-hub-tsx-surface.md) — The TSX surface of the live connection (`LiveHub`), typed topics, and the style-port follow-ups of ADR-113 — **Implemented**.

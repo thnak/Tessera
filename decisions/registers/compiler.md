@@ -45,6 +45,7 @@ block is maintained by `python3 -B scripts/gen_adr_index.py --write` and checked
 - [ADR-065](../ADR-065-custom-hooks-by-compile-time-inlining.md) — Custom hooks are accepted in V1 by compile-time inlining — **Proposed** (amends ADR-036).
 - [ADR-066](../ADR-066-react-core-additions-for-v1.md) — React core additions for V1 — **Proposed**.
 - [ADR-149](../ADR-149-data-driven-generated-components.md) — Data-driven generated components — **Proposed**.
+- [ADR-165](../ADR-165-field-arrays.md) — Field arrays are a FieldArray component whose rows are per-item components — **Proposed** (amends ADR-107).
 
 ### Superseded or withdrawn
 

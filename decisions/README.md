@@ -215,6 +215,7 @@ answers it in the source spec or design note.
 | [ADR-162](ADR-162-callback-props-with-several-scalar-parameters.md) | Callback props with several scalar parameters | Accepted | compiler |
 | [ADR-163](ADR-163-persisted-record-codec.md) | Persisted records and lists: the generated JSON codec and what survives a new app version | Proposed | app-framework |
 | [ADR-164](ADR-164-secret-state.md) | State a secure text field fills is secret and is never serialized | Accepted | compiler |
+| [ADR-165](ADR-165-field-arrays.md) | Field arrays are a FieldArray component whose rows are per-item components | Proposed | compiler |
 <!-- generated:adr-index:end -->
 
 ## Dependency graph
@@ -329,7 +330,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-104** (runtime): links ADR-021, ADR-050, ADR-069, ADR-090
 - **ADR-105** (app-framework): links ADR-040, ADR-050, ADR-058, ADR-075
 - **ADR-106** (app-framework): links ADR-058
-- **ADR-107** (app-framework): links ADR-029, ADR-058, ADR-075
+- **ADR-107** (app-framework): amended by ADR-165; links ADR-029, ADR-058, ADR-075
 - **ADR-108** (app-framework): links ADR-040, ADR-050, ADR-052, ADR-067, ADR-075
 - **ADR-109** (components): links ADR-064, ADR-075, ADR-087, ADR-100
 - **ADR-110** (compiler): links ADR-024, ADR-041, ADR-064, ADR-065, ADR-090
@@ -380,6 +381,7 @@ direction is "references", so a line names the ADRs that entry builds on or rela
 - **ADR-162** (compiler): links ADR-040, ADR-111
 - **ADR-163** (app-framework): links ADR-118
 - **ADR-164** (compiler): links ADR-118
+- **ADR-165** (compiler): amends ADR-107; links ADR-164
 <!-- generated:adr-graph:end -->
 
 ## Adding an ADR
