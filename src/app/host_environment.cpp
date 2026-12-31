@@ -42,10 +42,10 @@ void AppHost::Impl::bind_environment(AppHost& host, ui::UpdateScheduler* next) {
     }
 }
 
-void AppHost::Impl::push_environment(std::string_view provider, std::string_view value) {
-    (void)environment.push(provider, value);
+void AppHost::Impl::push_environment(std::string_view key, std::string_view text) {
+    (void)environment.push(key, text);
     if (scheduled != nullptr) {
-        (void)scheduled->push(provider, value);
+        (void)scheduled->push(key, text);
     }
 }
 

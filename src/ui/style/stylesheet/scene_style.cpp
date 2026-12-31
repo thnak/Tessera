@@ -246,8 +246,8 @@ bool SceneStyleTree::finish_font_size(ComputedStyle& computed, const ComputedSty
     if (containers != nullptr && containers->find(view, {}, size)) {
         context.has_container = true;
         context.has_container_height = size.height_queryable;
-        context.container_width = size.width;
-        context.container_height = size.height;
+        context.container_width = static_cast<float>(size.width);
+        context.container_height = static_cast<float>(size.height);
     }
     // Without a viewport there is no settle loop behind this tree either, so leave the value.
     return resolve_font_size(computed, parent, has_viewport_ ? &context : nullptr).viewport;
