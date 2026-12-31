@@ -1443,11 +1443,11 @@ ir::Node component_9_node_2() {
     node.id = "node::2";
     node.ui_id = "14569747905935465864";
     node.source.file = "packages/tessera-ui/FieldArray.tsx";
-    node.source.offset = 944;
+    node.source.offset = 1036;
     node.source.length = 10;
-    node.source.line = 29;
+    node.source.line = 32;
     node.source.column = 40;
-    node.source.end_line = 29;
+    node.source.end_line = 32;
     node.source.end_column = 50;
     return node;
 }
@@ -1458,11 +1458,11 @@ ir::Node component_9_node_1() {
     node.id = "node::1";
     node.ui_id = "3797983758334971807";
     node.source.file = "packages/tessera-ui/FieldArray.tsx";
-    node.source.offset = 914;
+    node.source.offset = 1006;
     node.source.length = 47;
-    node.source.line = 29;
+    node.source.line = 32;
     node.source.column = 10;
-    node.source.end_line = 29;
+    node.source.end_line = 32;
     node.source.end_column = 57;
     node.props.emplace("className", ir::make_literal(std::string("field-array")));
     node.children.push_back(component_9_node_2());
@@ -1475,11 +1475,11 @@ ir::Component make_component_9() {
     component.component_id = "8110346400575332143";
     component.name = "FieldArray";
     component.source.file = "packages/tessera-ui/FieldArray.tsx";
-    component.source.offset = 776;
-    component.source.length = 188;
-    component.source.line = 21;
+    component.source.offset = 855;
+    component.source.length = 201;
+    component.source.line = 23;
     component.source.column = 1;
-    component.source.end_line = 30;
+    component.source.end_line = 33;
     component.source.end_column = 2;
     {
         ir::Prop prop;
@@ -1517,6 +1517,14 @@ ir::Component make_component_9() {
         prop.type = "int";
         prop.optional = true;
         prop.default_value = ir::make_literal(std::int64_t{64});
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "data";
+        prop.type = "string";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::string(""));
         component.props.push_back(std::move(prop));
     }
     {
@@ -4797,12 +4805,13 @@ constexpr std::array<LibraryProp, 12> kProps_8{{
     {.name = "triggerKey", .type = "int", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 6> kProps_9{{
+constexpr std::array<LibraryProp, 7> kProps_9{{
     {.name = "name", .type = "string", .optional = false},
     {.name = "columns", .type = "list<string>", .optional = true},
     {.name = "seed", .type = "list<string>", .optional = true},
     {.name = "rows", .type = "list<int>", .optional = true},
     {.name = "maxRows", .type = "int", .optional = true},
+    {.name = "data", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
 constexpr std::array<LibraryProp, 3> kProps_10{{

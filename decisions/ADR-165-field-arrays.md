@@ -163,3 +163,7 @@ Not possible today, so slice 1 builds it:
   so a removed row leaves no dangling pointer.
 - A submit validates every row. An invalid field outside the arrays takes focus before an invalid
   row field, whatever their document order.
+- `onSubmit={(data) => ...}` (inline or a `const` of the component) reads `data.<array>`: a list of
+  strings for a single unnamed column, else a list of records whose members are the columns. The
+  values sit in state only for the call. Any other read of `data`, and an `async` handler that
+  reads it, is `TESSERA_FORMS_UNSUPPORTED`.

@@ -8,13 +8,15 @@
 import { Children } from "tessera";
 
 // `columns` are the field names of one row, `seed` the initial cells as `row.column=value`, `rows`
-// the row keys in order and `maxRows` the cap of the model.
+// the row keys in order, `maxRows` the cap of the model and `data` the state the submit handler
+// reads the values from.
 export type FieldArrayProps = {
   name: string;
   columns?: string[];
   seed?: string[];
   rows?: int[];
   maxRows?: int;
+  data?: string;
   children: Children;
 };
 
@@ -24,6 +26,7 @@ export function FieldArray({
   seed = [],
   rows = [],
   maxRows = 64,
+  data = "",
   children,
 }: FieldArrayProps) {
   return <View className="field-array">{children}</View>;

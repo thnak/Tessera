@@ -69,6 +69,7 @@ add_library(tessera_jsx_frontend STATIC
     src/form_initial.cpp
     src/shim_field_array.cpp
     src/shim_field_array_rows.cpp
+    src/shim_field_array_data.cpp
     src/shim_forms_text.cpp
     src/forms_codemod.cpp
     src/shim_forms_zod.cpp

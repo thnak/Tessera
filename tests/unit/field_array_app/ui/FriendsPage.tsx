@@ -9,9 +9,13 @@ import { Form } from "tessera-ui/Form";
 
 export function FriendsPage() {
   const [sent, setSent] = useState<int>(0);
+  const [got, setGot] = useState<string>("");
   return (
     <View>
-      <Form initial={{ friends: ["jared", "ian", "brent"] }} onSubmit={() => setSent(sent + 1)}>
+      <Form initial={{ friends: ["jared", "ian", "brent"] }} onSubmit={(data) => {
+        setSent(sent + 1);
+        setGot(data.friends.reduce((all, one) => `${all}${one},`, ""));
+      }}>
         <FieldArray name="friends">
           {(friends) => (
             <View automationId="4000">
@@ -45,6 +49,7 @@ export function FriendsPage() {
         </button>
       </Form>
       <Text automationId="4003">{`sent ${sent}`}</Text>
+      <Text automationId="4004">{got}</Text>
     </View>
   );
 }

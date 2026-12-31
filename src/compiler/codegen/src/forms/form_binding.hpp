@@ -82,6 +82,7 @@ struct FieldArrayBinding {
     std::string name;          // the array's path
     std::string symbol;        // sanitized name used in generated member names
     std::string rows_state;    // the int[] state holding the row keys
+    std::string data_state;    // the state a submit fills with the values, or empty
     std::vector<std::string> columns;
     std::vector<std::vector<std::string>> seed; // one value per column and row
     std::int64_t max_rows = 64;

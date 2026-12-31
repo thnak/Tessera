@@ -2,6 +2,7 @@
 
 #include "shim_ast_build.hpp"
 #include "shim_field_array.hpp"
+#include "shim_field_array_data.hpp"
 #include "shim_field_array_rows.hpp"
 #include "shim_walk.hpp"
 
@@ -132,6 +133,12 @@ public:
         if (owner.returned) {
             visit(*owner.returned, nullptr, owner);
         }
+        std::vector<Statement> data;
+        rewrite_submit_data(owner, submitted_, rows, data, sink_);
+        submitted_.clear();
+        for (Statement& statement : data) {
+            states.emplace_back(0, std::move(statement));
+        }
     }
 
     std::vector<ModuleItem> rows;
@@ -259,6 +266,7 @@ private:
         node.attributes.push_back(expression_attribute("seed", string_array(seed, span), span));
         node.attributes.push_back(
             expression_attribute("rows", make_identifier(array.rows_state, span), span));
+        submitted_.push_back(FieldArrayData{form, &node, array.name, array.columns});
     }
 
     // Moves `initial.<name>` of the enclosing Form into `<row>.<column>=value` seeds.
@@ -369,6 +377,7 @@ private:
     DiagnosticSink& sink_;
     std::set<std::string> outer_;
     std::set<std::string> names_;
+    std::vector<FieldArrayData> submitted_;
 };
 
 [[nodiscard]] bool imports_name(const Module& module, std::string_view name,

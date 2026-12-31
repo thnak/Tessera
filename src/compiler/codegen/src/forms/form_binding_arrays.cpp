@@ -90,6 +90,9 @@ bool parse_field_array(const ir::Node& node, FieldArrayBinding& array, std::stri
         }
         array.max_rows = *value;
     }
+    if (const std::string* data = string_of(prop_of(node, "data"))) {
+        array.data_state = *data;
+    }
     const ir::Expr* rows = prop_of(node, "rows");
     constexpr std::string_view kState = "state::";
     if (rows == nullptr || rows->kind != ir::ExprKind::Ref || !rows->id.starts_with(kState)) {

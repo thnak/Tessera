@@ -168,6 +168,8 @@ void submit_validates_rows_and_focuses_the_first_bad_one() {
     testing::expect(values(app) == "jared|ian|zed|brent|", "the empty row had the focus");
     press(app, kSubmit);
     testing::expect(sent(app) == "sent 1", "every row valid submits");
+    testing::expect(text_of(*app.find(4004)) == "jared,ian,zed,brent,",
+                    "the handler gets the values in row order");
 }
 
 void key(FriendsApp& app, ui::KeyCode code) {
@@ -258,6 +260,24 @@ void a_required_secret_blocks_the_submit() {
     testing::expect(text_of(*app.find(5003)) == "sent 0", "the empty secret blocks the submit");
 }
 
+void a_submit_hands_over_the_records() {
+    AccountsApp app;
+    app.build();
+    const std::vector<ui::Node*> inputs = accounts(app, 5102);
+    testing::expect(inputs.size() == 2, "two secrets");
+    click(app, *inputs.back());
+    ui::InputEvent event;
+    event.type = ui::InputEventType::EditText;
+    event.timestamp_s = app.now();
+    event.text_size = 1;
+    event.text[0] = 'x';
+    app.send(event);
+    (void)app.settle();
+    press(app, 5002);
+    testing::expect(text_of(*app.find(5005)) == "ann:hunter2,bo:x,",
+                    "the handler gets records, secrets included");
+}
+
 } // namespace
 
 int main() {
@@ -270,6 +290,7 @@ int main() {
     records_seed_their_columns_and_hide_the_secret_one();
     reset_restores_the_seeded_rows();
     a_required_secret_blocks_the_submit();
+    a_submit_hands_over_the_records();
     if (testing::failures() != 0) {
         testing::err() << testing::failures() << " failure(s)\n";
         return 1;

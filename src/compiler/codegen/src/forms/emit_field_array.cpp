@@ -245,6 +245,36 @@ void emit_field_array_submit_gate(CppWriter& writer, const FormPlan& plan,
     }
 }
 
+void emit_field_array_data(CppWriter& writer, const FormPlan& plan, const FormBinding& form,
+                           bool clear) {
+    for (const FieldArrayBinding& array : plan.arrays) {
+        if (array.form_ordinal != form.ordinal || array.data_state.empty()) {
+            continue;
+        }
+        const std::string setter = "this->set_" + array.data_state + "(";
+        if (clear) {
+            // The values (secrets included) stay in state only for the call.
+            writer.line(setter + "{});");
+            continue;
+        }
+        const std::string member = "this->" + array_member(array);
+        writer.open("");
+        writer.line("std::remove_cvref_t<decltype(this->" + array.data_state + "())> values;");
+        writer.open("for (std::size_t i = 0; i < " + member + "->size(); ++i)");
+        writer.line("const auto& cells = " + member + "->row(i)->fields();");
+        std::string value;
+        for (std::size_t column = 0; column < array.columns.size(); ++column) {
+            value += (column == 0 ? "" : ", ") + std::string("cells[") + std::to_string(column) +
+                     "].value.text";
+        }
+        const bool plain = array.columns.size() == 1 && array.columns.front() == "value";
+        writer.line("values.push_back(" + (plain ? value : "{" + value + "}") + ");");
+        writer.close("");
+        writer.line(setter + "std::move(values));");
+        writer.close("");
+    }
+}
+
 void emit_field_array_validate(CppWriter& writer, const FormPlan& plan, const FormBinding& form) {
     for (const FieldArrayBinding& array : plan.arrays) {
         if (array.form_ordinal != form.ordinal) {

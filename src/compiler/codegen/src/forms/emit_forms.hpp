@@ -109,6 +109,9 @@ void emit_borrowed_form_accessor(CppWriter& writer, const ir::Component& compone
 void emit_borrowed_form_seed(CppWriter& writer, const FormBinding& form);
 // Owner submit: every row is validated; `focus_field_array_rows` runs when no own field failed.
 void emit_field_array_submit_gate(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
+// Around a successful submit's `onSubmit`: fill the state the handler reads, then empty it.
+void emit_field_array_data(CppWriter& writer, const FormPlan& plan, const FormBinding& form,
+                           bool clear);
 void emit_field_array_validate(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
 void emit_field_array_focus(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
 void emit_field_array_reset(CppWriter& writer, const FormPlan& plan, const FormBinding& form);

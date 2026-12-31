@@ -3316,6 +3316,10 @@ tessera_add_test_executable(lowering_form_value_tags_tests TEST lowering_form_va
     SOURCES lowering_form_value_tags_tests.cpp
     LIBS tessera_lowering)
 
+tessera_add_test_executable(lowering_field_array_tests TEST lowering_field_array
+    SOURCES lowering_field_array_tests.cpp
+    LIBS tessera_lowering)
+
 tessera_add_test_executable(lowering_native_field_tests TEST lowering_native_field
     SOURCES lowering_native_field_tests.cpp
     LIBS tessera_lowering)

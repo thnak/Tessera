@@ -9638,6 +9638,7 @@ part packages/tessera-ui/Field.tsx Field::field-status
 component packages/tessera-ui/FieldArray.tsx FieldArray
 prop packages/tessera-ui/FieldArray.tsx FieldArray.children
 prop packages/tessera-ui/FieldArray.tsx FieldArray.columns
+prop packages/tessera-ui/FieldArray.tsx FieldArray.data
 prop packages/tessera-ui/FieldArray.tsx FieldArray.maxRows
 prop packages/tessera-ui/FieldArray.tsx FieldArray.name
 prop packages/tessera-ui/FieldArray.tsx FieldArray.rows

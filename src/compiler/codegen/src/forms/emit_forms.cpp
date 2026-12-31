@@ -356,7 +356,9 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         ++writer.indent;
         writer.line("if (this->" + instance_member(form.ordinal) + ".prop_onSubmit_) {");
         ++writer.indent;
+        emit_field_array_data(writer, plan, form, false);
         writer.line("this->" + instance_member(form.ordinal) + ".prop_onSubmit_();");
+        emit_field_array_data(writer, plan, form, true);
         --writer.indent;
         writer.line("}");
         --writer.indent;

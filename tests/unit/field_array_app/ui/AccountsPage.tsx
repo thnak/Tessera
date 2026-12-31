@@ -9,11 +9,16 @@ import { Form } from "tessera-ui/Form";
 
 export function AccountsPage() {
   const [sent, setSent] = useState<int>(0);
+  const [got, setGot] = useState<string>("");
+  const save = (data) => {
+    setSent(sent + 1);
+    setGot(data.accounts.reduce((all, row) => `${all}${row.user}:${row.pass},`, ""));
+  };
   return (
     <View>
       <Form
         initial={{ accounts: [{ user: "ann", pass: "hunter2" }, { user: "bo", pass: "" }] }}
-        onSubmit={() => setSent(sent + 1)}
+        onSubmit={save}
       >
         <FieldArray name="accounts">
           {(accounts) => (
@@ -49,6 +54,7 @@ export function AccountsPage() {
         </button>
       </Form>
       <Text automationId="5003">{`sent ${sent}`}</Text>
+      <Text automationId="5005">{got}</Text>
     </View>
   );
 }
