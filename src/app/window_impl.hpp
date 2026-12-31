@@ -257,9 +257,9 @@ struct WindowHost::Impl {
     // must stop painting a caret, and the decoration is the only thing paint reads.
     void sync_caret_target();
     void refresh_caret_target();             // re-points `caret_target` at the app's field (#1273)
+    void follow_focused_field();             // the default caret policy
     void call_frame_tick_hook(double now_s); // the per-frame behavior deadline hook (#1376)
-    // Behavior wake deadline (#1890): absolute instant, wait clamped to [0, inf], due-edge
-    // tick/wake.
+    // Behavior wake deadline (#1890): absolute instant, wait clamped to [0, inf], due-edge tick.
     [[nodiscard]] double behavior_deadline_s() const;
     [[nodiscard]] double behavior_wait_seconds(double now_s) const;
     bool service_behavior_deadline(double now_s);

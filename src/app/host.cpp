@@ -329,10 +329,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     // driver sets this frame's pair through observe_render_stages() before end_frame().
     state.last_record_ms = 0.0;
     state.last_submit_ms = 0.0;
-    // Overlay opens and closes land on the frame boundary, before anything reads the tree.
-    if (state.overlay_host) {
-        state.overlay_host->flush();
-    }
+    state.enter_frame_boundary();
     // Insets ease before the tick so the layout of this frame already sees the new values; an
     // animation in flight keeps the loop awake, a settled one costs nothing.
     if (state.safe_area.step(dt, state.reduced_motion)) {

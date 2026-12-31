@@ -51,7 +51,6 @@ std::string main_source(const Options& options, bool library) {
     text += "#endif\n";
     text += "\n";
     text += "#include \"tessera/app/app_runtime.hpp\"\n";
-    text += "#include \"tessera/app/behavior_host.hpp\"\n";
     text += "#include \"tessera/app/mounted_app.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
     text += "#include \"tessera/diagnostics/memory.hpp\"\n";
@@ -352,7 +351,6 @@ std::string main_source(const Options& options, bool library) {
     // Issue #1432: mount the generated CustomElement nodes through ElementSceneHost, wire the
     // input router, paint hook and per-frame render tick. Templates without a CustomElement compile
     // through the `requires` probe and leave the host empty.
-    text += "    runtime.attach(host);\n";
     text += "    tessera::element::ElementRegistry element_registry;\n";
     text += "    tessera::element::ElementSceneHost elements;\n";
     text += "    std::vector<tessera::element::ElementManifest> element_manifests =\n";
@@ -382,12 +380,10 @@ std::string main_source(const Options& options, bool library) {
     text += "        }\n";
     text += "    };\n";
     text += "    mount_elements_for(app);\n";
-    // The behavior seam (issue #1183): attaches `usePressFeedback`/`useHotkeys` and the like, runs
-    // their refresh and accelerator callbacks on every input batch, detaches on scope exit.
-    text += "    auto behaviors = tessera::app::bind_behaviors(host, app);\n";
-    text += "    (void)behaviors;\n";
+    // The window loop with the behavior seam (issue #1183): `usePressFeedback`/`useHotkeys` and
+    // the like attach for its duration. Navigation and the caret need no wiring (issue #1238).
     text += "    const tessera::app::WindowFrameStats stats =\n";
-    text += "        host.run(static_cast<std::uint32_t>(frames));\n";
+    text += "        runtime.run(host, app, static_cast<std::uint32_t>(frames));\n";
     text += "    std::cout << \"" + options.app_name + ": frames=\" << stats.frames\n";
     text += "              << \" presented=\" << stats.presented << \"\\n\";\n";
     text += "    if (memory) {\n";

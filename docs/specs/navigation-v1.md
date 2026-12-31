@@ -177,6 +177,11 @@ Any -> Cancelled (newer epoch)
 - During a transition, back requests target the transition's source/destination deterministically;
   no double commit.
 
+Host wiring: a `NavController` registers with its `UpdateScheduler`, and the host that flushes that
+scheduler commits the pending route at the start of each frame. At the first frame an empty stack
+gets the table's initial route; a push made before it (a deep link, a restore) wins. An app that
+wants to drive the controller itself sets `NavControllerConfig::host_driven = false`.
+
 Back priority (canonical):
 
 1. Topmost dismissible overlay (see overlay spec).

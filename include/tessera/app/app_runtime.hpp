@@ -6,16 +6,19 @@
 //
 //   tessera::app::AppRuntime runtime(device_options);
 //   tessera::app::WindowHost host(root, sheet, options, runtime.device(), &scheduler);
-//   runtime.attach(host);
-//   runtime.commit_each_frame(navigation);
-//   host.run(frames);
+//   runtime.run(host, app, frames);
 //   runtime.shutdown();
+//
+// Navigation and the text caret need no call: the host drives the `NavController` of its scheduler
+// and follows the focused field. An app that wants its own wiring uses `attach`,
+// `bind_behaviors` and `host.run` instead.
 //
 // Declare the runtime first: it must outlive every host, and every object an I/O job uses must
 // live until `shutdown()` has returned.
 
 #pragma once
 
+#include "tessera/app/behavior_host.hpp"
 #include "tessera/app/frame_hooks.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
@@ -60,8 +63,17 @@ public:
         hooks_.remove(id);
     }
 
-    // Calls `target.commit()` after the input of each iteration and before its frame, which is the
-    // frame boundary a `NavController` publishes a route at. `target` is borrowed.
+    // Attaches this runtime and `component`'s behavior hooks to `host`, runs the window loop
+    // (`frames` as `WindowHost::run`) and detaches the behaviors.
+    template<class Component>
+    WindowFrameStats run(WindowHost& host, Component& component, std::uint32_t frames = 0) {
+        attach(host);
+        const BehaviorBinding<Component> behaviors(host, component);
+        return host.run(frames);
+    }
+
+    // Calls `target.commit()` after the input of each iteration and before its frame. A
+    // `NavController` does not need it (`NavControllerConfig::host_driven`). `target` is borrowed.
     template<class Target> FrameHooks::Id commit_each_frame(Target& target) {
         return hooks_.add([](void* user) { (void)static_cast<Target*>(user)->commit(); }, &target);
     }

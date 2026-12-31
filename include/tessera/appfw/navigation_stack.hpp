@@ -98,6 +98,10 @@ struct NavControllerConfig {
     // `<Navigator sharedElements={...}>` (element-transitions-v1 section 4.2): turn shared-element
     // pairing on for route transitions by default; false opts the whole stack out.
     bool shared_elements = true;
+    // The window's host publishes the route at each frame boundary, and pushes the table's initial
+    // route at the first one if nothing was pushed before. false: the app calls `commit()` and
+    // makes the first push itself.
+    bool host_driven = true;
 };
 
 // What a committed route change was (section 7's push/pop/replace transitions).
@@ -347,7 +351,11 @@ private:
     // active entry, so N requests in one tick cost N descriptions, not N snapshots.
     void touch() noexcept {
         dirty_ = true;
+        scheduler_->request_frame(); // a request made outside input still gets its frame
     }
+
+    // `ui::RouteDriver::frame_boundary`: the initial route once, then `commit()`.
+    static void frame_boundary(void* controller);
 
     [[nodiscard]] std::uint64_t next_entry_id() noexcept {
         return ++last_entry_id_;
@@ -368,7 +376,9 @@ private:
     void hold(Held request);
 
     const RouteTable* table_ = nullptr;
+    ui::UpdateScheduler* scheduler_ = nullptr;
     NavControllerConfig config_;
+    bool started_ = false; // the first frame boundary has run
     std::optional<Held> held_;
     bool blocking_ = false;
     bool replaying_ = false;

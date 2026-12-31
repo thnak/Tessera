@@ -29,12 +29,30 @@ RouteSnapshot snapshot_of(const std::vector<NavEntry>& entries, std::uint64_t ep
 NavController::NavController(const RouteTable& table, ui::UpdateScheduler& scheduler,
                              NavControllerConfig config)
     : table_(&table),
-      config_(config.capacity == 0 ? NavControllerConfig{} : config),
+      scheduler_(&scheduler),
+      config_(config),
       route_(scheduler, snapshot_of(entries_, 0)) {
+    if (config_.capacity == 0) {
+        config_.capacity = NavControllerConfig{}.capacity;
+    }
     entries_.reserve(config_.capacity);
+    if (config_.host_driven) {
+        scheduler.set_route_driver({this, &NavController::frame_boundary});
+    }
 }
 
-NavController::~NavController() = default;
+NavController::~NavController() {
+    scheduler_->clear_route_driver(this);
+}
+
+void NavController::frame_boundary(void* controller) {
+    auto& self = *static_cast<NavController*>(controller);
+    if (!std::exchange(self.started_, true) && self.entries_.empty()) {
+        // An unknown or parameterised initial route leaves the stack empty, as without a host.
+        (void)self.push_route(self.table_->initial_route());
+    }
+    (void)self.commit();
+}
 
 const NavEntry* NavController::active() const noexcept {
     return entries_.empty() ? nullptr : &entries_.back();

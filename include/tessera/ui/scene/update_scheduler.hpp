@@ -84,6 +84,14 @@ struct UpdateFlushStats {
     bool pass_limit_hit = false;
 };
 
+// The window's route history as its host drives it (navigation-v1.md section 10.1). The
+// `NavController` built over a scheduler registers itself here, so no app wires its frame boundary.
+struct RouteDriver {
+    void* user = nullptr;
+    // Publishes the pending route; called by the host at the start of each frame, before the flush.
+    void (*frame_boundary)(void* user) = nullptr;
+};
+
 // Per-window dirty-component queue (issue #5). Setters raise tickets; the host calls `flush()`
 // once per tick after completions and input were drained and before style/layout, so one frame
 // sees every state change made before it. Components flush in attach order, which is mount order:
@@ -107,6 +115,26 @@ public:
     UpdateScheduler& operator=(const UpdateScheduler&) = delete;
 
     void set_wake(WakeFn wake, void* context);
+    // Asks an idle loop for a frame, for work published at the frame boundary rather than by a
+    // ticket. A no-op without a wake hook.
+    void request_frame() const {
+        if (wake_ != nullptr) {
+            wake_(wake_context_);
+        }
+    }
+
+    // One driver per window; the latest wins. `clear` removes it only while `user` still holds it.
+    void set_route_driver(const RouteDriver& driver) {
+        route_driver_ = driver;
+    }
+    void clear_route_driver(const void* user) {
+        if (route_driver_.user == user) {
+            route_driver_ = {};
+        }
+    }
+    [[nodiscard]] const RouteDriver& route_driver() const {
+        return route_driver_;
+    }
     void reserve(std::size_t components);
 
     // Registers `ticket` (idempotent). `detach` removes it and clears its queued mark; both are
@@ -231,6 +259,7 @@ private:
     std::uint64_t running_order_ = 0; // the ticket whose update() is running; 0 outside a flush
     bool reduced_motion_ = false;
     WakeFn wake_ = nullptr;
+    RouteDriver route_driver_;
     void* wake_context_ = nullptr;
     UpdateFlushStats total_;
     std::uint64_t pass_limit_hits_ = 0;

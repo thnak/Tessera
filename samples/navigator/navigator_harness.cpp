@@ -45,12 +45,6 @@ InputEvent pointer(InputEventType type, float x, float y) {
     return event;
 }
 
-// The window loop offers no frame-boundary hook for the controller yet (samples/notes commits in a
-// wrapper); committing at the start of each frame is the same instant for an input-driven change.
-void commit_routes(void* user) {
-    (void)static_cast<Routing*>(user)->controller.commit();
-}
-
 // The `index`th element of `kind` in document order, or null.
 Node* nth_kind(Node& node, std::string_view kind, int& index) {
     if (node.element_kind() == kind && index-- == 0) {
@@ -143,7 +137,6 @@ void connect(WindowHost& host, Routing& routing) {
         routing.router.attach_view_transitions(
             host.services().find<tessera::appfw::ViewTransitionHost>());
     }
-    host.set_frame_hook(&commit_routes, &routing);
 }
 
 bool pump_present(WindowHost& host) {

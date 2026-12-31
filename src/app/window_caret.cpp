@@ -62,10 +62,31 @@ void WindowHost::Impl::sync_caret_target() {
 // this only records the new target so `sync_caret_target` pushes the current phase into the right
 // decoration.
 void WindowHost::Impl::refresh_caret_target() {
-    if (options.caret_target_fn == nullptr) {
-        return;
+    if (options.caret_target_fn != nullptr) {
+        caret_target = options.caret_target_fn(options.caret_target_user);
+    } else if (options.caret_active == nullptr && options.caret_target == nullptr) {
+        follow_focused_field();
     }
-    caret_target = options.caret_target_fn(options.caret_target_user);
+}
+
+// The default policy (#1238): the blink follows the router's focused field, so an app wires no
+// caret. It acts only on a field it found itself, which leaves an app that drives
+// `set_caret_active` with no field alone.
+void WindowHost::Impl::follow_focused_field() {
+    const ui::Node* const focused = pump.router().focus_manager().focused();
+    auto* runtime = focused != nullptr
+                        ? static_cast<ui::text::TextInputRuntime*>(focused->text_runtime())
+                        : nullptr;
+    if (runtime != nullptr && !runtime->controller().caret_blink_active(true)) {
+        runtime = nullptr; // read-only, or a live selection
+    }
+    if (runtime != nullptr) {
+        caret_target = runtime;
+        set_caret_active(true);
+    } else if (caret_target != nullptr) {
+        caret_target = nullptr; // the field may be gone: publish nothing through it
+        set_caret_active(false);
+    }
 }
 void WindowHost::Impl::set_caret_active(bool active) {
     const bool changed = caret.set_active(active, caret_now_seconds());

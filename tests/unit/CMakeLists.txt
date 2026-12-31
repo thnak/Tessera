@@ -1970,6 +1970,12 @@ tessera_add_test_executable(length_math_tests TEST length_math
     SOURCES length_math_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# A host drives its scheduler's `NavController`: the initial route, the frame-boundary publish and
+# the opt-out.
+tessera_add_test_executable(route_driver_tests TEST route_driver
+    SOURCES route_driver_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_appfw_navigation)
+
 tessera_add_test_executable(spec_units_tests TEST spec_units
     SOURCES spec_units_tests.cpp
     LIBS tessera_style_query)

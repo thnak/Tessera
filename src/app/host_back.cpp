@@ -6,6 +6,7 @@
 
 #include "host_impl.hpp"
 #include "tessera/app/host.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 namespace tessera::app {
 
@@ -20,6 +21,15 @@ BackDispatch AppHost::last_back_dispatch() const {
 
 std::size_t AppHost::unhandled_back_count() const {
     return impl_->unhandled_backs;
+}
+
+void AppHost::Impl::enter_frame_boundary() {
+    if (overlay_host) {
+        overlay_host->flush();
+    }
+    if (scheduler != nullptr && scheduler->route_driver().frame_boundary != nullptr) {
+        scheduler->route_driver().frame_boundary(scheduler->route_driver().user);
+    }
 }
 
 bool AppHost::Impl::handle_back_request() {

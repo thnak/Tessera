@@ -2159,6 +2159,16 @@ if (TARGET tessera_app_window)
     set_tests_properties(caret_blink_seam PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # The caret with no options at all (issue #1238): the host follows the router's focused field.
+    add_executable(app_window_caret_default_tests
+        app_window_caret_default_tests.cpp)
+    target_compile_definitions(app_window_caret_default_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_caret_default_tests PRIVATE tessera_app_window)
+    add_test(NAME caret_blink_default COMMAND app_window_caret_default_tests)
+    set_tests_properties(caret_blink_default PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # The adaptive render-scale consumer (docs/design/performance.md 6.1): a real hidden window and
     # swapchain prove that scale 1.0 keeps the direct full-size path, a forced downgrade renders into
     # the smaller target and presents through the resample without recreating the swapchain, and the

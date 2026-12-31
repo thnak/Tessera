@@ -205,6 +205,9 @@ struct AppHost::Impl {
     // The window minus the safe-area insets, and the root's text direction, for overlay placement.
     [[nodiscard]] rendering::rhi::Rect overlay_viewport() const;
     [[nodiscard]] bool root_is_rtl() const;
+    // What lands at the start of a frame, before anything reads the tree: overlay opens and
+    // closes, then the route (host_back.cpp).
+    void enter_frame_boundary();
     // Resolves one BackRequested (host_back.cpp); always consumes it.
     bool handle_back_request();
     // Scrolls a focused TextInput/TextArea into view while the keyboard grows (issue #301); a

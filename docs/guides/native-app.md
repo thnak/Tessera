@@ -61,17 +61,21 @@ queue with its cross-thread wake, and the I/O worker whose results that queue de
 tessera::app::AppRuntime runtime(device_options);      // declare first: it outlives the windows
 tessera::app::MountedApp mounted(app, root, scheduler); // build, mount; unmounts on scope exit
 tessera::app::WindowHost host(root, sheet, options, runtime.device(), &scheduler);
-runtime.attach(host);                                  // takes the host's frame hook
-runtime.commit_each_frame(navigation);                 // NavController::commit at the frame boundary
-runtime.add_frame_hook(&on_frame, &state);             // any number of per-iteration callbacks
-auto behaviors = tessera::app::bind_behaviors(host, app);
-behaviors.set_after_input(&after_input, &state);       // the app's own step after input
-host.run();
+runtime.run(host, app);                                // frame hooks, behaviors, the window loop
 runtime.shutdown();                                    // before anything an I/O job uses dies
 ```
 
 `tessera new` writes this shape. Services that need file or network work take `runtime.io()` and
 `runtime.completions()`.
+
+Two things need no call at all. The host drives the `NavController` built over its scheduler: it
+pushes the table's initial route at the first frame (unless the app pushed one, a deep link for
+instance) and publishes each later request at a frame boundary. The window also blinks the caret of
+the focused text field. To take either over, set `NavControllerConfig::host_driven = false` and call
+`commit()` yourself, or set `WindowOptions::caret_active` and `caret_target_fn`
+(`app::CaretSeam` answers both). `runtime.run` is `attach`, `bind_behaviors` and `host.run`; call
+those instead to keep the binding (`set_after_input`) or to add frame hooks
+(`add_frame_hook`).
 
 ## Workarounds the app carries
 
