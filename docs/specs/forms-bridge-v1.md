@@ -59,10 +59,12 @@ regardless of touch, so a ported form sets `FormConfig::require_touched_for_subm
 A `FieldArray` owns rows; each row is a `Form` built from the same columns, so per-row rules,
 touched and issues work unchanged. Row keys (`RowKey`) are never reused. `append/prepend/insert`
 create rows (cap `FieldArrayConfig::max_rows`, default 64, lowered by a schema `max`); `remove`,
-`move`, `swap` keep the keys, so state follows the row. Removing below `min_rows` is allowed and
+`move`, `swap` and `update` (writes one row's values) keep the keys, so state follows the row.
+`replace(rows)` makes new rows and keeps the baseline. Removing below `min_rows` is allowed and
 reported as `ArrayIssue::TooFew`; the UI gates it. `dirty()` compares row keys and order with the
 baseline set at construction or `reset_to(rows)`; `reset_to` is atomic (a bad row leaves the old
-rows) and assigns fresh keys, `reset()` restores the baseline rows.
+rows) and assigns fresh keys; `reset()` restores the baseline rows, also under fresh keys, so
+nothing bound to a removed row can be matched again.
 
 ### 10.3 Not done
 

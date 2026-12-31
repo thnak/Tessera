@@ -81,8 +81,8 @@ void test_dirty_and_reset() {
     check(array.dirty(), "an edited cell makes the array dirty");
     array.reset();
     check(!array.dirty() && array.row(0)->field("qty")->value.text == "1" &&
-              array.key_at(0) == first,
-          "reset() restores values and keeps baseline keys");
+              array.key_at(0) != first,
+          "reset() restores values under fresh keys");
     array.append(row_values("C", "3"));
     check(array.dirty(), "a new row is dirty");
     array.remove(2);
@@ -97,9 +97,32 @@ void test_dirty_and_reset() {
     check(!array.reset_to(too_many), "reset beyond max_rows is rejected");
 }
 
+void test_update_and_replace() {
+    FieldArray array(items_schema());
+    const std::vector<std::vector<FormValue>> seed = {row_values("A", "1"), row_values("B", "2")};
+    check(array.reset_to(seed), "seeded");
+    const RowKey first = array.key_at(0);
+    check(array.update(0, row_values("Z", "9")) && array.key_at(0) == first &&
+              array.row(0)->field("qty")->value.text == "9" && array.dirty(),
+          "update() writes the row in place");
+    check(!array.update(2, row_values("Z", "9")) &&
+              !array.update(0, std::vector<FormValue>{FormValue::from_string("lonely")}),
+          "update() refuses a bad index or arity");
+
+    const std::vector<std::vector<FormValue>> other = {row_values("C", "3")};
+    check(array.replace(other) && array.size() == 1 && array.key_at(0) != first && array.dirty(),
+          "replace() makes new rows and leaves the array dirty");
+    array.reset();
+    check(array.size() == 2 && !array.dirty() && array.row(1)->field("qty")->value.text == "2",
+          "reset() returns to the baseline replace() kept");
+    std::vector<std::vector<FormValue>> too_many(4, row_values("A", "1"));
+    check(!array.replace(too_many) && array.size() == 2, "replace() beyond max_rows is rejected");
+}
+
 } // namespace
 
 int main() {
+    test_update_and_replace();
     test_keys_survive_reordering();
     test_validation_and_bounds();
     test_dirty_and_reset();

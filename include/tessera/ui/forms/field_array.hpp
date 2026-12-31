@@ -50,6 +50,12 @@ public:
     bool remove_key(RowKey key);
     bool move(std::size_t from, std::size_t to);
     bool swap(std::size_t a, std::size_t b);
+    // Writes one row's values in column order. The row keeps its key and touched state; false
+    // (with no change) for a bad index, arity or an oversized value.
+    bool update(std::size_t index, std::span<const FormValue> values);
+    // Replaces all rows with new ones (fresh keys). The baseline stays, so reset() still returns
+    // to it. False (with no change) past the row cap or for a bad value list.
+    bool replace(std::span<const std::vector<FormValue>> rows);
 
     [[nodiscard]] std::size_t size() const {
         return rows_.size();
@@ -75,7 +81,8 @@ public:
     [[nodiscard]] bool dirty() const;
 
     // reset(values): replaces all rows with `rows` (each a full value list) as the new baseline and
-    // assigns fresh keys. reset() restores the committed baseline row order/values.
+    // assigns fresh keys. reset() restores the committed baseline row order/values, also under
+    // fresh keys: the rows are new `Form`s, so nothing bound to an old key may keep its pointer.
     bool reset_to(std::span<const std::vector<FormValue>> rows);
     void reset();
 

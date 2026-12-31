@@ -118,6 +118,21 @@ bool FieldArray::swap(std::size_t a, std::size_t b) {
     return true;
 }
 
+bool FieldArray::update(std::size_t index, std::span<const FormValue> values) {
+    Form* form = row(index);
+    if (form == nullptr || values.size() != columns_.size() ||
+        std::ranges::any_of(values, [this](const FormValue& value) {
+            return value.kind == FormValueKind::String &&
+                   value.text.size() > config_.row_config.max_value_bytes;
+        })) {
+        return false;
+    }
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        (void)form->set_value(static_cast<FieldId>(i + 1), values[i]);
+    }
+    return true;
+}
+
 RowKey FieldArray::key_at(std::size_t index) const {
     return index < rows_.size() ? rows_[index].key : kInvalidRowKey;
 }
@@ -205,7 +220,7 @@ bool FieldArray::dirty() const {
     return false;
 }
 
-bool FieldArray::reset_to(std::span<const std::vector<FormValue>> rows) {
+bool FieldArray::replace(std::span<const std::vector<FormValue>> rows) {
     if (rows.size() > config_.max_rows) {
         return false;
     }
@@ -224,25 +239,21 @@ bool FieldArray::reset_to(std::span<const std::vector<FormValue>> rows) {
     }
     next_key_ = key;
     rows_ = std::move(fresh);
+    return true;
+}
+
+bool FieldArray::reset_to(std::span<const std::vector<FormValue>> rows) {
+    if (!replace(rows)) {
+        return false;
+    }
     commit_baseline();
     return true;
 }
 
 void FieldArray::reset() {
-    std::vector<std::vector<FormValue>> values = baseline_values_;
-    std::vector<RowKey> keys = baseline_keys_;
-    std::vector<Row> fresh;
-    for (std::size_t i = 0; i < values.size(); ++i) {
-        std::unique_ptr<Form> form = make_row(values[i]);
-        if (form == nullptr) {
-            return;
-        }
-        fresh.push_back(Row{keys[i], std::move(form)});
-    }
-    for (Row& row : rows_) {
-        row.form->cancel_all_async();
-    }
-    rows_ = std::move(fresh);
+    // A copy: replace() does not touch the baseline, but commit_baseline() rewrites it.
+    const std::vector<std::vector<FormValue>> values = baseline_values_;
+    (void)reset_to(values);
 }
 
 } // namespace tessera::ui::forms
