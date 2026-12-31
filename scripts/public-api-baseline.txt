@@ -155,6 +155,7 @@ class include/tessera/app/window.hpp tessera::app::WindowHost
 class include/tessera/app/window.hpp tessera::diagnostics::TraceRecorder
 class include/tessera/app/window.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window.hpp tessera::runtime::Clock
+class include/tessera/app/window.hpp tessera::runtime::IoTaskExecutor
 class include/tessera/app/window.hpp tessera::ui::FocusManager
 class include/tessera/app/window.hpp tessera::ui::InputRouter
 class include/tessera/app/window.hpp tessera::ui::accessibility::AnnouncementQueue
@@ -3403,6 +3404,7 @@ constant include/tessera/rendering/path/gpu_path_scene.hpp tessera::rendering::p
 header include/tessera/rendering/path/lottie_animation.hpp
 class include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieAnimation
 struct include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieLimits
+struct include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieMarker
 struct include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieSegment
 enum include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieError
 enum include/tessera/rendering/path/lottie_animation.hpp tessera::rendering::path::LottieFit
@@ -4842,6 +4844,7 @@ function include/tessera/ui/behavior/clipboard_read.hpp tessera::ui::behavior::c
 
 header include/tessera/ui/behavior/content_host.hpp
 class include/tessera/ui/behavior/content_host.hpp tessera::rendering::rhi::Device
+class include/tessera/ui/behavior/content_host.hpp tessera::runtime::IoTaskExecutor
 class include/tessera/ui/behavior/content_host.hpp tessera::ui::Node
 class include/tessera/ui/behavior/content_host.hpp tessera::ui::paint::NodePaintHook
 struct include/tessera/ui/behavior/content_host.hpp tessera::ui::behavior::ContentHost

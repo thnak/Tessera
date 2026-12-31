@@ -323,7 +323,7 @@ public:
     // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
     [[nodiscard]] ui::InputRouter& input_router();
     [[nodiscard]] ui::behavior::FileDialogHost& file_dialogs(); // `useFileDialog`, lazy
-    [[nodiscard]] runtime::IoTaskExecutor* content_executor(); // `<Lottie>`'s thread; lazy, nullable
+    [[nodiscard]] runtime::IoTaskExecutor* content_executor(); // `<Lottie>`, lazy
     void content_ready(); // from one of its completions: ask for a frame
     // Screen-reader announcements, drained once per driver iteration.
     [[nodiscard]] ui::accessibility::AnnouncementQueue& announcements();
