@@ -194,6 +194,8 @@ private:
                                       bool has_id);
     [[nodiscard]] bool is_library_form(const ir::Node& node) const;
     [[nodiscard]] bool is_library_field(const ir::Node& node) const;
+    [[nodiscard]] bool is_library_array(const ir::Node& node, std::string_view name) const;
+    [[nodiscard]] bool note_array_node(const ir::Node& node);
 
     // A metadata string the node supplies: its literal, or the value of a dynamic expression
     // (kept alive in `result_.strings`). False with `result_.error` set when evaluation failed.

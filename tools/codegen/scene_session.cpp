@@ -163,6 +163,7 @@ PreviewSession::~PreviewSession() {
 void PreviewSession::rebuild() {
     // Before the build reads the store again: what a handler wrote must be in it.
     flush_persisted();
+    field_arrays_.apply(frames_);
     // Keyboard focus survives a rebuild (issue #388): activating a button changes state, the tree
     // is rebuilt, and a person who pressed Enter expects to be able to press it again. The focus
     // manager holds a raw pointer into the old tree, so what is kept is the node's automation id --

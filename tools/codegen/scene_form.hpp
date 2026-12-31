@@ -51,6 +51,17 @@ struct SceneFormField {
     bool trigger_key = false; // the Field has `triggerKey`
 };
 
+// One `FieldArray` instance of a build (ADR-165): the literal data codegen builds its model from.
+struct SceneFormArray {
+    std::string name;
+    std::string owner;     // the enclosing Form's session key
+    std::size_t frame = 0; // the frame whose scope holds the row-key state
+    std::vector<std::string> columns;
+    std::vector<std::vector<std::string>> seed; // one value per column and row
+    std::string rows_state;                     // without the `state::` prefix
+    std::string data_state;                     // empty when no handler reads the values
+};
+
 // One library `Form` instance of a build: its controller seed data and the callbacks a
 // submit runs. `on_submit`/`validate` are handler ids in `frame` (the owning component), empty
 // when the instance binds none. A `form::` button records the index of its owning form here so
@@ -61,6 +72,11 @@ struct SceneFormBinding {
     // so two instances of one component keep a controller each.
     std::string key;
     std::size_t frame = 0;
+    // Set for a field-array row (`FieldArrayRow`), which has its own controller: the array's name,
+    // the owning Form's key and the row's key.
+    std::string row_array;
+    std::string row_owner;
+    std::int32_t row_key = 0;
     // The literal `initial` seeds as `(name, value)` pairs, in declaration order.
     std::vector<std::pair<std::string, std::string>> seeds;
     std::vector<SceneFormField> fields;

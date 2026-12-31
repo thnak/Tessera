@@ -106,7 +106,7 @@ std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& acti
         notify_prop_call(action); // the caller's callback, if a host models the caller
         return {};
     }
-    if (action.kind != ir::ActionKind::CallService) {
+    if (action.kind != ir::ActionKind::CallService && action.kind != ir::ActionKind::FieldArray) {
         // A `mutate` (ADR-115) goes to a service over the network, which a design-time evaluation
         // does not have, so it is a no-op like a timer. Focus is host state, not a state/anim
         // value, and `stopPropagation` ends a scene dispatch (ADR-100): the evaluator has no scene,

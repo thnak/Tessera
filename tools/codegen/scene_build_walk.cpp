@@ -193,7 +193,7 @@ bool Builder::build(const ir::Component& component) {
 // Field or button in its slot content records the right owner. The pop runs on every exit,
 // including a failed build, so the stack never describes a node that is not being built.
 bool Builder::build_node_scoped(const ir::Node& node, ui::Node& parent, std::size_t depth) {
-    const bool is_form = is_library_form(node);
+    const bool is_form = is_library_form(node) || is_library_array(node, "FieldArrayRow");
     const bool pushed = is_form && note_form_node(node, 0, false);
     if (is_form && !pushed) {
         return false; // `result_.error` names the rejected binding
@@ -354,7 +354,8 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
     // submit/reset button). A Form instance itself was already pushed by `build_node_scoped`
     // before this node built, so only its Field/button contributions are noted here;
     // `scene_form.cpp` states the collection rule.
-    if (module_ != nullptr && !is_library_form(node) && !note_form_node(node, id, has_id)) {
+    if (module_ != nullptr && !is_library_form(node) && !is_library_array(node, "FieldArrayRow") &&
+        !note_form_node(node, id, has_id)) {
         return false;
     }
 

@@ -183,6 +183,7 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     if (form_index >= form_states_.size()) {
         return false;
     }
+    form_index = PreviewFieldArrays::owner_of(form_states_, form_index); // Enter in a row
     PreviewFormState& state = *form_states_[form_index];
     if (!state.controller) {
         return false; // reported unrun by the caller, with the slot's reason
@@ -191,11 +192,21 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     bool ran = true;
     if (action == "form::submit") {
         state.errors_visible = true;
-        const forms::SubmitResult result = controller.submit();
+        forms::SubmitResult result = controller.submit();
+        const std::vector<std::size_t> rows = PreviewFieldArrays::rows_of(form_states_, form_index);
+        for (const std::size_t row : rows) {
+            form_states_[row]->errors_visible = true;
+            if (!form_states_[row]->controller->validate_all(false) &&
+                result.status == forms::SubmitStatus::Ok) {
+                result.status = forms::SubmitStatus::Invalid;
+            }
+        }
         state.last_submit = result;
         state.report.clear();
         if (result.status == forms::SubmitStatus::Ok) {
+            field_arrays_.fill_data(form_states_, form_index, frames_, false);
             ran = run_form_callback(state.binding.on_submit, state.binding.frame);
+            field_arrays_.fill_data(form_states_, form_index, frames_, true);
         } else if (result.status == forms::SubmitStatus::Invalid) {
             // Report the first invalid field by name and focus its widget, as
             // `submit_form_N` does.
@@ -213,6 +224,28 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
                     break;
                 }
             }
+            // No own field failed: the first invalid row field.
+            for (const std::size_t row : rows) {
+                if (!state.report.empty()) {
+                    break;
+                }
+                for (const SceneFormField& field : form_states_[row]->binding.fields) {
+                    const forms::FieldState* field_state =
+                        form_states_[row]->controller->field(field.name);
+                    ui::Node* const widget =
+                        field.widget != 0 ? node_by_automation_id(field.widget) : nullptr;
+                    if (field_state != nullptr && field_state->blocking() && widget != nullptr) {
+                        state.report = field.name;
+                        ui::FocusManager& focus = router_.focus_manager();
+                        focus.set_root(*root_);
+                        focus_first_focusable(focus, widget);
+                        break;
+                    }
+                }
+            }
+        }
+        for (const std::size_t row : rows) {
+            apply_form_fields(row);
         }
         ++state.submit_count;
         state.submitted = true;

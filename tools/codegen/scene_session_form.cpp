@@ -251,6 +251,7 @@ bool parse_rules(const SceneFormField& field, const std::vector<SceneFormBinding
 } // namespace
 
 void PreviewSession::attach_forms(const SceneBuildResult& built) {
+    field_arrays_.remember(built.form_arrays);
     // One state per binding of this build. A controller whose Form instance key matches a
     // surviving state keeps its values (typed text, touched, errors_visible) across the
     // rebuild; a fresh form seeds below.
@@ -278,6 +279,9 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
         PreviewFormState& state = *form_states_[form_index];
         if (state.controller) {
             continue; // seeded by an earlier build of this session
+        }
+        if (!state.binding.row_array.empty()) {
+            field_arrays_.seed(state.binding);
         }
         const SceneFormBinding& binding = state.binding;
         // The controller is constructed in place in the state (the model is move-only and

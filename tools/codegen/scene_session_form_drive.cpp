@@ -63,6 +63,7 @@ void PreviewSession::reset_form_state(std::size_t form_index) {
         }
     }
     controller.reset();
+    field_arrays_.reset(state.binding.key, frames_);
     state.errors_visible = false;
     state.last_submit = {};
     state.report.clear();

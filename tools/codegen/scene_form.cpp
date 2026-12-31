@@ -11,6 +11,7 @@
 
 #include "scene_build_internal.hpp"
 
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -99,11 +100,98 @@ bool Builder::is_library_field(const ir::Node& node) const {
            is_package_file(callee->source.file, kFieldFile);
 }
 
+bool Builder::is_library_array(const ir::Node& node, std::string_view name) const {
+    if (node.kind != ir::NodeKind::Component || module_ == nullptr) {
+        return false;
+    }
+    const ir::Component* callee = find_callee(node);
+    return callee != nullptr && callee->name == name &&
+           is_package_file(callee->source.file, "tessera-ui/" + std::string(name) + ".tsx");
+}
+
+// A `FieldArray` records its data; a `FieldArrayRow` is a Form of its own (ADR-165).
+bool Builder::note_array_node(const ir::Node& node) {
+    const std::optional<std::string_view> name = string_literal(find_prop(node, "name"));
+    if (!name) {
+        result_.error = "TESSERA_CODEGEN_UNSUPPORTED: `" + node.id + "` needs a literal `name`";
+        return false;
+    }
+    if (is_library_array(node, "FieldArrayRow")) {
+        SceneFormBinding row;
+        row.node_id = node.id;
+        row.frame = frame_index_;
+        row.row_array = std::string(*name);
+        if (const auto found = scope_->find("prop::rowKey"); found != scope_->end()) {
+            if (const std::int32_t* key = found->second.as_int()) {
+                row.row_key = *key;
+            }
+        }
+        // The innermost Form around the rows is the one that owns the array.
+        row.row_owner = form_stack_.empty() ? std::string() : result_.forms[form_stack_.back()].key;
+        row.key = row.row_owner + "/" + row.row_array + "#" + std::to_string(row.row_key);
+        form_stack_.push_back(result_.forms.size());
+        result_.forms.push_back(std::move(row));
+        return true;
+    }
+    if (form_stack_.empty()) {
+        result_.error = "TESSERA_CODEGEN_UNSUPPORTED: a FieldArray belongs inside a Form";
+        return false;
+    }
+    SceneFormArray array;
+    array.name = std::string(*name);
+    array.owner = result_.forms[form_stack_.back()].key;
+    array.frame = frame_index_;
+    const auto strings = [&node](std::string_view prop) {
+        std::vector<std::string> out;
+        if (const ir::Expr* list = find_prop(node, prop);
+            list != nullptr && list->kind == ir::ExprKind::Array) {
+            for (const ir::ExprPtr& item : list->operands) {
+                if (const std::optional<std::string_view> text = string_literal(item.get())) {
+                    out.emplace_back(*text);
+                }
+            }
+        }
+        return out;
+    };
+    array.columns = strings("columns");
+    // `row.column=value`, rows in order, as codegen reads them.
+    for (const std::string& seed : strings("seed")) {
+        const std::size_t dot = seed.find('.');
+        const std::size_t equals = seed.find('=');
+        if (dot == std::string::npos || equals == std::string::npos || equals < dot) {
+            continue;
+        }
+        const std::string column = seed.substr(dot + 1, equals - dot - 1);
+        std::size_t row = 0;
+        (void)std::from_chars(seed.data(), seed.data() + dot, row);
+        if (row >= array.seed.size()) {
+            array.seed.resize(row + 1, std::vector<std::string>(array.columns.size()));
+        }
+        for (std::size_t i = 0; i < array.columns.size(); ++i) {
+            if (array.columns[i] == column) {
+                array.seed[row][i] = seed.substr(equals + 1);
+            }
+        }
+    }
+    if (const ir::Expr* rows = find_prop(node, "rows");
+        rows != nullptr && rows->kind == ir::ExprKind::Ref && rows->id.starts_with("state::")) {
+        array.rows_state = rows->id.substr(7);
+    }
+    if (const std::optional<std::string_view> data = string_literal(find_prop(node, "data"))) {
+        array.data_state = std::string(*data);
+    }
+    result_.form_arrays.push_back(std::move(array));
+    return true;
+}
+
 bool Builder::note_form_node(const ir::Node& node, std::uint64_t automation_id, bool) {
     const auto fail = [this](std::string message) {
         result_.error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
         return false;
     };
+    if (is_library_array(node, "FieldArray") || is_library_array(node, "FieldArrayRow")) {
+        return note_array_node(node);
+    }
     if (is_library_form(node)) {
         if (!form_stack_.empty()) {
             return fail("a Form (`" + node.id +

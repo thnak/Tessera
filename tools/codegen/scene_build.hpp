@@ -90,6 +90,7 @@ struct SceneBuildResult {
     // rules, and one entry per submit/reset button naming its owner. The session seeds a
     // controller per form from these and runs the action a button's `form::` id names.
     std::vector<SceneFormBinding> forms;
+    std::vector<SceneFormArray> form_arrays;
     std::vector<SceneFormButton> form_buttons;
     // The IR source span of every built scene node, keyed by the scene node id the walk assigned
     // (issue #171's `source.patch` slice). This is a SIDE TABLE rather than a `ui::Node` field on

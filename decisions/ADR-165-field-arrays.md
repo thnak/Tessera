@@ -167,3 +167,6 @@ Not possible today, so slice 1 builds it:
   strings for a single unnamed column, else a list of records whose members are the columns. The
   values sit in state only for the call. Any other read of `data`, and an `async` handler that
   reads it, is `TESSERA_FORMS_UNSUPPORTED`.
+- The preview runs the same behaviour: rows are session Forms keyed by row key, over the ordinary
+  row-key state (`scene_session_arrays.cpp`, `scene_field_array`).
+  [samples/field-array](../samples/field-array/) is the example above.

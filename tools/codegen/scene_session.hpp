@@ -10,6 +10,7 @@
 // before the class body below (the split that keeps this header under the size limit).
 class PreviewSession;
 
+#include "scene_session_arrays.hpp"
 #include "scene_session_input.hpp"
 #include "scene_session_options.hpp"
 #include "scene_session_slots.hpp"
@@ -293,9 +294,7 @@ public:
     [[nodiscard]] PendingReport pending_report() const;
 
 private:
-    // Text fields and library-Form bindings (#601/#1140), defined in `scene_session_text.cpp`,
-    // `scene_session_form.cpp` and `scene_session_form_run.cpp`.
-    // The host half (scene_session_host.cpp).
+    // Host half: scene_session_host.cpp; text fields and forms (#601/#1140): scene_session_*.cpp.
     void attach_host();
     void seed_instances();
     void track_persisted();
@@ -440,6 +439,7 @@ private:
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<PreviewTextEdit>> text_fields_;
     std::vector<std::unique_ptr<PreviewFormState>> form_states_; // live Form controllers (#1140)
+    PreviewFieldArrays field_arrays_;                            // ADR-165
     bool forms_settling_ = false;
     SceneFieldCells form_cells_; // what each Field instance paints from them
     bool text_consumed_ = false;

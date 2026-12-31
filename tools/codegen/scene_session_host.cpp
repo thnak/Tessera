@@ -24,8 +24,9 @@ const ir::Service* find_service(const ir::Component& component, std::string_view
 } // namespace
 
 void PreviewSession::attach_host() {
+    // Field-array actions arrive here too (ADR-165), host or not.
+    evaluator_.set_service_call_sink(&PreviewSession::on_service_call, this);
     if (options_.host != nullptr) {
-        evaluator_.set_service_call_sink(&PreviewSession::on_service_call, this);
         router_.set_link_handler([this](tessera::ui::Node&, std::string_view href) {
             options_.host->open_link(href);
             dirty_ = true;
@@ -37,7 +38,12 @@ void PreviewSession::on_service_call(void* context, const std::string& target,
                                      const std::string& method,
                                      const std::vector<eval::Value>& args) {
     auto& self = *static_cast<PreviewSession*>(context);
-    const ir::Service* service = self.service_of(target);
+    if (target.starts_with("array::")) { // ADR-165: the evaluator reports them as host actions
+        self.field_arrays_.queue(self.running_frame_, target, method, args);
+        self.dirty_ = true;
+        return;
+    }
+    const ir::Service* service = self.options_.host != nullptr ? self.service_of(target) : nullptr;
     if (service != nullptr && self.options_.host->call(*service, method, args)) {
         self.dirty_ = true;
     }

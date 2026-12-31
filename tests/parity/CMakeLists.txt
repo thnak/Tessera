@@ -150,6 +150,10 @@ if (TARGET tessera_scene_preview)
     add_test(NAME scene_form_drive COMMAND scene_form_drive_tests)
 
     # ADR-165 slice 0: a text field in a per-item component instance, as rows move.
+    add_executable(scene_field_array_tests scene_field_array_tests.cpp)
+    target_link_libraries(scene_field_array_tests PRIVATE tessera_scene_preview tessera_parity_runner)
+    add_test(NAME scene_field_array COMMAND scene_field_array_tests)
+
     add_executable(scene_row_instances_tests scene_row_instances_tests.cpp)
     target_link_libraries(scene_row_instances_tests PRIVATE tessera_scene_preview tessera_parity_runner)
     add_test(NAME scene_row_instances COMMAND scene_row_instances_tests)
