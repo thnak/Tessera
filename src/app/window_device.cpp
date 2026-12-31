@@ -97,6 +97,7 @@ WindowDevice::~WindowDevice() {
     release_presentation();
     health_.reset();              // a report in flight finishes first
     fonts_.reset();               // abandons a load still in a read after the executor's deadline
+    async_->content_executor.reset(); // joins the content thread
     async_->report_abandonment(); // every pool this group owned is gone by now
 }
 

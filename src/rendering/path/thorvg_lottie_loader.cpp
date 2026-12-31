@@ -22,24 +22,27 @@ void tessera_tvg_register_lottie();
 namespace tessera::rendering::path {
 namespace {
 
+// ThorVG's engine stays up for the process. Its last `term` frees every thread's raster pool but
+// clears only the calling thread's pointer to it, so a Lottie worker would draw into freed memory.
+[[nodiscard]] bool engine_started() noexcept {
+    static const bool started = tvg::Initializer::init(0) == tvg::Result::Success;
+    return started;
+}
+
 class ThorvgLottie final : public LottieAnimation {
 public:
     ThorvgLottie() = default;
     ~ThorvgLottie() override {
         delete canvas_; // releases its reference to the picture before the animation goes
         delete animation_;
-        if (initialized_) {
-            static_cast<void>(tvg::Initializer::term());
-        }
     }
 
     [[nodiscard]] std::expected<void, LottieError> open(std::span<const std::byte> bytes,
                                                         const LottieLimits& limits) {
         tessera_tvg_register_lottie();
-        if (tvg::Initializer::init(0) != tvg::Result::Success) {
+        if (!engine_started()) {
             return std::unexpected(LottieError::backend_failure);
         }
-        initialized_ = true;
         animation_ = tvg::LottieAnimation::gen();
         canvas_ = tvg::SwCanvas::gen();
         if (animation_ == nullptr || canvas_ == nullptr) {
@@ -95,6 +98,18 @@ public:
         return std::nullopt;
     }
 
+    [[nodiscard]] std::vector<LottieMarker> markers() const override {
+        std::vector<LottieMarker> found;
+        const std::uint32_t count = animation_->markersCnt();
+        for (std::uint32_t i = 0; i < count; ++i) {
+            LottieSegment segment;
+            if (const char* const name = animation_->marker(i, &segment.begin, &segment.end)) {
+                found.push_back({name, segment});
+            }
+        }
+        return found;
+    }
+
     [[nodiscard]] std::expected<void, LottieError> render(float frame, std::uint32_t width,
                                                           std::uint32_t height, LottieFit fit,
                                                           std::span<std::uint8_t> rgba) override {
@@ -144,7 +159,6 @@ private:
     float frame_rate_ = 0.0F;
     float frame_count_ = 0.0F;
     std::uint32_t max_extent_ = 0;
-    bool initialized_ = false;
 };
 
 } // namespace

@@ -12,7 +12,9 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::rendering::path {
 
@@ -44,7 +46,13 @@ struct LottieSegment {
     float end = 0.0F;
 };
 
-// One decoded animation. Not thread-safe.
+struct LottieMarker {
+    std::string name;
+    LottieSegment segment;
+};
+
+// One decoded animation. Not thread-safe. ThorVG draws with a raster pool of the thread that
+// decoded it, so render on that thread.
 class LottieAnimation {
 public:
     [[nodiscard]] static std::expected<std::unique_ptr<LottieAnimation>, LottieError>
@@ -60,6 +68,8 @@ public:
     [[nodiscard]] virtual float frame_count() const noexcept = 0;
     // The range a named marker of the document covers.
     [[nodiscard]] virtual std::optional<LottieSegment> marker(std::string_view name) const = 0;
+    // Every named marker of the document.
+    [[nodiscard]] virtual std::vector<LottieMarker> markers() const = 0;
     // Draws composition frame `frame` into `rgba`, `width * height * 4` bytes, rows tightly packed.
     [[nodiscard]] virtual std::expected<void, LottieError> render(float frame, std::uint32_t width,
                                                                   std::uint32_t height,

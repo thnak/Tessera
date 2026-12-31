@@ -96,6 +96,8 @@ public:
                           host.host().add_node_paint_hook(hook);
                           host.device();
                           host.image_assets();
+                          host.content_executor();
+                          host.content_ready();
                       }) {
             content_ = content_host_of(host);
             services_.content = &content_;
@@ -211,6 +213,12 @@ private:
         };
         content.root = [](void* context) -> const ui::Node* {
             return &static_cast<Host*>(context)->host().root_node();
+        };
+        content.executor = [](void* context) -> runtime::IoTaskExecutor* {
+            return static_cast<Host*>(context)->content_executor();
+        };
+        content.content_ready = [](void* context) {
+            static_cast<Host*>(context)->content_ready();
         };
         return content;
     }

@@ -22,6 +22,7 @@ namespace tessera::runtime {
 class Clock;
 class IoHealthMetrics;
 class TimerQueue;
+class WorkerIoExecutor;
 } // namespace tessera::runtime
 
 namespace tessera::diagnostics {
@@ -66,9 +67,13 @@ struct WindowAsyncEffects {
     // group's own; see `WindowDevice::pump_async_completions`). Returns how many ran.
     std::size_t drain(std::size_t budget);
 
-    // `useFileDialog`'s dialogs (window_file_dialogs.cpp), made on first use. Declared last: it
-    // posts to `completions`.
+    // `useFileDialog`'s dialogs (window_file_dialogs.cpp), made on first use. It posts to
+    // `completions`, as the executor below does: both are declared after it.
     std::unique_ptr<WindowFileDialogs> file_dialogs;
+
+    // The content thread (`WindowHost::content_executor`), made on first use. It posts to
+    // `completions` and joins its thread when it goes.
+    std::unique_ptr<runtime::WorkerIoExecutor> content_executor;
 
 private:
     static void failure_sink(void* context, std::string_view effect,

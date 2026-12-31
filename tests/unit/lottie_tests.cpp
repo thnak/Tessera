@@ -130,6 +130,10 @@ void decodes_and_rasterizes(bool update) {
     const auto marker = animation.marker("second-half");
     expect(marker && marker->begin == 15.0F && marker->end == 30.0F, "the named marker");
     expect(!animation.marker("nothing"), "an unknown marker");
+    const auto markers = animation.markers();
+    expect(!markers.empty() && markers.back().name == "second-half" &&
+               markers.back().segment.begin == 15.0F,
+           "the listed markers");
 
     constexpr std::uint32_t kSide = 64;
     constexpr float kFrames[] = {0.0F, 8.0F, 15.0F, 22.0F, 29.0F, 0.0F};

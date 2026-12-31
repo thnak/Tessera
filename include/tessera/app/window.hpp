@@ -41,7 +41,8 @@ class Device;
 
 namespace tessera::runtime {
 class Clock;
-}
+class IoTaskExecutor;
+} // namespace tessera::runtime
 
 namespace tessera::diagnostics {
 class TraceRecorder;
@@ -325,6 +326,10 @@ public:
     // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
     [[nodiscard]] ui::InputRouter& input_router();
     [[nodiscard]] ui::behavior::FileDialogHost& file_dialogs(); // `useFileDialog`, lazy
+    // The group's one content thread (`<Lottie>`), lazy; null without a loop. Its completions call
+    // `content_ready`, which asks for a frame.
+    [[nodiscard]] runtime::IoTaskExecutor* content_executor();
+    void content_ready();
     // Screen-reader announcements, drained once per driver iteration.
     [[nodiscard]] ui::accessibility::AnnouncementQueue& announcements();
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);

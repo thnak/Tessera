@@ -7,7 +7,9 @@
 // It paints only between `attach` and `detach`, with the `ContentHost` of the window. Time is the
 // runtime clock the ticks bring: it asks for the next tick only while the picture will change and
 // is on screen, so a paused, finished, hidden or scrolled-away animation wakes and presents
-// nothing. Handlers run in `tick` only. UI thread only.
+// nothing. Handlers run in `tick` only. UI thread only: the document is decoded and rasterized on
+// the host's content executor, one task at a time, so a frame appears some time after it is due and
+// a slow document drops frames instead of stalling the UI.
 
 #pragma once
 

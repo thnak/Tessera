@@ -7,6 +7,7 @@
 
 #include "LottieProbe.hpp"
 #include "tessera/rendering/null/null_device.hpp"
+#include "tessera/runtime/manual_io_executor.hpp"
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/behavior/content_host.hpp"
 #include "tessera/ui/behavior/deadline_table.hpp"
@@ -53,6 +54,7 @@ struct Probe {
     bool reduced = false;
     float scrolled = 0.0F; // how far the component is moved out of the window
     std::string document;
+    tessera::runtime::ManualIoExecutor worker{16};
     std::unique_ptr<rhi::Device> device =
         tessera::rendering::null::create_null_device(rhi::DeviceDesc{});
     std::vector<const ui::paint::NodePaintHook*> hooks;
@@ -81,6 +83,9 @@ struct Probe {
                                                 : std::span<const std::byte>{};
         };
         content.reduced_motion = [](void* self) { return static_cast<Probe*>(self)->reduced; };
+        content.executor = [](void* self) -> tessera::runtime::IoTaskExecutor* {
+            return &static_cast<Probe*>(self)->worker;
+        };
         content.root = [](void* self) -> const ui::Node* {
             return &static_cast<Probe*>(self)->root;
         };
@@ -127,6 +132,9 @@ struct Probe {
         component.flush_update();
         layout();
         component.tick_behaviors(now);
+        // The worker's turn: what the tick queued is done before the next one.
+        (void)worker.run(16);
+        (void)worker.run_completions(16);
         component.flush_update();
     }
     void run(double seconds) {
@@ -192,6 +200,9 @@ void paused_then_played_once() {
     expect(p.hooks.size() == 3, "each Lottie lends a paint hook");
     expect(p.text(0) == "1", "a missing document reaches onError once");
     expect(labelled_role_is_image(p), "a labelled Lottie is an image");
+    (void)p.draws("Once"); // paint says how large the raster is
+    p.tick();
+    p.tick();
     expect(p.draws("Once") == 1, "the held frame is painted");
     expect(!std::isfinite(p.deadlines.next_deadline_s()), "paused: nothing wakes");
     p.clean();

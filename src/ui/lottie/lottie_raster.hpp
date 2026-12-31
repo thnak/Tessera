@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 //
-// The texture a `LottieBinding` draws: the frame last rasterized, uploaded once and kept until the
-// frame, the fit or the size changes.
+// The texture a `LottieBinding` draws: the last frame the worker rasterized, uploaded once. The
+// pixels are kept, so a lost device uploads again without rasterizing.
 
 #pragma once
 
-#include "tessera/rendering/path/lottie_animation.hpp"
+#include "lottie_job.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -25,20 +25,30 @@ public:
     LottieRaster(const LottieRaster&) = delete;
     LottieRaster& operator=(const LottieRaster&) = delete;
 
-    // The texture holding `frame`; a frame already there costs nothing. Null when the frame cannot
-    // be rendered or uploaded.
-    [[nodiscard]] rendering::rhi::Texture* update(rendering::rhi::Device& device,
-                                                  rendering::path::LottieAnimation& animation,
-                                                  double frame, rendering::path::LottieFit fit,
-                                                  std::uint32_t width, std::uint32_t height);
-    // Drops the texture: another document, a detach or a lost device.
+    // Takes the pixels of `key` and hands the buffer it held back for the next raster.
+    void accept(std::vector<std::uint8_t>& pixels, const LottieRasterKey& key) noexcept;
+    // Records that `key` cannot be drawn, so it is not asked for again; the last frame stays.
+    void skip(const LottieRasterKey& key) noexcept;
+    // The frame last accepted or skipped.
+    [[nodiscard]] const LottieRasterKey& key() const noexcept {
+        return key_;
+    }
+
+    // The texture of the last accepted frame, uploaded if it is not there yet. Null before the
+    // first one and when the upload fails.
+    [[nodiscard]] rendering::rhi::Texture* texture(rendering::rhi::Device& device);
+    // A lost device: the next `texture` uploads again.
+    void drop_texture() noexcept;
+    // Another document or a detach: frees the texture and the pixels.
     void reset() noexcept;
 
 private:
     std::unique_ptr<rendering::rhi::Texture> texture_;
     std::vector<std::uint8_t> pixels_;
-    double frame_ = -1.0;
-    rendering::path::LottieFit fit_ = rendering::path::LottieFit::contain;
+    std::uint32_t width_ = 0; // of `pixels_`
+    std::uint32_t height_ = 0;
+    bool stale_ = false; // `pixels_` are newer than the texture
+    LottieRasterKey key_;
 };
 
 } // namespace tessera::ui::lottie

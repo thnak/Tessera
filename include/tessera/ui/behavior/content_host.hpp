@@ -15,6 +15,10 @@ namespace tessera::rendering::rhi {
 class Device;
 } // namespace tessera::rendering::rhi
 
+namespace tessera::runtime {
+class IoTaskExecutor;
+} // namespace tessera::runtime
+
 namespace tessera::ui {
 class Node;
 } // namespace tessera::ui
@@ -36,6 +40,11 @@ struct ContentHost {
     bool (*reduced_motion)(void* context) = nullptr;
     // The root of the window's scene: an element that is not under it is not on screen.
     const Node* (*root)(void* context) = nullptr;
+    // Where an element prepares its content off the UI thread. Its interactive lane is one thread
+    // and its completions run on the UI thread. May answer null.
+    runtime::IoTaskExecutor* (*executor)(void* context) = nullptr;
+    // Called from such a completion: a frame should follow.
+    void (*content_ready)(void* context) = nullptr;
 };
 
 } // namespace tessera::ui::behavior

@@ -10,7 +10,10 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/runtime/runtime_loop.hpp"
+#include "tessera/runtime/worker_io_executor.hpp"
 #include "window_async_effects.hpp"
+#include "window_impl.hpp"
 
 #include <string>
 #include <string_view>
@@ -104,6 +107,30 @@ void WindowAsyncEffects::route_failure(std::string_view effect, std::string_view
 } // namespace tessera::app::detail
 
 namespace tessera::app {
+
+runtime::IoTaskExecutor* WindowHost::content_executor() {
+    detail::WindowAsyncEffects& async = *impl_->group->async_;
+    if (async.content_executor == nullptr && impl_->group->loop_ != nullptr) {
+        runtime::WorkerIoExecutor::Config config;
+        // One thread: ThorVG draws with a raster pool of the thread that made the canvas. The
+        // unused background lane is kept at its smallest.
+        config.workers = 1;
+        config.max_in_flight = 64;
+        config.background_max_in_flight = 1;
+        config.background_workers = 1;
+        config.background_queue_capacity = 1;
+        async.content_executor =
+            std::make_unique<runtime::WorkerIoExecutor>(async.completions, config);
+    }
+    return async.content_executor.get();
+}
+
+void WindowHost::content_ready() {
+    if (impl_->group->loop_ != nullptr) {
+        impl_->group->loop_->request_frame();
+    }
+}
+
 
 void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
     if (completions == nullptr || platform_ == nullptr) {

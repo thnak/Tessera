@@ -5997,6 +5997,12 @@ target_compile_definitions(lottie_tests PRIVATE
     TESSERA_LOTTIE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/lottie")
 if (TESSERA_ENABLE_THORVG)
     target_compile_definitions(lottie_tests PRIVATE TESSERA_HAVE_THORVG=1)
+    # The element against a manual worker: nothing runs until the test says so.
+    tessera_add_test_executable(lottie_binding_tests TEST lottie_binding
+        SOURCES lottie_binding_tests.cpp
+        LIBS tessera_lottie tessera_rhi_null tessera_runtime)
+    target_compile_definitions(lottie_binding_tests PRIVATE
+        TESSERA_LOTTIE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/lottie")
 endif()
 
 # The QR encoder behind the TSX builtin `qrPath` (docs/specs/components/QRCode.md).
