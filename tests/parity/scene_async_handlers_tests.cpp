@@ -53,7 +53,7 @@ constexpr const char* kManifest = R"json({
 
 // In each component the Nth button is the Nth case below.
 constexpr const char* kPanel = R"(
-import { useState, useService } from "tessera";
+import { useState, useService, useResource } from "tessera";
 export function Panel(): Node {
   const api = useService<Api>();
   const [out, setOut] = useState<string>("");
@@ -133,10 +133,60 @@ export function Slots(): Node {
     </View>
   );
 }
+
+// Decision 1.7: a resource keyed by `id`; `open` loads it after a sleep, `next` changes the key.
+export function Folder(): Node {
+  const api = useService<Api>();
+  const [id, setId] = useState<string>("one");
+  const [out, setOut] = useState<string>("idle");
+  const feed = useResource(api.load, { key: id });
+  const open = async () => {
+    await sleep(100);
+    try {
+      const r = await api.load(id);
+      setOut(r);
+    } catch (e) {
+      setOut(e.message);
+    }
+  };
+  return (
+    <View>
+      <Text>{out}</Text>
+      <Button onClick={open}>open</Button>
+      <Button onClick={() => setId("two")}>next</Button>
+    </View>
+  );
+}
+// A handler's own values (the event's text, the row) are still there when the run resumes.
+export function Rows(): Node {
+  const api = useService<Api>();
+  const [keys, setKeys] = useState<string[]>(["five"]);
+  const [out, setOut] = useState<string>("");
+  const rename = async (e: TextChangeEvent) => {
+    await sleep(100);
+    try {
+      const r = await api.load(e.value);
+      setOut(r);
+    } catch (err) {
+      setOut(err.message);
+    }
+  };
+  return (
+    <View>
+      <Text>{out}</Text>
+      <TextInput onChange={rename} />
+      {keys.map(k => (
+        <Button key={k} onClick={() => api.load(k).then(r => setOut(r))
+            .catch(err => setOut(err.message))}>{k}</Button>
+      ))}
+    </View>
+  );
+}
 )";
 
 void collect_buttons(const ir::Node& node, std::vector<std::uint64_t>& out) {
-    if (node.kind == ir::NodeKind::Button && !node.automation_id.empty()) {
+    if ((node.kind == ir::NodeKind::Button || node.kind == ir::NodeKind::TextInput) &&
+        !node.automation_id.empty()) {
         out.push_back(std::stoull(node.automation_id));
     }
     for (const auto& child : node.children) {
@@ -260,15 +310,46 @@ void test_unmount_cancels(Rig& rig) {
     expect(rig.session->pending_tasks() == 0, "the run is gone");
 }
 
+// Decision 1.7: the answer for a key the component has left is dropped, one for the same key lands.
+void test_a_changed_resource_key_drops_the_run(Rig& rig) {
+    (void)rig.click(0);
+    rig.session->advance(100);
+    expect_text(cell(rig.session->state(), "state::out"), "<one>", "the same key lands");
+    (void)rig.click(0);
+    rig.session->advance(60);
+    (void)rig.click(1);
+    rig.session->advance(60);
+    expect_text(cell(rig.session->state(), "state::id"), "two", "the key moved");
+    expect_text(cell(rig.session->state(), "state::out"), "<one>", "the stale run is dropped");
+    expect(rig.session->pending_tasks() == 0 && rig.session->effect_failures().empty(),
+           "a dropped run is not a failure");
+}
+
+void test_a_run_keeps_its_parameters(Rig& rig) {
+    (void)rig.click(0);
+    cli::PreviewInput typed;
+    typed.kind = cli::PreviewInput::Kind::Text;
+    typed.text = "typed";
+    expect(rig.session->dispatch(typed), "the text reaches the field");
+    rig.session->advance(100);
+    expect_text(cell(rig.session->state(), "state::out"), "<typed>", "the event's text survives");
+    expect_text(rig.click(1), "<five>", "a chain reads its row");
+}
+
 } // namespace
 
 int main() {
     Rig panel("Panel");
     Rig slots("Slots");
-    if (panel.session && panel.session->built() && slots.session && slots.session->built()) {
+    Rig folder("Folder");
+    Rig rows("Rows");
+    if (panel.session && panel.session->built() && slots.session && slots.session->built() &&
+        folder.session && folder.session->built() && rows.session && rows.session->built()) {
         test_steps_errors_and_joins(panel);
         test_second_click_while_in_flight(slots);
         test_unmount_cancels(slots);
+        test_a_changed_resource_key_drops_the_run(folder);
+        test_a_run_keeps_its_parameters(rows);
     } else {
         expect(false, "the components build");
     }

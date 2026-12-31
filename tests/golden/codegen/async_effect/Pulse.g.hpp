@@ -375,6 +375,9 @@ namespace async_effect {
                 co_return;
             }
           }
+          if (!co_await std::get<tessera::appfw::AsyncEffectHost*>(services_)->deliver()) {
+              co_return;
+          }
           tessera::ui::set_state(state_stage_, 2, dirty_, kBit_state_stage_);
           apply_state();
           schedule_update();
@@ -384,6 +387,11 @@ namespace async_effect {
             tessera_error_1 = std::string(tessera_ex.what());
         } catch (...) {
             tessera_error_1 = std::string("unknown error");
+        }
+        if (tessera_error_1) {
+          if (!co_await std::get<tessera::appfw::AsyncEffectHost*>(services_)->deliver()) {
+              co_return;
+          }
         }
         if (tessera_error_1) {
           const std::string e = *tessera_error_1;
@@ -414,12 +422,20 @@ namespace async_effect {
                 co_return;
             }
           }
+          if (!co_await std::get<tessera::appfw::AsyncEffectHost*>(services_)->deliver()) {
+              co_return;
+          }
         } catch (const tessera::runtime::TaskCancelled&) {
             throw;
         } catch (const std::exception& tessera_ex) {
             tessera_error_1 = std::string(tessera_ex.what());
         } catch (...) {
             tessera_error_1 = std::string("unknown error");
+        }
+        if (tessera_error_1) {
+          if (!co_await std::get<tessera::appfw::AsyncEffectHost*>(services_)->deliver()) {
+              co_return;
+          }
         }
         if (tessera_error_1) {
           tessera::ui::set_state(state_stage_, 4, dirty_, kBit_state_stage_);
