@@ -18,27 +18,45 @@ item, and the item key owns its state.
 
 ## Decision
 
-1. **A library component `FieldArray`** is the explicit form, as `Form` and `Field` are. No IR
-   kind is added.
+1. **A library component `FieldArray` with an inline render function**, the shape Formik and
+   react-hook-form users already write. Rows are ordinary JSX with ordinary closures: no column list
+   and no action strings.
 
    ```tsx
-   <Form onSubmit={save}>
-     <FieldArray name="items" columns={["sku=", "qty=1"]} minRows={1} maxRows={20} row={OrderRow} />
-     <button type="button" onClick="array::append:items">Add line</button>
+   <Form initial={{ friends: ["jared", "ian", "brent"] }} onSubmit={save}>
+     <FieldArray name="friends">
+       {(friends) => (
+         <View>
+           {friends.map((friend, index) => (
+             <View key={friend.id}>
+               <Field name={`friends.${index}`}><TextInput /></Field>
+               <button type="button" onClick={() => friends.remove(index)}>-</button>
+               <button type="button" onClick={() => friends.insert(index, "")}>+</button>
+             </View>
+           ))}
+           {friends.length === 0 && (
+             <button type="button" onClick={() => friends.append("")}>Add a friend</button>
+           )}
+         </View>
+       )}
+     </FieldArray>
+     <button type="submit">Submit</button>
    </Form>
    ```
 
-2. **The row is a component, instanced once per row.** Each instance receives its row's `Form`
-   and its index, and its `Field` elements bind to that row form exactly as top-level fields bind to
-   the outer one. The row's text widgets live in the component, so the template restriction does not
-   apply. The list key is the `RowKey`, so focus, typed text and errors follow the row through
-   insert, remove and move.
-3. **Columns and rules are read at compile time** from the row component's `Field` elements. A
-   column without a `Field`, or a `Field` without a column, is a codegen error.
-4. **The shim writes the row component.** The body of `fields.map((field, index) => ...)` becomes a
-   generated component. `register(\`items.${index}.sku\`)` becomes `Field name="sku"`,
-   `errors.items?.[index]?.sku` is removed like other errors, and `remove(index)`, `move` and
-   `swap` become row actions. A value or callback the body reads from the parent is passed as a prop.
+   The function is not a runtime closure. The compiler reads it, as it reads a `.map` callback.
+   `initial` takes an object literal, which replaces today's `"name=value"` strings.
+2. **The compiler turns the `.map` body into a row component**, instanced once per row. Each
+   instance receives its row's `Form` and index, and its `Field` elements bind to that row form as
+   top-level fields bind to the outer one. The text widgets live in the component, so the template
+   restriction does not apply. The list key is the `RowKey` whatever `key` says, so focus, typed
+   text and errors follow the row through insert, remove and move.
+3. **Columns and rules are read at compile time** from the row's `Field` elements. A list of plain
+   values (`friends.${index}`) has one unnamed column; a list of objects uses
+   `items.${index}.sku`.
+4. **A value or callback the row reads from outside** becomes a prop of the row component.
+   `useFieldArray` lowers onto the same component: `register` becomes a `Field`, and
+   `errors.items?.[index]?.sku` is removed like other errors.
 5. **Methods:** `append`, `prepend`, `insert`, `remove`, `move`, `swap`, `update` and
    `replace`. The model gains `update` and a `replace` that keeps the reset baseline. As in
    react-hook-form, `append` focuses the new row's first field.
