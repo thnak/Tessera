@@ -56,6 +56,23 @@ void operator delete[](void* pointer) noexcept {
 void operator delete[](void* pointer, std::size_t) noexcept {
     operator delete(pointer);
 }
+// The nothrow forms too: a sanitizer supplies its own, which would not carry the header.
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept {
+    try {
+        return operator new(size);
+    } catch (const std::bad_alloc&) {
+        return nullptr;
+    }
+}
+void* operator new[](std::size_t size, const std::nothrow_t& tag) noexcept {
+    return operator new(size, tag);
+}
+void operator delete(void* pointer, const std::nothrow_t&) noexcept {
+    operator delete(pointer);
+}
+void operator delete[](void* pointer, const std::nothrow_t&) noexcept {
+    operator delete(pointer);
+}
 
 namespace {
 
