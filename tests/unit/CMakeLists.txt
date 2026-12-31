@@ -4899,6 +4899,15 @@ tessera_add_test_executable(library_two_pane_runtime_tests TEST library_two_pane
     LIBS tessera_app tessera_runtime tessera_hal_window
     DEFS TESSERA_TWO_PANE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/two-pane.css")
 
+# AlertDialog and CommandPalette widths across window sizes.
+tessera_add_test_executable(library_dialog_width_tests TEST library_dialog_width
+    SOURCES library_dialog_width_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_style_theme
+    DEFS
+        TESSERA_ALERTDIALOG_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/alertdialog.css"
+        TESSERA_COMMANDPALETTE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/commandpalette.css"
+        TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
+
 # SidebarItem's optional icon, count and level: indent, trailing count and the collapsed rail.
 tessera_add_test_executable(library_sidebar_layout_tests TEST library_sidebar_layout
     SOURCES library_sidebar_layout_tests.cpp

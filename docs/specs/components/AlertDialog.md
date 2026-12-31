@@ -97,6 +97,8 @@ MUST NOT be rendered: an AlertDialog has no X, only its named actions.
 - **Tokens read:** Dialog's tokens plus `--color-status-info`, `--color-status-warning`,
   `--color-status-danger` and their `on-` forms.
 
+The box is 40% of the window wide, at least 360px and at most 90% of the window.
+
 ## 7. Relationships
 
 - **Composes:** Dialog (the anatomy and the modal layer), Heading, Text, Button, Icon.

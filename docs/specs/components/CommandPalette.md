@@ -80,6 +80,8 @@ ORD1: a disabled row that matches is shown and skipped by activation. AV1: a the
 
 ## 6. Anatomy, parts and theming
 
+The box is 55% of the window wide, at least 480px and at most 90% of the window.
+
 | Part | Mapping | Notes |
 |---|---|---|
 | Dialog | target (`tcmd`) | The box |

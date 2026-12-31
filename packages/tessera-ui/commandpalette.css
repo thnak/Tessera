@@ -14,7 +14,11 @@
   flex-direction: column;
   row-gap: var(--space-2);
   box-sizing: border-box;
-  width: 55vw;
+  /* The window share, but not under 480px, and never over 90% of the window: min-width beats
+     max-width beats width, so the box is max(55vw, min(480px, 90vw)). */
+  width: 480px;
+  min-width: 55vw;
+  max-width: 90vw;
   padding: var(--space-3);
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
