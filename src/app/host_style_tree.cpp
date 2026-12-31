@@ -36,6 +36,7 @@ void AppHost::Impl::rebuild_style_tree() {
     // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
     // provider borrows it, so both are recreated together.
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
+    tree->set_viewport(config.width, config.height);
     for (const StyleAttachment& attachment : attachments) {
         tree->attach_sheet(*attachment.root, attachment.sheet, attachment.kind);
     }

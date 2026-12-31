@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::style::detail {
@@ -18,11 +19,32 @@ constexpr double kPi = 3.14159265358979323846;
 // What browsers report for an infinite length; larger than any box, and exact enough in a float.
 constexpr double kInfinity = 33554428.0;
 
+// The length units a program may hold: those layout and the cascade resolve.
+Unit length_unit(std::string_view unit) {
+    constexpr std::pair<std::string_view, Unit> kUnits[] = {
+        {"px", Unit::Px},       {"em", Unit::Em},       {"rem", Unit::Rem}, {"pt", Unit::Pt},
+        {"cqw", Unit::Cqw},     {"cqh", Unit::Cqh},     {"cqi", Unit::Cqi}, {"cqb", Unit::Cqb},
+        {"cqmin", Unit::Cqmin}, {"cqmax", Unit::Cqmax}, {"vw", Unit::Vw},   {"vh", Unit::Vh},
+        {"vmin", Unit::Vmin},   {"vmax", Unit::Vmax},   {"svw", Unit::Svw}, {"svh", Unit::Svh},
+        {"svmin", Unit::Svmin}, {"svmax", Unit::Svmax}, {"lvw", Unit::Lvw}, {"lvh", Unit::Lvh},
+        {"lvmin", Unit::Lvmin}, {"lvmax", Unit::Lvmax}, {"dvw", Unit::Dvw}, {"dvh", Unit::Dvh},
+        {"dvmin", Unit::Dvmin}, {"dvmax", Unit::Dvmax}};
+    for (const auto& [name, value] : kUnits) {
+        if (name == unit) {
+            return value;
+        }
+    }
+    return Unit::None;
+}
+
 class Parser {
 public:
-    Parser(std::string_view text, MathOptions options)
+    // With a `program`, the context units are accepted and every operand and operation is recorded
+    // in postfix order; the computed number is then meaningless and only the type is kept.
+    Parser(std::string_view text, MathOptions options, LengthMathValue* program = nullptr)
         : text_(text),
-          options_(options) {}
+          options_(options),
+          program_(program) {}
 
     // `<name>(...)` taking the whole input.
     std::optional<MathValue> parse_whole() {
@@ -38,6 +60,15 @@ private:
     std::string_view text_;
     std::size_t pos_ = 0;
     MathOptions options_;
+    LengthMathValue* program_ = nullptr;
+
+    void emit(LengthMathOp::Code code, double value = 0.0, Unit unit = Unit::None,
+              std::size_t count = 0) {
+        if (program_ != nullptr && program_->ops.size() <= kMaxLengthMathOps) {
+            program_->ops.push_back(LengthMathOp{code, unit, static_cast<std::uint8_t>(count),
+                                                 static_cast<float>(value)});
+        }
+    }
 
     void skip_space() {
         while (pos_ < text_.size() && is_css_whitespace(text_[pos_])) {
@@ -109,11 +140,19 @@ private:
                 return std::nullopt;
             }
             out.value = std::max(args[0].value, std::min(args[1].value, args[2].value));
+            emit(LengthMathOp::Code::Clamp);
             return out;
+        }
+        if (args.size() > kMaxLengthMathStack) {
+            if (program_ != nullptr) {
+                return std::nullopt;
+            }
         }
         for (const MathValue& v : args) {
             out.value = name == "min" ? std::min(out.value, v.value) : std::max(out.value, v.value);
         }
+        emit(name == "min" ? LengthMathOp::Code::Min : LengthMathOp::Code::Max, 0.0, Unit::None,
+             args.size());
         return out;
     }
 
@@ -136,6 +175,7 @@ private:
                 return std::nullopt;
             }
             left->value += plus ? right->value : -right->value;
+            emit(plus ? LengthMathOp::Code::Add : LengthMathOp::Code::Sub);
         }
         return left;
     }
@@ -159,11 +199,13 @@ private:
                     return std::nullopt;
                 }
                 left->value *= right->value;
+                emit(LengthMathOp::Code::Mul);
             } else {
                 if (right->type != MathType::Number || right->value == 0.0) {
                     return std::nullopt;
                 }
                 left->value /= right->value;
+                emit(LengthMathOp::Code::Div);
             }
         }
         return left;
@@ -183,6 +225,7 @@ private:
             return value;
         }
         if (options_.infinity && consume_infinity()) {
+            emit(LengthMathOp::Code::Number, kInfinity);
             return MathValue{kInfinity, MathType::Number};
         }
         const char c = text_[pos_];
@@ -212,7 +255,8 @@ private:
         std::size_t unit_length = 0;
         if (pos_ < text_.size() && text_[pos_] == '%') {
             ++pos_;
-            return MathValue{number, MathType::Percent};
+            emit(LengthMathOp::Code::Percent, number);
+            return MathValue{number, program_ != nullptr ? MathType::Length : MathType::Percent};
         }
         while (pos_ + unit_length < text_.size() &&
                ((text_[pos_ + unit_length] >= 'a' && text_[pos_ + unit_length] <= 'z') ||
@@ -223,7 +267,16 @@ private:
         std::transform(unit.begin(), unit.end(), unit.begin(), tessera::detail::ascii_lower);
         pos_ += unit_length;
         if (unit.empty()) {
+            emit(LengthMathOp::Code::Number, number);
             return MathValue{number, MathType::Number};
+        }
+        if (program_ != nullptr) {
+            const Unit length = length_unit(unit);
+            if (length == Unit::None) {
+                return std::nullopt;
+            }
+            emit(LengthMathOp::Code::Length, number, length);
+            return MathValue{number, MathType::Length};
         }
         if (unit == "px") {
             return MathValue{number, MathType::Length};
@@ -247,6 +300,38 @@ private:
     }
 };
 
+// The stack a program needs, or 0 when an operation is short of operands (which the grammar never
+// produces).
+std::size_t stack_need(const LengthMathValue& program) {
+    std::size_t depth = 0;
+    std::size_t deepest = 0;
+    for (const LengthMathOp& op : program.ops) {
+        std::size_t taken = 2;
+        switch (op.code) {
+        case LengthMathOp::Code::Number:
+        case LengthMathOp::Code::Length:
+        case LengthMathOp::Code::Percent:
+            taken = 0;
+            break;
+        case LengthMathOp::Code::Min:
+        case LengthMathOp::Code::Max:
+            taken = op.count;
+            break;
+        case LengthMathOp::Code::Clamp:
+            taken = 3;
+            break;
+        default:
+            break;
+        }
+        if (taken > depth) {
+            return 0;
+        }
+        depth = depth - taken + 1;
+        deepest = std::max(deepest, depth);
+    }
+    return depth == 1 ? deepest : 0;
+}
+
 } // namespace
 
 bool is_math_function(std::string_view text) {
@@ -267,6 +352,19 @@ bool is_math_function(std::string_view text) {
 
 std::optional<MathValue> evaluate_math_function(std::string_view text, MathOptions options) {
     return Parser(tessera::detail::trim(text), options).parse_whole();
+}
+
+std::optional<LengthMathValue> compile_length_math(std::string_view text) {
+    LengthMathValue program;
+    const auto type = Parser(tessera::detail::trim(text), MathOptions{}, &program).parse_whole();
+    if (!type || type->type != MathType::Length || program.ops.size() > kMaxLengthMathOps) {
+        return std::nullopt;
+    }
+    const std::size_t need = stack_need(program);
+    if (need == 0 || need > kMaxLengthMathStack) {
+        return std::nullopt;
+    }
+    return program;
 }
 
 } // namespace tessera::ui::style::detail

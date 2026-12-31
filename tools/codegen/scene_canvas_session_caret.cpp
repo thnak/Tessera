@@ -22,6 +22,7 @@ void CanvasSceneSession::fill_caret_box(CanvasPointerResult& result) const {
         return;
     }
     ui::style::SceneStyleTree styles(session_->root());
+    styles.set_viewport(session_->root().bounds().width, session_->root().bounds().height);
     const ui::style::ComputedStyle style = styles.compute(sheet(), *focused);
     const std::optional<ui::paint::CaretBox> box = ui::paint::text_field_caret_box(
         *focused, style, focused->world_bounds(), result.field.ime_offset,
@@ -53,6 +54,7 @@ bool CanvasSceneSession::text_pointer(PreviewInput::Kind kind, float x, float y,
     }
     const ui::Node* const focused = session_->router().focus_manager().focused();
     ui::style::SceneStyleTree styles(session_->root());
+    styles.set_viewport(session_->root().bounds().width, session_->root().bounds().height);
     const ui::style::ComputedStyle style = styles.compute(sheet(), *focused);
     const std::optional<ui::text::TextHit> hit =
         ui::paint::text_field_hit(*focused, style, focused->world_bounds(), x, y,

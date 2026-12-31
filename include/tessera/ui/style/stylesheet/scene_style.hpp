@@ -70,6 +70,19 @@ public:
     // stays in force either way: each entry carries the container chain it was computed under.
     void set_container_source(ContainerSizeFn size, void* context);
 
+    // The logical viewport `font-size` resolves viewport units against; without one those sizes
+    // stay as written. Box lengths do not need it: layout resolves them. Changing it recomputes
+    // nothing by itself (see `mark_viewport_dependents`).
+    void set_viewport(float width, float height) noexcept {
+        viewport_width_ = width;
+        viewport_height_ = height;
+        has_viewport_ = true;
+    }
+    // Marks `Dirty::Style` on the topmost nodes under `root` whose computed `font-size` was read
+    // from the viewport, so a resize restyles those subtrees and no other. Costs one flag test when
+    // no node was.
+    void mark_viewport_dependents(Node& root) const;
+
     // Returns the selector view for `node`, refreshing its pseudo-state from the scene node.
     // Returns nullptr when `node` is not part of the captured tree.
     [[nodiscard]] const StyleNode* view(const Node& node);
@@ -302,6 +315,15 @@ private:
     SlotTable slots_;
     static constexpr std::size_t kNoSlot = SlotTable::kNone;
     const ComputedStyle& resolve_slot(const CompiledStyleSheet& sheet, std::size_t slot);
+    // Resolves what the cascade could not of `computed`'s `font-size` (viewport, container and math
+    // units), against this tree's viewport and `containers`. True when the viewport was read.
+    bool finish_font_size(ComputedStyle& computed, const ComputedStyle* parent,
+                          const ContainerSizeSource* containers, const StyleNode& view) const;
+    float viewport_width_ = 0.0f;
+    float viewport_height_ = 0.0f;
+    bool has_viewport_ = false;
+    // Per slot: the memoised `font-size` came from the viewport. Empty until one does.
+    std::vector<bool> viewport_font_;
     std::uint64_t structure_epoch_ = 0;
     std::uint64_t resolved_ = 0;
     // Scratch for `restyle_marked`; they keep their capacity between rounds.

@@ -233,7 +233,7 @@ diagnostic.
   `svmax`, `lvw`, `lvh`, `lvmin`, `lvmax`, `dvw`, `dvh`, `dvmin`, `dvmax`, all through one table
   (`viewport_units.hpp`) so layout, grid and `@media` agree; `vi`/`vb` are not in V1.
 - percentage: resolved by the consumer (layout vs paint) with documented rules
-- `calc()` with `+ - * /`, nested `calc()`, and `min()`/`max()`/`clamp()`: constant ones (px, `rem`, numbers, `%`) fold when typed; a box length that needs context is diagnosed
+- `calc()` with `+ - * /`, nested `calc()`, and `min()`/`max()`/`clamp()`: constant ones (px, `rem`, numbers, `%`) fold when typed. Over `em`, viewport and `cq*` units they are kept in `width`/`height`, `min-*`/`max-*`, `flex-basis`, margins, padding, insets, gaps, border widths and `font-size`, and re-resolve on a window or container resize; a percentage mixes with them in `font-size` only, and elsewhere is diagnosed. Grid tracks and other properties take constant ones only. `font-size` in viewport or `cq*` units restyles just the subtrees that use it
 
 ### 8.2 Other values
 

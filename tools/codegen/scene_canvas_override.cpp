@@ -180,6 +180,7 @@ CommitSettleResult CanvasSceneSession::settle_commit(std::uint64_t automation_id
         std::map<std::string, std::string> values;
         const ui::Node* current = session_->find_by_automation_id(automation_id);
         style::SceneStyleTree tree(session_->root());
+        tree.set_viewport(session_->root().bounds().width, session_->root().bounds().height);
         const style::ComputedStyle computed = tree.compute(sheet(), *current);
         for (const std::string& property : longhands) {
             const auto found = computed.find(property);

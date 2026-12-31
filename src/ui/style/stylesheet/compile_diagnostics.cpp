@@ -11,15 +11,16 @@
 namespace tessera::ui::style::detail {
 namespace {
 
-// A box length layout reads only as a constant: a `calc()` that needs context (`100% - 8px`, `em`,
-// `vh`) would otherwise do nothing, silently. `var()`, `env()` and `anchor()` resolve later.
+// A length that keeps a constant or a context-dependent math function: what neither typing keeps (a
+// percentage mixed with another unit) would otherwise do nothing, silently. `var()`, `env()` and
+// `anchor()` resolve later.
 bool is_box_length(std::string_view property) {
     constexpr std::string_view kNames[] = {
         "width",       "height",       "min-width",   "min-height",    "max-width",
         "max-height",  "margin-top",   "margin-left", "margin-right",  "margin-bottom",
         "padding-top", "padding-left", "top",         "padding-right", "padding-bottom",
         "right",       "bottom",       "left",        "row-gap",       "column-gap",
-        "flex-basis"};
+        "flex-basis",  "font-size"};
     return std::find(std::begin(kNames), std::end(kNames), property) != std::end(kNames);
 }
 
@@ -41,14 +42,17 @@ void diagnose_unfolded_math(const std::vector<Declaration>& declarations,
             continue;
         }
         const std::string value = tessera::detail::lower(declaration.value);
-        if (value.find("calc(") == std::string::npos || value.find("var(") != std::string::npos ||
+        if ((value.find("calc(") == std::string::npos && value.find("min(") == std::string::npos &&
+             value.find("max(") == std::string::npos &&
+             value.find("clamp(") == std::string::npos) ||
+            value.find("minmax(") != std::string::npos || value.find("var(") != std::string::npos ||
             value.find("env(") != std::string::npos || value.find("anchor") != std::string::npos) {
             continue;
         }
         out.push_back(StyleDiagnostic{
             StyleDiagnosticKind::UnsupportedValue, declaration.offset, declaration.property,
-            "calc() here must reduce to a constant (px, rem, a number or a percentage); mixed "
-            "units, em and viewport units have no effect"});
+            "this math function has no effect: a percentage cannot be mixed with another unit "
+            "here (except in font-size), and the operands must add up to a length"});
     }
 }
 

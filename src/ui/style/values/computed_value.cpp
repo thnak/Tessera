@@ -2,6 +2,7 @@
 
 #include "calc_fold.hpp"
 #include "color/color_names.hpp"
+#include "color/math_function.hpp"
 #include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/foundation/value/symbol.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
@@ -10,6 +11,7 @@
 #include "tessera/ui/style/query/viewport_units.hpp"
 #include "tessera/ui/style/values/aggregate_parse.hpp"
 #include "tessera/ui/style/values/typed_parse.hpp"
+#include "typed_parse_internal.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -355,6 +357,11 @@ std::optional<ComputedValue> parse_typed_value_impl(PropertyId property, std::st
             }
             return std::nullopt;
         }
+    }
+
+    // A math function that did not fold needs a context (computed_value_math.cpp).
+    if (detail::takes_length_math(property) && detail::is_math_function(text)) {
+        return detail::parse_length_math_value(property, text, tables, count, inline_values);
     }
 
     float number = 0.0f;

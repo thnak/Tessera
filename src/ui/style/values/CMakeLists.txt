@@ -9,6 +9,7 @@
 add_library(tessera_style_values STATIC
     backdrop_filter.cpp
     calc_fold.cpp
+    computed_value_math.cpp
     filter_value.cpp
     computed_value.cpp
     text_parsers.cpp

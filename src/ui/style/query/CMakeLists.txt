@@ -10,6 +10,7 @@ add_library(tessera_style_query STATIC
     media_query.cpp
     media_query_parse.cpp
     viewport_units.cpp
+    length_math.cpp
     style_environment.cpp
     window_environment.cpp)
 

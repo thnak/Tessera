@@ -190,6 +190,10 @@ StyleInfoResult style_info_for(const ui::Node& root, const style::CompiledStyleS
     // The cascade and the computed style, through the engine's own tree view: the same call the
     // paint pass makes, so the values reported here are the values being painted.
     style::SceneStyleTree tree(root);
+    // `font-size` in viewport units: the root's laid-out box is the simulated window.
+    if (root.bounds().width > 0.0f) {
+        tree.set_viewport(root.bounds().width, root.bounds().height);
+    }
     const style::ComputedStyle computed = tree.compute(sheet, *node);
     const style::PropertyRegistry& registry = sheet.registry();
     for (const auto& [property, value] : computed.properties()) {

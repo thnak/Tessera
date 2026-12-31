@@ -38,6 +38,7 @@ bool AppHost::Impl::verify_style(std::string& why) {
         return true;
     }
     ui::style::SceneStyleTree fresh_tree(root);
+    fresh_tree.set_viewport(config.width, config.height);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
     if (const ui::Node* differs = first_style_difference(root, *provider, fresh_provider)) {
         why = "style: node id " + std::to_string(differs->id()) +
@@ -55,6 +56,7 @@ bool AppHost::Impl::verify_scene(std::string& why) {
     // whole sync from a fresh tree has nothing left to change. A bug shows as a changed count; the
     // sync then repairs the node, which is fine because the caller is failing anyway.
     ui::style::SceneStyleTree fresh_tree(root);
+    fresh_tree.set_viewport(config.width, config.height);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
     const ui::paint::SceneStyleSyncResult result =
         ui::paint::sync_scene_style(root, fresh_provider);

@@ -170,6 +170,10 @@ SceneFrameResult SceneFramePainter::record(rhi::CommandList& commands, const ui:
         // Style must come from the sheet the layout resolved against, or a painted node could have
         // a different size than the box it was laid out in.
         ui::style::SceneStyleTree style_tree(root);
+        // `font-size` in viewport units: the root's laid-out box is the simulated window.
+        if (root.bounds().width > 0.0f) {
+            style_tree.set_viewport(root.bounds().width, root.bounds().height);
+        }
         paint::SceneStyleProvider styles(sheet, style_tree);
         // The font, when the caller has one: the production shaper and atlas renderer, borrowed for
         // the duration of the frame. Without it the sink draws boxes only and every run is counted,

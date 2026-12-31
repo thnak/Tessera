@@ -267,14 +267,14 @@ void test_typed_delta_round_trip() {
     style.set_typed(style::PropertyId::Width, *width);
     style.set_typed(style::PropertyId::BackgroundColor, *color);
     style.set_typed(style::PropertyId::Display, *display);
-    style.set("font-size", "calc(1em + 2px)"); // a hole: raw text only
-    style.set("token-a", "v");                 // an unregistered name: raw text only
-    style.set("--accent", "purple");           // a custom property: never typed
+    style.set("font-size", "calc(var(--s) + 2px)"); // a hole: raw text only
+    style.set("token-a", "v");                      // an unregistered name: raw text only
+    style.set("--accent", "purple");                // a custom property: never typed
     check_value(style, "width", "12px", "a typed write is visible through find");
     check_value(style, "display", "flex", "a typed keyword keeps its text");
     check_value(style, "background-color", "rgb(30, 41, 59)",
                 "a typed colour projects its canonical text");
-    check_value(style, "font-size", "calc(1em + 2px)", "a raw fallback keeps its text");
+    check_value(style, "font-size", "calc(var(--s) + 2px)", "a raw fallback keeps its text");
     const auto typed_width = style.find_typed(style::PropertyId::Width);
     const auto typed_display = style.find_typed(style::PropertyId::Display);
     const auto typed_color = style.find_typed(style::PropertyId::BackgroundColor);

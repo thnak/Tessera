@@ -8,6 +8,7 @@
 #include "tessera/foundation/value/color_value.hpp"
 #include "tessera/foundation/value/filter_value.hpp"
 #include "tessera/foundation/value/layer_geometry.hpp"
+#include "tessera/foundation/value/length_math.hpp"
 #include "tessera/foundation/value/mask_layers.hpp"
 #include "tessera/foundation/value/path_data_value.hpp"
 #include "tessera/foundation/value/property_id.hpp"
@@ -115,6 +116,9 @@ enum class AggregateKind : std::uint8_t {
     // The CSS `d` property (issue #1322): parsed absolute path data, appended so the existing
     // serialized values do not change.
     PathData,
+    // A box length or `font-size` written as a math function that needs a context
+    // (length_math.hpp), appended for the same reason.
+    LengthMath,
 };
 
 // A class rather than an alias so a header that only names a pointer to one (`ComputedStyle`)
@@ -124,7 +128,8 @@ struct AggregateValue
                    Filter, BackdropFilter, TransformValue, TransformOriginValue, TranslateValue,
                    RotateValue, ScaleValue, LayerSizeList, LayerPositionList, LayerRepeatList,
                    BorderSpacingValue, ScrollbarColorValue, ClipPathValue, LayerValueList<MaskMode>,
-                   LayerValueList<MaskBox>, LayerValueList<MaskComposite>, PathDataValue> {
+                   LayerValueList<MaskBox>, LayerValueList<MaskComposite>, PathDataValue,
+                   LengthMathValue> {
     using variant::variant;
     using variant::operator=;
 };

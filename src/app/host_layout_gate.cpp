@@ -449,6 +449,7 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     // Everything the incremental pass keeps is rebuilt here: a fresh selector tree, a whole layout
     // input (nothing reused) and a fresh engine, so a stale cache cannot reach the answer.
     ui::style::SceneStyleTree fresh_tree(root);
+    fresh_tree.set_viewport(config.width, config.height);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
     const ui::layout::LayoutViewport viewport{config.width, config.height, config.dpi_scale};
     ui::layout::LayoutInput scratch;

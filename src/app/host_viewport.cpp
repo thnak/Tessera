@@ -137,6 +137,9 @@ void AppHost::Impl::apply_viewport(ui::Dirty dirty_mask) {
     }
     const bool cascade_moves = media_answer_can_change(media_context, next);
     media_context = next;
+    if (tree != nullptr) {
+        tree->set_viewport(config.width, config.height);
+    }
     // `useBreakpoint()` reads the same context the `@media` rules do, so the class is pushed here,
     // before the style pass that will paint it (issue #692). A resize inside one class returns
     // immediately, so it costs no walk of the consumer set.
@@ -147,6 +150,11 @@ void AppHost::Impl::apply_viewport(ui::Dirty dirty_mask) {
         // Only the root is marked: its size changed, and the layout pass keeps the retained input
         // of every clean subtree below it and re-lays out against the new viewport.
         root.mark_dirty(dirty_mask);
+        // A `font-size` in viewport units is resolved by the cascade, so exactly the subtrees
+        // that declare one restyle.
+        if (tree != nullptr) {
+            tree->mark_viewport_dependents(root);
+        }
         loop.mark_render_dirty();
         return;
     }

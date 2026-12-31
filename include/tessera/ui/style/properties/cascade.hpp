@@ -8,6 +8,7 @@
 #include "tessera/foundation/value/typed_value.hpp"
 #include "tessera/foundation/value/value_fwd.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
+#include "tessera/ui/style/query/length_math.hpp"
 #include "tessera/ui/style/query/style_environment.hpp"
 #include "tessera/ui/style/selector/selector.hpp"
 #include "tessera/ui/style/syntax/parser.hpp"
@@ -144,8 +145,13 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
 
 // Computed-value time resolution of `font-size` to `<n>px`: `em`/`%` relative to the parent's
 // size, `rem` to the 16px root, `pt` 4/3 px. Later `em` lengths read the resolved size (issue
-// #608). A value it does not understand (a keyword, `calc()`) is left as written.
-void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent);
+// #608). A value it does not understand (a keyword) is left as written, as is one that needs a
+// viewport or a container and has no `context`. With a `context`, viewport units, `cq*` units and
+// math functions over them resolve too (`context->font_size` is ignored: the parent's size is
+// used), and a `cq*` length with no container takes the parent's size, as `unset` does. The
+// answer names the contexts the size was read from.
+LengthDependencies resolve_font_size(ComputedStyle& style, const ComputedStyle* parent,
+                                     const LengthContext* context = nullptr);
 
 // `registrations` also decide inheritance: a registered `inherits: false` property is not
 // inherited; universal and `inherits: true` registrations keep normal inheritance.

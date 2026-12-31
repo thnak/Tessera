@@ -131,6 +131,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     active_theme_id = theme_asset.start;
     rebuild_cascade();
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
+    tree->set_viewport(this->config.width, this->config.height);
     provider = std::make_unique<ui::paint::SceneStyleProvider>(this->sheet, *tree);
     provider_view = provider.get();
     pipeline = std::make_unique<ui::frame::FramePipeline>(animations, this->loop, tracker, *damage,

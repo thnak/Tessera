@@ -61,8 +61,10 @@ bool not_scalar_is_refused() {
                       em->as_float() == 2.0f,
                   "a relative unit is typed with its unit (ADR-085 slice 7f)") &&
            expect(!parse_typed_value(PropertyId::Width, "var(--w)", tables), "var() is a hole") &&
-           expect(!parse_typed_value(PropertyId::Width, "calc(1px + 2em)", tables),
-                  "a calc() that needs context is a hole") &&
+           expect(!parse_typed_value(PropertyId::Width, "calc(1px + 50%)", tables),
+                  "a calc() mixing in a percentage is a hole") &&
+           expect(parse_typed_value(PropertyId::Width, "calc(1px + 2em)", tables).has_value(),
+                  "a calc() over relative units is typed, resolved at layout") &&
            expect(!parse_typed_value(PropertyId::FontFamily, "Arial, sans-serif", tables),
                   "a list is not a scalar") &&
            expect(!parse_typed_value(PropertyId::Count, "1px", tables), "no id, no value") &&

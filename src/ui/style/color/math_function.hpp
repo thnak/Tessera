@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/foundation/value/length_math.hpp"
+
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -43,5 +45,12 @@ struct MathOptions {
 // uses a context-dependent unit, nests past the depth budget or leaves a finite range.
 [[nodiscard]] std::optional<MathValue> evaluate_math_function(std::string_view text,
                                                               MathOptions options = {});
+
+// Compiles a math function that is a length only once a context is known: its operands are px,
+// `em`, `rem`, `pt`, viewport units, container units, percentages of one basis and numbers. The
+// type rules are those of `evaluate_math_function`; a percentage counts as a length, and the
+// caller rejects `has_percent()` for a property with no basis at computed-value time. nullopt when
+// it is malformed, is not a length, or is too long to evaluate.
+[[nodiscard]] std::optional<LengthMathValue> compile_length_math(std::string_view text);
 
 } // namespace tessera::ui::style::detail

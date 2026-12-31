@@ -110,7 +110,8 @@ Shared structures:
   2 BoxShadows, 3 TextShadows, 4 Filter, 5 BackdropFilter, 6 Transform, 7 TransformOrigin,
   8 Translate, 9 Rotate, 10 Scale, 11 BackgroundSize, 12 BackgroundPosition, 13 BackgroundRepeat,
   14 BorderSpacing, 15 ScrollbarColor, 16 ClipPath, 17 MaskMode, 18 MaskOrigin, 19 MaskClip,
-  20 MaskComposite, 21 ObjectPosition) and trimmed text are serialized; the loader reparses the text
+  20 MaskComposite, 21 ObjectPosition, 22 PathData, 23 LengthMath, a math function that needs a
+  layout context) and trimmed text are serialized; the loader reparses the text
   once and rejects a value that does not parse or a table that does not re-intern to the same
   indices. Copying a table preserves entry order. The body's string table therefore starts with the
   keywords in table order, because they are written before the layers and items.

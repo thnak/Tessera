@@ -2037,6 +2037,12 @@ function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style:
 function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::is_initial_layer_repeat
 function include/tessera/foundation/value/layer_geometry.hpp tessera::ui::style::is_initial_layer_size
 
+header include/tessera/foundation/value/length_math.hpp
+struct include/tessera/foundation/value/length_math.hpp tessera::ui::style::LengthMathOp
+struct include/tessera/foundation/value/length_math.hpp tessera::ui::style::LengthMathValue
+constant include/tessera/foundation/value/length_math.hpp tessera::ui::style::kMaxLengthMathOps
+constant include/tessera/foundation/value/length_math.hpp tessera::ui::style::kMaxLengthMathStack
+
 header include/tessera/foundation/value/mask_layers.hpp
 enum include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskBox
 enum include/tessera/foundation/value/mask_layers.hpp tessera::ui::style::MaskComposite
@@ -7981,6 +7987,12 @@ enum include/tessera/ui/style/query/container_query.hpp tessera::ui::style::Cont
 enum include/tessera/ui/style/query/container_query.hpp tessera::ui::style::ContainerOp
 function include/tessera/ui/style/query/container_query.hpp tessera::ui::style::evaluate
 function include/tessera/ui/style/query/container_query.hpp tessera::ui::style::parse_container_query
+
+header include/tessera/ui/style/query/length_math.hpp
+struct include/tessera/ui/style/query/length_math.hpp tessera::ui::style::LengthContext
+struct include/tessera/ui/style/query/length_math.hpp tessera::ui::style::LengthDependencies
+function include/tessera/ui/style/query/length_math.hpp tessera::ui::style::evaluate_length_math
+function include/tessera/ui/style/query/length_math.hpp tessera::ui::style::resolve_length_unit
 
 header include/tessera/ui/style/query/media_query.hpp
 struct include/tessera/ui/style/query/media_query.hpp tessera::ui::style::MediaCondition

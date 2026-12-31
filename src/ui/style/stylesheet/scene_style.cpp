@@ -207,6 +207,7 @@ void SceneStyleTree::begin_memo(bool keep_entries) {
         // The chains are dropped with the styles they belong to; a chain is only meaningful for the
         // style generation that produced it.
         memo_.reset();
+        viewport_font_.clear();
     }
 }
 
@@ -226,7 +227,44 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
     // The chain a memoised style was computed under is only valid for the source that produced it,
     // so a new source starts a new generation.
     memo_.reset();
+    viewport_font_.clear();
     invalidate_counters();
+}
+
+bool SceneStyleTree::finish_font_size(ComputedStyle& computed, const ComputedStyle* parent,
+                                      const ContainerSizeSource* containers,
+                                      const StyleNode& view) const {
+    const std::optional<ComputedValue> typed = computed.find_typed(PropertyId::FontSize);
+    if (!typed || (typed->tag == ValueTag::Length && typed->unit == Unit::Px)) {
+        return false; // almost every node
+    }
+    LengthContext context;
+    context.viewport_width = viewport_width_;
+    context.viewport_height = viewport_height_;
+    context.has_viewport = has_viewport_;
+    ContainerSize size;
+    if (containers != nullptr && containers->find(view, {}, size)) {
+        context.has_container = true;
+        context.has_container_height = size.height_queryable;
+        context.container_width = size.width;
+        context.container_height = size.height;
+    }
+    // Without a viewport there is no settle loop behind this tree either, so leave the value.
+    return resolve_font_size(computed, parent, has_viewport_ ? &context : nullptr).viewport;
+}
+
+void SceneStyleTree::mark_viewport_dependents(Node& node) const {
+    if (viewport_font_.empty()) {
+        return;
+    }
+    const std::size_t slot = slots_.of(node);
+    if (slot < viewport_font_.size() && viewport_font_[slot]) {
+        node.mark_dirty(Dirty::Style); // the subtree inherits it
+        return;
+    }
+    for (const auto& child : node.live_children()) {
+        mark_viewport_dependents(*child);
+    }
 }
 
 void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const Node& node,
@@ -268,7 +306,8 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     // A `@container` rule resolves against the nearest ancestor container, never the node itself,
     // so the chain handed to the cascade is the parent's (issue #693). The chain is only built for
     // a sheet that actually has container queries, so a sheet without them pays nothing.
-    const bool use_containers = container_size_ != nullptr && sheet.has_container_queries();
+    const bool use_containers = container_size_ != nullptr &&
+                                (sheet.has_container_queries() || sheet.has_container_units());
     const std::vector<ContainerRef>* parent_chain = nullptr;
     if (use_containers) {
         memo_.ensure_chains();
@@ -289,6 +328,14 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
                                      use_containers ? &containers : nullptr, &customs, attached);
     ++resolved_;
     apply_inline_declarations(sheet, node, computed, parent);
+    const bool from_viewport = finish_font_size(
+        computed, parent, use_containers ? &containers : nullptr, entries_[slot].view);
+    if (from_viewport || slot < viewport_font_.size()) {
+        if (slot >= viewport_font_.size()) {
+            viewport_font_.resize(slots_.size(), false);
+        }
+        viewport_font_[slot] = from_viewport;
+    }
     // The slot already exists (the array was sized at the end of `build`), so this assignment never
     // reallocates and the reference below stays valid for the generation.
     const ComputedStyle& stored = memo_.store(slot, std::move(computed));
@@ -349,7 +396,8 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
     std::reverse(nodes.begin(), nodes.end());
 
     AncestorContainers containers(container_size, container_context);
-    const bool use_containers = container_size != nullptr && sheet.has_container_queries();
+    const bool use_containers =
+        container_size != nullptr && (sheet.has_container_queries() || sheet.has_container_units());
     // Keep every computed style of the chain, inline declarations included: a child inherits its
     // parent's *computed* value (issue #719), and the parent value is also what resolves a `var()`
     // in an inline declaration that ends up invalid at computed-value time.
@@ -365,6 +413,8 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
                 : sheet.compute_attached(*chain[i], parent, use_containers ? &containers : nullptr,
                                          &customs, attached));
         apply_inline_declarations(sheet, *nodes[i], styles.back(), parent);
+        (void)finish_font_size(styles.back(), parent, use_containers ? &containers : nullptr,
+                               *chain[i]);
         if (use_containers && i + 1 < chain.size()) {
             containers.push(*nodes[i], styles.back());
         }
@@ -392,7 +442,8 @@ ComputedStyle SceneStyleTree::compute_starting(const CompiledStyleSheet& sheet, 
     std::reverse(nodes.begin(), nodes.end());
 
     AncestorContainers containers(container_size, container_context);
-    const bool use_containers = container_size != nullptr && sheet.has_container_queries();
+    const bool use_containers =
+        container_size != nullptr && (sheet.has_container_queries() || sheet.has_container_units());
     std::vector<ComputedStyle> styles;
     styles.reserve(chain.size());
     for (std::size_t i = 0; i < chain.size(); ++i) {
@@ -418,6 +469,7 @@ ComputedStyle SceneStyleTree::compute_starting(const CompiledStyleSheet& sheet, 
                                                     &customs, attached);
         }
         apply_inline_declarations(sheet, *nodes[i], computed, parent);
+        (void)finish_font_size(computed, parent, use_containers ? &containers : nullptr, *chain[i]);
         if (use_containers && !starting) {
             containers.push(*nodes[i], computed);
         }

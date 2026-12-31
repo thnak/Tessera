@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "color/math_function.hpp"
 #include "tessera/foundation/value/aggregate_values.hpp"
 #include "tessera/foundation/value/path_data_parse.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
@@ -16,6 +17,7 @@
 #include "tessera/ui/style/values/typed_parse.hpp"
 
 #include <cctype>
+#include <utility>
 
 namespace tessera::ui::style {
 
@@ -278,6 +280,12 @@ std::optional<AggregateValue> parse_aggregate_value(AggregateKind kind, std::str
             return std::nullopt;
         }
         return AggregateValue{parsed.value};
+    }
+    case AggregateKind::LengthMath: {
+        if (auto program = detail::compile_length_math(text)) {
+            return AggregateValue{std::move(*program)};
+        }
+        return std::nullopt;
     }
     case AggregateKind::None:
         return std::nullopt;

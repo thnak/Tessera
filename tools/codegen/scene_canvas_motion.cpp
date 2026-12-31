@@ -49,6 +49,10 @@ void CanvasMotion::sync(ui::Node& root, const ui::style::CompiledStyleSheet& she
     // A fresh selector tree per sync: the preview restyles from the live pseudo-class state, the
     // same read the paint pass makes, so the style a transition diffs against is the one painted.
     ui::style::SceneStyleTree tree(root);
+    // `font-size` in viewport units: the root's laid-out box is the simulated window.
+    if (root.bounds().width > 0.0f) {
+        tree.set_viewport(root.bounds().width, root.bounds().height);
+    }
     ui::paint::SceneStyleProvider provider(sheet, tree);
     (void)pipeline_.sync_style(root, provider, tick, force);
     pipeline_.sample_started_animations(root);

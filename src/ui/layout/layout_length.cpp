@@ -5,8 +5,9 @@
 
 #include "layout_length.hpp"
 #include "layout_style.hpp"
+#include "tessera/foundation/value/aggregate_values.hpp"
 #include "tessera/foundation/value/keyword.hpp"
-#include "tessera/ui/style/query/viewport_units.hpp"
+#include "tessera/ui/style/query/length_math.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -19,130 +20,72 @@ namespace {
 
 thread_local std::uint64_t g_viewport_unit_reads = 0;
 
-constexpr float kRootFontSize = 16.0f;
+style::LengthContext context_of(const LayoutViewport& viewport) noexcept {
+    style::LengthContext context;
+    context.viewport_width = viewport.width;
+    context.viewport_height = viewport.height;
+    context.has_viewport = true;
+    context.font_size = viewport.font_size;
+    context.container_width = viewport.container.width;
+    context.container_height = viewport.container.height;
+    context.has_container = viewport.container.valid;
+    context.has_container_height = viewport.container.valid && viewport.container.height_valid;
+    return context;
+}
 
-bool viewport_unit_axes(style::Unit unit, style::ViewportSize& size,
-                        style::ViewportAxis& axis) noexcept {
-    switch (unit) {
-    case style::Unit::Vw:
-        size = style::ViewportSize::Default;
-        axis = style::ViewportAxis::Width;
-        return true;
-    case style::Unit::Vh:
-        size = style::ViewportSize::Default;
-        axis = style::ViewportAxis::Height;
-        return true;
-    case style::Unit::Vmin:
-        size = style::ViewportSize::Default;
-        axis = style::ViewportAxis::Min;
-        return true;
-    case style::Unit::Vmax:
-        size = style::ViewportSize::Default;
-        axis = style::ViewportAxis::Max;
-        return true;
-    case style::Unit::Svw:
-        size = style::ViewportSize::Small;
-        axis = style::ViewportAxis::Width;
-        return true;
-    case style::Unit::Svh:
-        size = style::ViewportSize::Small;
-        axis = style::ViewportAxis::Height;
-        return true;
-    case style::Unit::Svmin:
-        size = style::ViewportSize::Small;
-        axis = style::ViewportAxis::Min;
-        return true;
-    case style::Unit::Svmax:
-        size = style::ViewportSize::Small;
-        axis = style::ViewportAxis::Max;
-        return true;
-    case style::Unit::Lvw:
-        size = style::ViewportSize::Large;
-        axis = style::ViewportAxis::Width;
-        return true;
-    case style::Unit::Lvh:
-        size = style::ViewportSize::Large;
-        axis = style::ViewportAxis::Height;
-        return true;
-    case style::Unit::Lvmin:
-        size = style::ViewportSize::Large;
-        axis = style::ViewportAxis::Min;
-        return true;
-    case style::Unit::Lvmax:
-        size = style::ViewportSize::Large;
-        axis = style::ViewportAxis::Max;
-        return true;
-    case style::Unit::Dvw:
-        size = style::ViewportSize::Dynamic;
-        axis = style::ViewportAxis::Width;
-        return true;
-    case style::Unit::Dvh:
-        size = style::ViewportSize::Dynamic;
-        axis = style::ViewportAxis::Height;
-        return true;
-    case style::Unit::Dvmin:
-        size = style::ViewportSize::Dynamic;
-        axis = style::ViewportAxis::Min;
-        return true;
-    case style::Unit::Dvmax:
-        size = style::ViewportSize::Dynamic;
-        axis = style::ViewportAxis::Max;
+Length points_of(const std::optional<float>& value, const style::LengthDependencies& used) {
+    if (used.viewport) {
+        ++g_viewport_unit_reads;
+    }
+    return value ? Length{Length::Kind::Points, *value} : Length{};
+}
+
+Length resolve_relative(style::Unit unit, float value, const LayoutViewport& viewport) {
+    style::LengthDependencies used;
+    const auto points = style::resolve_length_unit(unit, value, context_of(viewport), used);
+    return points_of(points, used);
+}
+
+// Properties a math function may make negative; every other length clamps at zero, as CSS clamps a
+// math function to the property's allowed range.
+bool allows_negative(style::PropertyId id) noexcept {
+    switch (id) {
+    case style::PropertyId::MarginTop:
+    case style::PropertyId::MarginRight:
+    case style::PropertyId::MarginBottom:
+    case style::PropertyId::MarginLeft:
+    case style::PropertyId::MarginInlineStart:
+    case style::PropertyId::MarginInlineEnd:
+    case style::PropertyId::Top:
+    case style::PropertyId::Right:
+    case style::PropertyId::Bottom:
+    case style::PropertyId::Left:
+    case style::PropertyId::InsetInlineStart:
+    case style::PropertyId::InsetInlineEnd:
         return true;
     default:
         return false;
     }
 }
 
-Length resolve_relative(style::Unit unit, float value, const LayoutViewport& viewport) {
-    switch (unit) {
-    case style::Unit::Em:
-        return Length{Length::Kind::Points, value * viewport.font_size};
-    case style::Unit::Rem:
-        return Length{Length::Kind::Points, value * kRootFontSize};
-    case style::Unit::Pt:
-        return Length{Length::Kind::Points, value * 4.0f / 3.0f};
-    case style::Unit::Cqw:
-    case style::Unit::Cqi: {
-        const ContainerUnits& container = viewport.container;
-        return container.valid ? Length{Length::Kind::Points, container.width * value / 100.0f}
-                               : Length{};
+std::optional<Length> math_length(const ComputedStyle& style, style::PropertyId id,
+                                  const LayoutViewport& viewport) {
+    const style::AggregateValue* aggregate = style.aggregate(id);
+    const auto* math =
+        aggregate != nullptr ? std::get_if<style::LengthMathValue>(aggregate) : nullptr;
+    if (math == nullptr) {
+        return std::nullopt;
     }
-    case style::Unit::Cqh:
-    case style::Unit::Cqb: {
-        const ContainerUnits& container = viewport.container;
-        if (!container.valid || !container.height_valid) {
-            return Length{};
-        }
-        return Length{Length::Kind::Points, container.height * value / 100.0f};
+    style::LengthDependencies used;
+    const auto points = style::evaluate_length_math(*math, context_of(viewport), used);
+    Length length = points_of(points, used);
+    if (length.kind == Length::Kind::Invalid) {
+        return std::nullopt;
     }
-    case style::Unit::Cqmin:
-    case style::Unit::Cqmax: {
-        const ContainerUnits& container = viewport.container;
-        if (!container.valid || !container.height_valid) {
-            return Length{};
-        }
-        // Writing mode is horizontal-only in the engine, so the inline axis is width and the block
-        // axis is height (docs/specs/stylesheet-v1.md).
-        const float extent = unit == style::Unit::Cqmin
-                                 ? std::min(container.width, container.height)
-                                 : std::max(container.width, container.height);
-        return Length{Length::Kind::Points, extent * value / 100.0f};
+    if (!allows_negative(id)) {
+        length.value = std::max(length.value, 0.0f);
     }
-    default:
-        break;
-    }
-    style::ViewportSize size = style::ViewportSize::Default;
-    style::ViewportAxis axis = style::ViewportAxis::Width;
-    if (viewport_unit_axes(unit, size, axis)) {
-        ++g_viewport_unit_reads;
-        style::ViewportUnits units;
-        units.width = viewport.width;
-        units.height = viewport.height;
-        units.font_size = viewport.font_size;
-        return Length{Length::Kind::Points, static_cast<float>(style::resolve_viewport_length(
-                                                style::ViewportLength{size, axis, value}, units))};
-    }
-    return Length{};
+    return length;
 }
 
 } // namespace
@@ -178,6 +121,9 @@ std::optional<Length> typed_length(const ComputedStyle& style, style::PropertyId
     const std::optional<style::ComputedValue> typed = style.effective_typed(id);
     if (!typed) {
         return std::nullopt;
+    }
+    if (typed->tag == style::ValueTag::Ref || typed->tag == style::ValueTag::InlineRef) {
+        return math_length(style, id, viewport);
     }
     if (typed->tag == style::ValueTag::Keyword || typed->tag == style::ValueTag::InlineKeyword) {
         return style.keyword(id) == style::Keyword::Auto
