@@ -280,13 +280,9 @@ void PreviewSession::attach_forms(const SceneBuildResult& built) {
             continue; // seeded by an earlier build of this session
         }
         const SceneFormBinding& binding = state.binding;
-        forms::FormConfig config;
-        if (binding.validate_on_submit) {
-            config.require_touched_for_submit = false;
-        }
         // The controller is constructed in place in the state (the model is move-only and
         // `optional<Form>` has no move assignment to fill from a local), then seeded.
-        state.controller.emplace(config);
+        state.controller.emplace(forms::FormConfig{});
         forms::Form& controller = *state.controller;
         std::vector<std::string> names;
         std::vector<forms::FieldId> ids;

@@ -19,8 +19,8 @@ namespace tessera::ui::forms {
 // (FormState); values, rules and issues stay in the Form. No I/O, no waiting: the caller performs
 // the request and reports back with the ticket's epoch.
 //
-// react-hook-form validates every field on submit regardless of touch; construct the Form with
-// FormConfig::require_touched_for_submit = false to get that policy.
+// As react-hook-form does, a submit validates every field regardless of touch (the
+// FormConfig::require_touched_for_submit default).
 struct ServerError {
     std::string path; // field name; unknown names become form-level issues
     std::string code; // stable machine code ("server", "taken", ...)

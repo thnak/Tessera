@@ -66,7 +66,6 @@ struct SceneFormBinding {
     std::vector<SceneFormField> fields;
     std::string on_submit;
     std::string validate;
-    bool validate_on_submit = false; // the literal `validateOnSubmit` flag
     // The state callbacks the instance binds (`onDirty`, ...), prop name -> handler id.
     std::map<std::string, std::string> state_events;
 };

@@ -370,40 +370,40 @@ void test_each_row_form_follows_its_row() {
     testing::expect_eq(painted(*form_row(app, "gamma")), invalid, "gamma keeps its error");
 }
 
-void test_leaving_a_field_touches_it() {
-    testing::note_case("leaving_a_field_touches_it");
+// A submit validates every field, touched or not: the offending ones show their errors and the
+// first takes focus, without the app ever calling `set_form_focus`.
+void test_submit_validates_untouched_fields() {
+    testing::note_case("submit_validates_untouched_fields");
     RowsApp app;
     app.build();
     const auto sent = [&] { return std::string(app.find(kBlurSent)->paint_data()->text); };
-    // Nothing touched: the submit is refused and the first field takes focus, without the app
-    // ever calling `set_form_focus`.
     click(app, *app.find(kBlurSave));
-    testing::expect_eq(sent(), std::string("sent 0"), "an untouched form does not submit");
+    testing::expect_eq(sent(), std::string("sent 0"), "an empty required field refuses a submit");
+    testing::expect(focused(app) == app.find(kBlurFirst), "the first invalid field takes focus");
+    testing::expect(painted(app.root()).find("Required|") != std::string::npos,
+                    "the untouched field shows its error");
     testing::expect_eq(std::string(app.find(kBlurSecond)->paint_data()->text), std::string("two"),
                        "the object literal `initial` seeds the field");
-    testing::expect(focused(app) == app.find(kBlurFirst), "the first invalid field takes focus");
     type(app, "a");
-    click(app, *app.find(kBlurSecond));
     click(app, *app.find(kBlurSave));
-    testing::expect_eq(sent(), std::string("sent 1"), "both fields were left, so it submits");
+    testing::expect_eq(sent(), std::string("sent 1"), "the never-focused field does not block");
 }
 
 void test_enter_submits_the_focused_field() {
     testing::note_case("enter_submits_the_focused_field");
     RowsApp app;
     app.build();
-    click(app, *app.find(kBlurSecond));
     click(app, *app.find(kBlurFirst));
     type(app, "a");
     key(app, ui::key::kEnter);
     testing::expect_eq(std::string(app.find(kBlurSent)->paint_data()->text), std::string("sent 1"),
-                       "Enter counts the field it was pressed in as touched");
+                       "Enter submits the form");
 }
 
 } // namespace
 
 int main() {
-    test_leaving_a_field_touches_it();
+    test_submit_validates_untouched_fields();
     test_enter_submits_the_focused_field();
     test_each_row_form_follows_its_row();
     test_each_row_edits_its_own_text();

@@ -191,9 +191,6 @@ bool PreviewSession::run_form_action(const std::string& action, std::size_t form
     bool ran = true;
     if (action == "form::submit") {
         state.errors_visible = true;
-        if (const auto id = controller.find_field(state.focused_field)) {
-            (void)controller.touch(*id); // Enter submits while its field still has focus
-        }
         const forms::SubmitResult result = controller.submit();
         state.last_submit = result;
         state.report.clear();

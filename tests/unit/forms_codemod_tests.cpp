@@ -134,7 +134,7 @@ void test_the_codemod_output_is_the_explicit_form() {
     check(contains(text, "import { Field } from \"tessera-ui/Field\";") &&
               contains(text, "import { Form } from \"tessera-ui/Form\";"),
           "the library imports are added");
-    check(contains(text, "<Form initial={[\"name=\", \"age=0\", \"q=\"]} validateOnSubmit"),
+    check(contains(text, "<Form initial={[\"name=\", \"age=0\", \"q=\"]}"),
           "the Form carries the seeds");
     check(contains(text,
                    "<Field name=\"name\" validators={[\"minLength:2\", \"message:Too short\"]}"),

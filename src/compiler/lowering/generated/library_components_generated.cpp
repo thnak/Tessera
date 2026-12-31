@@ -1618,7 +1618,7 @@ ir::Node component_11_node_2() {
     node.id = "node::2";
     node.ui_id = "1127654960336062052";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 2993;
+    node.source.offset = 2991;
     node.source.length = 10;
     node.source.line = 66;
     node.source.column = 33;
@@ -1633,7 +1633,7 @@ ir::Node component_11_node_1() {
     node.id = "node::1";
     node.ui_id = "14678135247258877049";
     node.source.file = "packages/tessera-ui/Form.tsx";
-    node.source.offset = 2970;
+    node.source.offset = 2968;
     node.source.length = 40;
     node.source.line = 66;
     node.source.column = 10;
@@ -1650,7 +1650,7 @@ ir::Component make_component_11() {
     component.component_id = "6375188264202811166";
     component.name = "Form";
     component.source.file = "packages/tessera-ui/Form.tsx";
-    component.source.offset = 2717;
+    component.source.offset = 2715;
     component.source.length = 296;
     component.source.line = 51;
     component.source.column = 1;

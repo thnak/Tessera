@@ -369,7 +369,15 @@ bool caps_and_config() {
 }
 
 bool submit_paths() {
-    Form form;
+    // By default a submit validates every field, touched or not.
+    Form plain;
+    (void)plain.add_field("name", FormValue::from_string("Ada"));
+    if (!expect(plain.submit().status == SubmitStatus::Ok, "an untouched valid form submits")) {
+        return false;
+    }
+    FormConfig config;
+    config.require_touched_for_submit = true;
+    Form form(config);
     const auto name = form.add_field("name", FormValue::from_string(""));
     const auto email = form.add_field("email", FormValue::from_string("a@b.c"));
     form.add_rule(*name, required_rule());

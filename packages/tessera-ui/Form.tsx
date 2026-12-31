@@ -30,7 +30,7 @@ import { Children, TextChangeEvent } from "tessera";
 // when `isDirty`, `isSubmitting`, `isSubmitted`, `isValid` or `submitCount` changes.
 // `resetValues` (`name=value` pairs, the last `reset(values)`) become the new defaults at the next
 // reset, and every change of `validateKey` validates the whole form (`trigger()`).
-// `validateOnSubmit` makes submit validate untouched fields too (react-hook-form semantics).
+// `validateOnSubmit` is accepted and ignored: every submit validates untouched fields too.
 export type FormProps = {
   initial?: string[];
   validate: () => void;

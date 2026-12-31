@@ -12,11 +12,9 @@ export function FormRow({ title }: { title: string }) {
   return (
     <View>
       <Text automationId="3200">{title}</Text>
-      {/* `validateOnSubmit`: without it a submit refuses a field nothing has touched. */}
       <Form
         initial={["name=seed"]}
         validate={() => {}}
-        validateOnSubmit={true}
         onSubmit={() => setSent(sent + 1)}
       >
         <Field name="name" required={true}>

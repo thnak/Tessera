@@ -87,11 +87,4 @@ void emit_form_focus_source(CppWriter& writer, const ir::Component& component,
     writer.line("");
 }
 
-void emit_form_focus_before_submit(CppWriter& writer, const FormBinding& form) {
-    writer.line(
-        "// Enter submits while its field still has focus: the user has interacted with it.");
-    writer.line("(void)form_" + std::to_string(form.ordinal) + "().touch(this->" +
-                focused_member(form) + ");");
-}
-
 } // namespace tessera::compiler::codegen::internal

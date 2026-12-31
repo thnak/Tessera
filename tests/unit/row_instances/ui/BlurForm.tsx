@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-// A `Form` without `validateOnSubmit`: a submit needs every field touched, which leaving a field
-// does (docs/specs/forms-and-validation-v1.md sections 1 and 2).
+// A `Form` whose submit validates fields nobody has touched
+// (docs/specs/forms-and-validation-v1.md section 3).
 
 import { useState } from "tessera";
 import { Field } from "tessera-ui/Field";

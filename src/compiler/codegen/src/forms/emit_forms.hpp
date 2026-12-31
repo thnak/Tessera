@@ -67,8 +67,8 @@ void emit_form_bound_seed(CppWriter& writer, const FormBinding& form);
 void emit_form_bound_defaults(CppWriter& writer, const FormBinding& form);
 void emit_form_bound_apply(CppWriter& writer, const FormBinding& form);
 
-// Touched-on-blur (emit_form_focus.cpp): the remembered focused field, the two listeners on the
-// Form instance's host node, and the touch a submit gives the focused field.
+// Touched-on-blur (emit_form_focus.cpp): the remembered focused field, and the two listeners
+// on the Form instance's host node.
 void emit_form_focus_members(CppWriter& writer, const FormBinding& form);
 void emit_form_focus_adapters(CppWriter& writer, const ir::Component& component,
                               const FormBinding& form);
@@ -76,7 +76,6 @@ void emit_form_focus_bindings(CppWriter& writer, const std::string& variable,
                               const FormBinding& form);
 void emit_form_focus_source(CppWriter& writer, const ir::Component& component,
                             const FormBinding& form);
-void emit_form_focus_before_submit(CppWriter& writer, const FormBinding& form);
 
 // Enter-to-submit wiring (issue #1140 item 2; emit_form_submit.cpp): the first text Field of a
 // Form, the editor-types include, one widget's editor members and buffer sync, its submit

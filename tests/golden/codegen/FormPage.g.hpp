@@ -855,8 +855,6 @@ namespace demo {
       using namespace FormPage_detail;
       seed_form_2();
       this->form_controller_2_errors_visible_ = true;
-      // Enter submits while its field still has focus: the user has interacted with it.
-      (void)form_2().touch(this->form_controller_2_focused_);
       const tessera::ui::forms::SubmitResult result = form_2().submit();
       this->form_controller_2_last_submit_ = result;
       this->form_controller_2_report_.clear();

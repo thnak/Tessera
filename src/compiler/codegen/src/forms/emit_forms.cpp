@@ -301,10 +301,6 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         --writer.indent;
         writer.line("}");
         writer.line("this->" + form.symbol + "seeded_ = true;");
-        if (form.validate_on_submit) {
-            writer.line("// react-hook-form validates every field on submit, touched or not.");
-            writer.line("this->" + form.symbol + "config_.require_touched_for_submit = false;");
-        }
         writer.line("this->" + form.symbol + "controller_.emplace(this->" + form.symbol +
                     "config_);");
         writer.line(
@@ -383,7 +379,6 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
                     "::" + form_method(form.ordinal, "submit_form") + "()");
         writer.line(form_method(form.ordinal, "seed_form") + "();");
         writer.line("this->" + form.symbol + "errors_visible_ = true;");
-        emit_form_focus_before_submit(writer, form);
         writer.line("const tessera::ui::forms::SubmitResult result = form_" +
                     std::to_string(form.ordinal) + "().submit();");
         writer.line("this->" + form.symbol + "last_submit_ = result;");

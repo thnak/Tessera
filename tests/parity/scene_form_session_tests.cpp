@@ -81,7 +81,7 @@ export function Signup(): Node {
   const [email, setEmail] = useState<string>("");
   return (
     <View>
-      <Form initial={["email=", "age=1"]} validateOnSubmit onSubmit={() => setSubmitted("yes")}>
+      <Form initial={["email=", "age=1"]} onSubmit={() => setSubmitted("yes")}>
         <Field name="email" label="Email" required><TextInput /></Field>
         <Field name="age" label="Age"><TextInput /></Field>
         <button type="submit">Save</button>
@@ -272,7 +272,7 @@ import { Form, Field } from "tessera-ui";
 export function Rows(): Node {
   const [items, setItems] = useState<string[]>(["a", "b"]);
   return (
-    <Form initial={["email="]} validateOnSubmit>
+    <Form initial={["email="]}>
       <Field name="email" label="Email" required><TextInput /></Field>
       <VirtualList itemSize={32}>
         {items.map((row) => <View key={row}><button type="submit">Save</button></View>)}
@@ -309,7 +309,7 @@ export function Signup(): Node {
   const [submitted, setSubmitted] = useState<string>("no");
   return (
     <View>
-      <Form initial={["email="]} validateOnSubmit onSubmit={() => setSubmitted("yes")}>
+      <Form initial={["email="]} onSubmit={() => setSubmitted("yes")}>
         <Field name="email" label="Email" required><TextInput /></Field>
         <button type="submit">Save</button>
       </Form>
@@ -411,9 +411,9 @@ export function Signup(): Node {
                text_cell(session.state(), "state::submitted"));
 }
 
-// Without `validateOnSubmit` a submit needs every field touched, which leaving a field does, as in
-// the generated app (forms-and-validation-v1.md sections 1 and 2).
-void test_leaving_a_field_touches_it() {
+// A submit validates every field, touched or not, as in the generated app
+// (forms-and-validation-v1.md section 3).
+void test_submit_validates_untouched_fields() {
     constexpr const char* kSource = R"(
 import { Form, Field } from "tessera-ui";
 export function Pair(): Node {
@@ -442,18 +442,28 @@ export function Pair(): Node {
         return;
     }
     (void)session.click(3303);
-    expect(text_cell(session.state(), "state::sent") == "no", "an untouched form is refused");
+    expect(text_cell(session.state(), "state::sent") == "no", "an empty required field is refused");
+    bool error_painted = false;
+    const auto painted_required = [&](const auto& self, const ui::Node& node) -> void {
+        error_painted =
+            error_painted || (node.paint_data() && node.paint_data()->text == "Required");
+        for (const auto& child : node.children()) {
+            self(self, *child);
+        }
+    };
+    painted_required(painted_required, session.root());
+    expect(error_painted, "the untouched field shows its error");
     cli::PreviewInput input;
     input.kind = cli::PreviewInput::Kind::Text;
     input.text = "a"; // the refused submit focused the first field
     (void)session.dispatch(input);
-    (void)session.click(3302);
     (void)session.click(3303);
-    expect(text_cell(session.state(), "state::sent") == "yes", "both fields were left");
+    expect(text_cell(session.state(), "state::sent") == "yes",
+           "the never-focused field does not block");
 }
 
 int main() {
-    test_leaving_a_field_touches_it();
+    test_submit_validates_untouched_fields();
     test_form_submit_reset_buttons_run();
     test_form_widgets_paint_their_seeds();
     test_enter_in_a_form_field_submits();

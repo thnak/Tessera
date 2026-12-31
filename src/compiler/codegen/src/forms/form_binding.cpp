@@ -200,16 +200,6 @@ bool FormWalk::walk(const ir::Node& node) {
             form.state_notify = !form.state_events.empty() || form.reset_key;
             form.reset_values = node.props.find("resetValues") != node.props.end();
             form.validate_key = node.props.find("validateKey") != node.props.end();
-            if (const ir::Expr* validate = find_prop(node, "validateOnSubmit")) {
-                const auto* flag = validate->kind == ir::ExprKind::Literal
-                                       ? std::get_if<bool>(&validate->literal)
-                                       : nullptr;
-                if (flag == nullptr) {
-                    return fail(error, "`validateOnSubmit` of the Form instance `" + node.id +
-                                           "` must be a literal bool");
-                }
-                form.validate_on_submit = *flag;
-            }
             plan.forms.push_back(std::move(form));
             enclosing = &plan.forms.back();
         } else if (is_library_component(*target, "Field") && current != nullptr) {

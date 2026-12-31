@@ -438,8 +438,6 @@ namespace demo {
       using namespace NativeFieldPage_detail;
       seed_form_1();
       this->form_controller_1_errors_visible_ = true;
-      // Enter submits while its field still has focus: the user has interacted with it.
-      (void)form_1().touch(this->form_controller_1_focused_);
       const tessera::ui::forms::SubmitResult result = form_1().submit();
       this->form_controller_1_last_submit_ = result;
       this->form_controller_1_report_.clear();

@@ -82,10 +82,9 @@ struct FormBinding {
     // callbacks, in the order of `kFormStateProps`, and the `resetKey` prop.
     std::vector<std::string> state_events;
     bool reset_key = false;
-    bool reset_values = false;       // `resetValues`: new defaults applied by a `resetKey` reset
-    bool validate_key = false;       // `validateKey`: a change validates the whole form
-    bool state_notify = false;       // any of the above: the binding keeps the notification state
-    bool validate_on_submit = false; // `validateOnSubmit`: submit validates untouched fields too
+    bool reset_values = false; // `resetValues`: new defaults applied by a `resetKey` reset
+    bool validate_key = false; // `validateKey`: a change validates the whole form
+    bool state_notify = false; // any of the above: the binding keeps the notification state
 };
 
 // True when the binding needs the `live_` flag: notifications must not run while the first build

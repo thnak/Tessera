@@ -139,9 +139,10 @@ struct FormConfig {
     std::size_t max_pattern_bytes = 128;
     // Values longer than this cannot be added; a name longer than max_name_bytes is truncated.
     std::size_t max_async_validators = 32;
-    // Submit policy: by default every enabled field must be Valid and touched (platform-typical
-    // form behavior; "touched" means the user interacted or blurred it).
-    bool require_touched_for_submit = true;
+    // Submit policy: by default a submit validates every enabled field and accepts it when Valid,
+    // touched or not, as browsers and react-hook-form do. Set true to also require that the user
+    // interacted with or blurred every field.
+    bool require_touched_for_submit = false;
     // Async validation trigger policy: default blur + submit (spec section 2); set true to also
     // validate asynchronously on every value change (debouncing is deferred).
     bool validate_async_on_change = false;

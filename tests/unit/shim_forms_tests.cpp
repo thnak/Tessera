@@ -126,9 +126,6 @@ void test_the_form_and_its_fields_lower() {
           "the used formState flags are callback props");
     check(forms[0]->events.count("onValid") == 0, "an unused flag adds no callback");
     check(prop(*forms[0], "resetKey") != nullptr, "reset is the resetKey prop");
-    const ir::Expr* validate = prop(*forms[0], "validateOnSubmit");
-    check(validate != nullptr && validate->kind == ir::ExprKind::Literal,
-          "react-hook-form's validate-on-submit semantics are on");
     const auto fields = nodes_of(*lowered.nav, "comp::Field");
     check(fields.size() == 7, "one Field per registered input");
     if (fields.size() != 7) {

@@ -429,8 +429,6 @@ private:
         form->attributes.push_back(
             expression_attribute("initial", string_array(seeds, span), span));
         form->attributes.push_back(expression_attribute("onSubmit", std::move(handler), span));
-        form->attributes.push_back(
-            expression_attribute("validateOnSubmit", make_boolean(true, span), span));
         if (!ctx_.reset_state.empty()) {
             form->attributes.push_back(
                 expression_attribute("resetKey", make_identifier(ctx_.reset_state, span), span));

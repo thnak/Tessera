@@ -57,7 +57,8 @@ struct FormState {
 
 ## 3. Submit and reset
 
-- Submit validates all fields, focuses the first invalid field, and announces an error summary.
+- Submit validates all fields, touched or not (as browsers and react-hook-form do), shows the errors,
+  focuses the first invalid field, and announces an error summary.
 - Submit is disabled while submitting; double-submit is deduped by epoch.
 - Cancel/abort cancels in-flight validation/submission; no callback after teardown.
 - Reset restores initial values/selection/errors and clears touched/dirty (opt-in).
@@ -153,7 +154,7 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
 | `validate` | `callback` | none | Payload-free callback prop; runs after the controller validates |
 | `onSubmit` | `callback` | none | Payload-free callback prop; runs only after a successful submit |
 | `resetKey` | `int` | `0` | The controller resets each time the value changes (section 10.4) |
-| `validateOnSubmit` | `bool` | `false` | Literal; submit validates untouched fields too (`require_touched_for_submit = false`) |
+| `validateOnSubmit` | `bool` | `false` | Accepted and ignored: every submit validates untouched fields too (section 3) |
 | `resetValues` | `list<string>` | `[]` | `name=value` pairs that become the new defaults at the next `resetKey` change |
 | `validateKey` | `int` | `0` | Each change validates the whole form (`trigger()`) |
 | `onDirty`, `onSubmitting`, `onSubmitted`, `onValid`, `onSubmitCount` | `TextChangeEvent` (callback) | none | Run when the flag changes: `value` is `"1"`/`"0"` (the count is a decimal); never during the first build |
@@ -210,10 +211,10 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   the controller's `validate_all()`, invokes the `validate` callback prop, and refreshes the
   Fields.
 - **Touched.** Leaving a form-bound widget marks its field touched: the binding listens for
-  `Focus`/`Blur` on the Form instance's host node and touches the field that held focus. A submit
-  also touches the field that still has focus (Enter). Typing alone does not touch, so an
-  untouched field still refuses a submit unless the `Form` sets `validateOnSubmit`. The preview
-  does the same. A component with a `Form` is lent the app's `FocusManager` like one with a
+  `Focus`/`Blur` on the Form instance's host node and touches the field that held focus. Typing
+  alone does not touch. Touched decides when a field shows its errors, never whether a submit
+  accepts it: a submit validates every field, shows the errors and focuses the first invalid one.
+  The preview does the same. A component with a `Form` is lent the app's `FocusManager` like one with a
   `ref.focus()`, so the first invalid Field takes focus without a `set_form_focus()` call.
 - **Tests:** `forms_lowering` (import resolution and the prop records), `forms_form_codegen`
   (rejection matrix: controller-owned Field props, malformed/duplicate seeds, unknown or dynamic
@@ -444,9 +445,10 @@ accessibility wiring are not part of this slice.
   runs after teardown. Default trigger is blur + submit; `validate_async_on_change` opts into
   per-change scheduling (debouncing is deferred). Without a queue, async rules are ignored and the
   synchronous result stands.
-- **Submit:** `can_submit()` is true only when every enabled field is `Valid` and touched
-  (`require_touched_for_submit`); `submit()` validates, returns `Pending` with the pending count
-  while async work is in flight, `Invalid` with the first blocking/untouched field, or `Ok`. The
+- **Submit:** `can_submit()` is true when every enabled field is `Valid`; `submit()` validates all
+  of them, returns `Pending` with the pending count while async work is in flight, `Invalid` with
+  the first blocking field, or `Ok`. Touched does not matter unless a caller sets
+  `require_touched_for_submit` (default `false`), which also blocks on untouched fields. The
   model performs no I/O (the caller performs the request) and never partially submits. `reset()` /
   `reset_field()` restore initial values, clear dirty/touched/issues and cancel async work; disabled
   fields are excluded from gating.

@@ -88,10 +88,11 @@ public:
     [[nodiscard]] bool any_pending() const;
     [[nodiscard]] std::size_t pending_count() const;
 
-    // Submit gating: can_submit() is true only when every enabled field is Valid (and touched when
-    // FormConfig::require_touched_for_submit). submit() validates synchronously, returns Pending
-    // when async work is in flight, Invalid with the first blocking/untouched field, or Ok. The
-    // model performs no I/O: "submit" is the gate, the caller performs the request.
+    // Submit gating: can_submit() is true only when every enabled field is Valid (and, only when
+    // FormConfig::require_touched_for_submit is set, touched). submit() validates synchronously,
+    // returns Pending when async work is in flight, Invalid with the first blocking/untouched
+    // field, or Ok. The model performs no I/O: "submit" is the gate, the caller performs the
+    // request.
     [[nodiscard]] bool can_submit() const;
     [[nodiscard]] SubmitResult submit();
 

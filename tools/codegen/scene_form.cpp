@@ -148,16 +148,6 @@ bool Builder::note_form_node(const ir::Node& node, std::uint64_t automation_id, 
                 binding.state_events.emplace(event, found->second);
             }
         }
-        if (const ir::Expr* validate_on_submit = find_prop(node, "validateOnSubmit")) {
-            const auto* flag = validate_on_submit->kind == ir::ExprKind::Literal
-                                   ? std::get_if<bool>(&validate_on_submit->literal)
-                                   : nullptr;
-            if (flag == nullptr) {
-                return fail("`validateOnSubmit` of the Form instance `" + node.id +
-                            "` must be a literal bool");
-            }
-            binding.validate_on_submit = *flag;
-        }
         form_stack_.push_back(result_.forms.size());
         result_.forms.push_back(std::move(binding));
         return true;

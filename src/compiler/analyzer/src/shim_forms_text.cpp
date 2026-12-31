@@ -71,7 +71,7 @@ std::string form_attrs_text(const FormContext& context, const std::vector<std::s
     for (std::size_t index = 0; index < seeds.size(); ++index) {
         out += (index == 0 ? "" : ", ") + js_string(seeds[index]);
     }
-    out += "]} validateOnSubmit";
+    out += "]}";
     if (!context.reset_state.empty()) {
         out += " resetKey={" + context.reset_state + "}";
     }

@@ -20,8 +20,8 @@ JavaScript. Section 10.4 is the front-end lowering of `useForm`/`register`/`Cont
 | `useFieldArray` | `FieldArray` | stable row keys, `items[2].sku` paths, min/max rows, dirty vs baseline |
 | `zodResolver(schema)` | `import_zod_schema(text)` + `apply_schema(form, schema)` | text only; nothing is evaluated |
 
-`FormSession::begin_submit()` runs `Form::submit()`. react-hook-form validates every field on submit
-regardless of touch, so a ported form sets `FormConfig::require_touched_for_submit = false`.
+`FormSession::begin_submit()` runs `Form::submit()`, which validates every field regardless of touch,
+as react-hook-form does.
 
 ### 10.1 Schema import (subset)
 
@@ -85,7 +85,7 @@ in a form outside it is `TESSERA_FORMS_UNSUPPORTED` with the accepted form in th
 | react-hook-form / zod | Lowered to | Notes |
 |---|---|---|
 | `const { register, handleSubmit, reset, control, formState: { errors, isDirty, ... } } = useForm({ resolver, defaultValues })` | states and a `Form` | destructured only; `formState` members: `errors`, `isDirty`, `isSubmitting`, `isSubmitted`, `isValid`, `submitCount` |
-| `<form onSubmit={handleSubmit(fn)}>` | `<Form initial onSubmit={fn} validateOnSubmit ...>` | `initial` lists the registered fields in JSX order, seeded from `defaultValues` (else the schema `.default`, else empty); other `<form>` attributes move to a `View` inside |
+| `<form onSubmit={handleSubmit(fn)}>` | `<Form initial onSubmit={fn} ...>` | `initial` lists the registered fields in JSX order, seeded from `defaultValues` (else the schema `.default`, else empty); other `<form>` attributes move to a `View` inside |
 | `<input {...register("a", opts)} />`, `<textarea>` | `<Field name="a" validators={[...]}>` around the input | `opts`: `required`, `minLength`, `maxLength`, `min`, `max` (number or `{ value, message }`), `valueAsNumber`; others warn and are dropped |
 | `<input type="checkbox" {...register("a")} />` | a Field around the `Checkbox` | `formValue` is `"true"`/`"false"`; `required` becomes `oneOf:true`; the file imports `Checkbox` from `tessera-ui/Checkbox`, which needs the library stylesheet to have a size |
 | `<select {...register("a")}>` | a Field around the `HtmlSelect` | needs a `defaultValues` entry; the file imports `HtmlSelect` from `tessera-ui/HtmlSelect` |
@@ -114,7 +114,7 @@ constraint is dropped and checked on the server only, never kept as a no-op.
 
 Behavior differences to know when porting: the Field renders the error text itself; `isSubmitting` is true only
 while an async validator is pending (the submit handler is synchronous); validation timing is blur plus submit
-whatever `mode` says; a submit validates every field (`validateOnSubmit`), as react-hook-form does. State updates of
+whatever `mode` says; a submit validates every field, as react-hook-form does. State updates of
 one handler are batched, so after `setValue("a", x)` the same handler's `getValues("a")` reads the old value, and a
 `reset()` that follows keeps `x`. A value that `reset(values)` copies from a source that is not secret is not marked
 secret (ADR-164); `setValue` into a secure Field marks its source.

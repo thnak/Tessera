@@ -77,7 +77,7 @@ Issue #1532 follow-up. The model slice above is unchanged; this adds the front-e
    `isSubmitting`, `isSubmitted`, `isValid` and `submitCount` through payload callbacks (a `TextChangeEvent`
    whose `value` is "1"/"0" or a decimal; nothing runs during the first build) that set component states
    named as the author destructured them. A handler's `reset()` is `setKey(key + 1)` on the Form's
-   `resetKey` prop, so no IR action was added. `validateOnSubmit` sets `require_touched_for_submit = false`,
+   `resetKey` prop, so no IR action was added. `validateOnSubmit` sets `require_touched_for_submit = false` (since ADR-165 the default, so the prop does nothing),
    which decision 5 left to the port. The submit handler's `data.x` reads a string state mirror kept by the
    Field's `onValidate` (which now also runs when the controller changes a value, for example on a reset).
 10. **Errors are the Field's.** The Field renders the error, so a `{errors.x && ...}` block is removed and any
