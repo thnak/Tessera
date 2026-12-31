@@ -45,3 +45,8 @@ target_compile_features(tessera_row_instances_app PUBLIC cxx_std_23)
 add_executable(row_instances_tests row_instances_tests.cpp)
 target_link_libraries(row_instances_tests PRIVATE tessera_testing tessera_row_instances_app)
 add_test(NAME row_instances COMMAND row_instances_tests)
+
+# Its own executable: it replaces the global allocation functions to count live bytes.
+add_executable(row_memory_tests row_memory_tests.cpp)
+target_link_libraries(row_memory_tests PRIVATE tessera_testing tessera_row_instances_app)
+add_test(NAME row_memory COMMAND row_memory_tests)

@@ -21,7 +21,7 @@ export function RowsPage() {
       <button
         automationId="3001"
         onClick={() => {
-          setItems([...items, { id: `n${added}`, title: `new${added}` }]);
+          setItems([...items, { id: `n${added}`, title: "new" }]);
           setAdded(added + 1);
         }}
       >
@@ -30,7 +30,7 @@ export function RowsPage() {
       <button
         automationId="3002"
         onClick={() => {
-          setItems([...items.slice(0, 1), { id: `n${added}`, title: `new${added}` }, ...items.slice(1)]);
+          setItems([...items.slice(0, 1), { id: `n${added}`, title: "new" }, ...items.slice(1)]);
           setAdded(added + 1);
         }}
       >

@@ -243,21 +243,21 @@ void test_focus_and_caret_follow_the_row() {
     expect_row(app, "beta", "beta2a2", "2", "the caret stayed where it was");
 
     change(app, kInsert);
-    testing::expect_eq(order(app), std::string("beta new0 gamma "), "inserted below beta");
+    testing::expect_eq(order(app), std::string("beta new gamma "), "inserted below beta");
     testing::expect(focus_is_in(app, "beta"), "focus stays through an insert");
     type(app, "b");
     expect_row(app, "beta", "beta2ab2", "2", "caret after an insert");
 
     change(app, kSwap);
-    testing::expect_eq(order(app), std::string("gamma new0 beta "), "ends swapped");
+    testing::expect_eq(order(app), std::string("gamma new beta "), "ends swapped");
     testing::expect(focus_is_in(app, "beta"), "focus follows the row through a reorder");
     type(app, "c");
     expect_row(app, "beta", "beta2abc2", "2", "caret after a reorder");
     expect_row(app, "gamma", "gamma333", "1", "gamma after a reorder");
-    expect_row(app, "new0", "new0", "0", "the inserted row is fresh");
+    expect_row(app, "new", "new", "0", "the inserted row is fresh");
 
     change(app, kRotate);
-    testing::expect_eq(order(app), std::string("new0 beta gamma "), "rotated");
+    testing::expect_eq(order(app), std::string("new beta gamma "), "rotated");
     testing::expect(focus_is_in(app, "beta"), "focus follows the row through a rotate");
     type(app, "d");
     expect_row(app, "beta", "beta2abcd2", "2", "caret after a rotate");
@@ -275,7 +275,7 @@ void test_removing_the_focused_row_drops_focus() {
     expect_row(app, "alpha", "alpha1", "0", "typing after the focused row left edits nothing");
     expect_row(app, "beta", "beta22", "2", "typing after the focused row left edits nothing");
     change(app, kAppend);
-    expect_row(app, "new0", "new0", "0", "a new row does not inherit a removed row's state");
+    expect_row(app, "new", "new", "0", "a new row does not inherit a removed row's state");
 }
 
 void test_a_row_removes_itself() {
