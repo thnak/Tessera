@@ -73,9 +73,26 @@ struct FormButtonBinding {
     bool reset = false;   // false: submit
 };
 
+// A `FieldArray` instance inside a Form (ADR-165): the component that owns the Form also owns the
+// `forms::FieldArray` model and lends it to the row instances.
+struct FieldArrayBinding {
+    unsigned ordinal = 0;      // FieldArray instance pre-order ordinal
+    unsigned form_ordinal = 0; // enclosing Form
+    unsigned row_ordinal = 0;  // the list template node that makes a row
+    std::string name;          // the array's path
+    std::string symbol;        // sanitized name used in generated member names
+    std::string rows_state;    // the int[] state holding the row keys
+    std::vector<std::string> columns;
+    std::vector<std::vector<std::string>> seed; // one value per column and row
+    std::int64_t max_rows = 64;
+};
+
 struct FormBinding {
-    unsigned ordinal = 0; // Form instance pre-order ordinal
-    std::string symbol;   // sanitized component id, e.g. `form_2_`
+    // A row of a field array: the controller is the array's row form, found by the `rowKey` prop.
+    bool borrowed = false;
+    std::string array_symbol; // borrowed only
+    unsigned ordinal = 0;     // Form instance pre-order ordinal
+    std::string symbol;       // sanitized component id, e.g. `form_2_`
     std::vector<FormFieldBinding> fields;
     std::vector<FormButtonBinding> buttons;
     // Which of the state props the Form instance sets (ADR-107 follow-up): the notification
@@ -103,6 +120,7 @@ struct FormBinding {
 
 struct FormPlan {
     std::vector<FormBinding> forms;
+    std::vector<FieldArrayBinding> arrays;
 
     [[nodiscard]] bool empty() const {
         return forms.empty();
@@ -119,6 +137,10 @@ struct FormPlan {
 // the forms model's cap, or a `form::submit`/`form::reset` Button outside a Form.
 [[nodiscard]] bool collect_form_plan(const ir::IrModule& module, const ir::Component& component,
                                      FormPlan& plan, std::string& error);
+
+// Reads the literal props of a `FieldArray` instance (form_binding_arrays.cpp).
+[[nodiscard]] bool parse_field_array(const ir::Node& node, FieldArrayBinding& array,
+                                     std::string& error);
 
 // Fills `field.input` from the text widget of a form-bound Field (emit_form_text.cpp).
 [[nodiscard]] bool describe_form_text_input(const ir::Component& component, FormFieldBinding& field,

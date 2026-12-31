@@ -85,6 +85,8 @@ DropdownMenu OK
 Dropzone OK
 EmptyState OK
 Field OK
+FieldArray FAIL GENUI_ANALYZE
+FieldArrayRow OK
 FieldLabel OK
 FieldSet OK
 FieldStatus OK

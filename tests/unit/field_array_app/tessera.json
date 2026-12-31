@@ -1,0 +1,52 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 3,
+  "app": {
+    "name": "field-array",
+    "version": "0.1.0",
+    "entry": "ui/FriendsPage.tsx",
+    "namespace": "fieldarray",
+    "targets": ["windows", "linux"],
+    "renderer": "vulkan"
+  },
+  "window": {
+    "title": "Friends",
+    "width": 640,
+    "height": 800
+  },
+  "packages": [
+    {
+      "name": "tessera-ui",
+      "root": "packages/tessera-ui"
+    }
+  ],
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"],
+    "hooks": {
+      "allowed": ["useState"],
+      "strict": true
+    },
+    "bindings": {
+      "annotation": "// Note: bind::",
+      "manifest": "generated/bindings.json"
+    }
+  },
+  "codegen": {
+    "outDir": "generated",
+    "namespace": "fieldarray::gen",
+    "deterministic": true
+  },
+  "build": {
+    "preset": "dev",
+    "staticRuntime": true
+  },
+  "runtime": {
+    "fixedTimestepHz": 60,
+    "renderOnDemand": true
+  },
+  "diagnostics": {
+    "level": "info",
+    "telemetry": false
+  }
+}

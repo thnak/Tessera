@@ -31,11 +31,12 @@ void append_form_button_adapters(const FormPlan& plan, std::vector<EventAdapter>
     }
 }
 
-void emit_form_reset_source(CppWriter& writer, const ir::Component& component,
+void emit_form_reset_source(CppWriter& writer, const ir::Component& component, const FormPlan& plan,
                             const FormBinding& form) {
     const std::string ordinal = std::to_string(form.ordinal);
     writer.open("void " + component.name + "::reset_form_" + ordinal + "()");
     writer.line("seed_form_" + ordinal + "();");
+    emit_field_array_reset(writer, plan, form);
     writer.line("form_" + ordinal + "().reset();");
     writer.line("// A reset form is pristine again: no surfaced issues, no submit report.");
     writer.line("this->" + form.symbol + "errors_visible_ = false;");

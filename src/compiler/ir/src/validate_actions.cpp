@@ -376,6 +376,28 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
         // ADR-115: `save.mutate(a, b)`. The target is a declared `mut::` id and the arguments are
         // the service method's parameters, in order; the mutation entry itself is checked by
         // `validate_mutations`.
+        // ADR-165: the array itself is declared by the component that owns its `FieldArray`
+        // node, which a row component's handler does not see; codegen resolves the name.
+        if (action.kind == ActionKind::FieldArray) {
+            const bool remove = action.method == "remove";
+            const bool insert = action.method == "insert";
+            if (!starts_with(action.target, "array::") ||
+                (!remove && !insert && action.method != "append")) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `fieldArray` action names `array::<name>` and `append`, "
+                               "`insert` or `remove`",
+                               where);
+            }
+            if (action.value || (remove && action.args.size() != 1) ||
+                (insert && action.args.empty())) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `fieldArray` action has the wrong arguments", where);
+            }
+            for (const ExprPtr& arg : action.args) {
+                require_expr(context, scope, visible, arg.get(), where, "a field array argument");
+            }
+            continue;
+        }
         if (action.kind == ActionKind::Mutate) {
             const Mutation* mutation = nullptr;
             if (scope.component != nullptr) {

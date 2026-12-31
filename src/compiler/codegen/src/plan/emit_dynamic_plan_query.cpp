@@ -152,14 +152,26 @@ std::optional<std::int64_t> virtual_integer_literal(const ir::Expr* expr) {
 
 bool list_parks_rows(const ListTemplate& list) {
     // An inner list frees a removed row: parking is the filter cache of a component-level list.
-    return !list.is_virtual && !list_is_windowed(list) && !list.presence && list.outer_ordinal == 0;
+    return !list.is_virtual && !list_is_windowed(list) && !list.presence &&
+           list.outer_ordinal == 0 && !list_is_field_array(list);
+}
+
+bool list_is_field_array(const ListTemplate& list) {
+    // The front end names the row-key state of a FieldArray `tsrRows_<name>` (ADR-165). Its rows
+    // are never parked or windowed: a removed key never returns, and a row's state is in the model.
+    const ir::Expr* source = list.node != nullptr && list.node->loop.has_value()
+                                 ? list.node->loop->source.get()
+                                 : nullptr;
+    return source != nullptr && source->kind == ir::ExprKind::Ref &&
+           source->id.starts_with("state::tsrRows_");
 }
 
 bool list_is_windowed(const ListTemplate& list) {
     // ADR-139: a presence-controlled keyed list keeps its exiting rows in the eager table; the
     // windowed row-recycling emit is a separate shape.
     return !list.is_virtual && !list.presence && list.node != nullptr &&
-           list.node->loop.has_value() && !list.node->loop->windowing.empty();
+           list.node->loop.has_value() && !list.node->loop->windowing.empty() &&
+           !list_is_field_array(list);
 }
 
 bool plan_has_windowed_lists(const DynamicPlan& plan) {

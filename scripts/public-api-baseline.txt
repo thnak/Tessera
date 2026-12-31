@@ -9635,6 +9635,19 @@ prop packages/tessera-ui/Field.tsx Field.value
 part packages/tessera-ui/Field.tsx Field::field-label
 part packages/tessera-ui/Field.tsx Field::field-status
 
+component packages/tessera-ui/FieldArray.tsx FieldArray
+prop packages/tessera-ui/FieldArray.tsx FieldArray.children
+prop packages/tessera-ui/FieldArray.tsx FieldArray.columns
+prop packages/tessera-ui/FieldArray.tsx FieldArray.maxRows
+prop packages/tessera-ui/FieldArray.tsx FieldArray.name
+prop packages/tessera-ui/FieldArray.tsx FieldArray.rows
+prop packages/tessera-ui/FieldArray.tsx FieldArray.seed
+
+component packages/tessera-ui/FieldArrayRow.tsx FieldArrayRow
+prop packages/tessera-ui/FieldArrayRow.tsx FieldArrayRow.children
+prop packages/tessera-ui/FieldArrayRow.tsx FieldArrayRow.name
+prop packages/tessera-ui/FieldArrayRow.tsx FieldArrayRow.rowKey
+
 component packages/tessera-ui/FieldLabel.tsx FieldLabel
 prop packages/tessera-ui/FieldLabel.tsx FieldLabel.className
 prop packages/tessera-ui/FieldLabel.tsx FieldLabel.label

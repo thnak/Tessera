@@ -11,6 +11,7 @@
 #include "emit_node_support.hpp"
 #include "emit_stage.hpp"
 #include "forms/emit_forms.hpp" // also brings in form_binding.hpp
+#include "hooks/emit_field_array_action.hpp"
 #include "hooks/emit_item_instances.hpp"
 #include "plan/emit_multi_root.hpp"
 #include "plan/emit_static_names.hpp"
@@ -334,6 +335,7 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
                            "codegen error");
         }
         writer.line(field + " = std::make_unique<" + target->name + ">();");
+        emit_field_array_row_wiring(writer, *target, field);
         if (state.locals == nullptr) {
             return fail_unsupported(error, "a per-item instance needs the item builder locals");
         }

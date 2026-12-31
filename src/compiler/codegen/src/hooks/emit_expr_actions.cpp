@@ -15,6 +15,7 @@
 #include "emit_control.hpp"
 #include "emit_environment.hpp"
 #include "emit_expr_actions.hpp"
+#include "emit_field_array_action.hpp"
 #include "emit_mutations.hpp"
 #include "emit_payload_locals.hpp"
 #include "emit_state_set.hpp"
@@ -230,6 +231,9 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     }
     if (action.kind == ir::ActionKind::Mutate) { // ADR-115
         return emit_mutate_action(action, component, params, body, error);
+    }
+    if (action.kind == ir::ActionKind::FieldArray) { // ADR-165
+        return emit_field_array_action(action, component, params, body, error);
     }
     // ADR-104: a timer of an effect (emit_timers.cpp).
     if (action.kind == ir::ActionKind::StartTimer || action.kind == ir::ActionKind::ClearTimer) {

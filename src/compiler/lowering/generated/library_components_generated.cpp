@@ -17,6 +17,8 @@
 //   packages/tessera-ui/Divider.tsx
 //   packages/tessera-ui/EmptyState.tsx
 //   packages/tessera-ui/Field.tsx
+//   packages/tessera-ui/FieldArray.tsx
+//   packages/tessera-ui/FieldArrayRow.tsx
 //   packages/tessera-ui/FieldLabel.tsx
 //   packages/tessera-ui/FieldStatus.tsx
 //   packages/tessera-ui/Form.tsx
@@ -1437,6 +1439,164 @@ ir::Component make_component_8() {
 
 ir::Node component_9_node_2() {
     ir::Node node;
+    node.kind = ir::NodeKind::Slot;
+    node.id = "node::2";
+    node.ui_id = "14569747905935465864";
+    node.source.file = "packages/tessera-ui/FieldArray.tsx";
+    node.source.offset = 944;
+    node.source.length = 10;
+    node.source.line = 29;
+    node.source.column = 40;
+    node.source.end_line = 29;
+    node.source.end_column = 50;
+    return node;
+}
+
+ir::Node component_9_node_1() {
+    ir::Node node;
+    node.kind = ir::NodeKind::View;
+    node.id = "node::1";
+    node.ui_id = "3797983758334971807";
+    node.source.file = "packages/tessera-ui/FieldArray.tsx";
+    node.source.offset = 914;
+    node.source.length = 47;
+    node.source.line = 29;
+    node.source.column = 10;
+    node.source.end_line = 29;
+    node.source.end_column = 57;
+    node.props.emplace("className", ir::make_literal(std::string("field-array")));
+    node.children.push_back(component_9_node_2());
+    return node;
+}
+
+ir::Component make_component_9() {
+    ir::Component component;
+    component.id = "comp::FieldArray";
+    component.component_id = "8110346400575332143";
+    component.name = "FieldArray";
+    component.source.file = "packages/tessera-ui/FieldArray.tsx";
+    component.source.offset = 776;
+    component.source.length = 188;
+    component.source.line = 21;
+    component.source.column = 1;
+    component.source.end_line = 30;
+    component.source.end_column = 2;
+    {
+        ir::Prop prop;
+        prop.name = "name";
+        prop.type = "string";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "columns";
+        prop.type = "list<string>";
+        prop.optional = true;
+        prop.default_value = ir::make_array([] { return std::vector<ir::ExprPtr>(); }());
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "seed";
+        prop.type = "list<string>";
+        prop.optional = true;
+        prop.default_value = ir::make_array([] { return std::vector<ir::ExprPtr>(); }());
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "rows";
+        prop.type = "list<int>";
+        prop.optional = true;
+        prop.default_value = ir::make_array([] { return std::vector<ir::ExprPtr>(); }());
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "maxRows";
+        prop.type = "int";
+        prop.optional = true;
+        prop.default_value = ir::make_literal(std::int64_t{64});
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "children";
+        prop.type = "children";
+        component.props.push_back(std::move(prop));
+    }
+    component.root = component_9_node_1();
+    return component;
+}
+
+ir::Node component_10_node_2() {
+    ir::Node node;
+    node.kind = ir::NodeKind::Slot;
+    node.id = "node::2";
+    node.ui_id = "13503605615531810314";
+    node.source.file = "packages/tessera-ui/FieldArrayRow.tsx";
+    node.source.offset = 536;
+    node.source.length = 10;
+    node.source.line = 12;
+    node.source.column = 44;
+    node.source.end_line = 12;
+    node.source.end_column = 54;
+    return node;
+}
+
+ir::Node component_10_node_1() {
+    ir::Node node;
+    node.kind = ir::NodeKind::View;
+    node.id = "node::1";
+    node.ui_id = "12655781917463660373";
+    node.source.file = "packages/tessera-ui/FieldArrayRow.tsx";
+    node.source.offset = 502;
+    node.source.length = 51;
+    node.source.line = 12;
+    node.source.column = 10;
+    node.source.end_line = 12;
+    node.source.end_column = 61;
+    node.props.emplace("className", ir::make_literal(std::string("field-array-row")));
+    node.children.push_back(component_10_node_2());
+    return node;
+}
+
+ir::Component make_component_10() {
+    ir::Component component;
+    component.id = "comp::FieldArrayRow";
+    component.component_id = "14178387483765917544";
+    component.name = "FieldArrayRow";
+    component.source.file = "packages/tessera-ui/FieldArrayRow.tsx";
+    component.source.offset = 413;
+    component.source.length = 143;
+    component.source.line = 11;
+    component.source.column = 1;
+    component.source.end_line = 13;
+    component.source.end_column = 2;
+    {
+        ir::Prop prop;
+        prop.name = "name";
+        prop.type = "string";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "rowKey";
+        prop.type = "int";
+        component.props.push_back(std::move(prop));
+    }
+    {
+        ir::Prop prop;
+        prop.name = "children";
+        prop.type = "children";
+        component.props.push_back(std::move(prop));
+    }
+    component.root = component_10_node_1();
+    return component;
+}
+
+ir::Node component_11_node_2() {
+    ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::2";
     node.ui_id = "7019917356851770739";
@@ -1453,7 +1613,7 @@ ir::Node component_9_node_2() {
     return node;
 }
 
-ir::Node component_9_node_1() {
+ir::Node component_11_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::Fragment;
     node.id = "node::1";
@@ -1465,11 +1625,11 @@ ir::Node component_9_node_1() {
     node.source.column = 10;
     node.source.end_line = 18;
     node.source.end_column = 76;
-    node.children.push_back(component_9_node_2());
+    node.children.push_back(component_11_node_2());
     return node;
 }
 
-ir::Component make_component_9() {
+ir::Component make_component_11() {
     ir::Component component;
     component.id = "comp::FieldLabel";
     component.component_id = "14800554604630570767";
@@ -1497,11 +1657,11 @@ ir::Component make_component_9() {
         prop.default_value = ir::make_literal(std::string(""));
         component.props.push_back(std::move(prop));
     }
-    component.root = component_9_node_1();
+    component.root = component_11_node_1();
     return component;
 }
 
-ir::Node component_10_node_2() {
+ir::Node component_12_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::2";
@@ -1520,7 +1680,7 @@ ir::Node component_10_node_2() {
     return node;
 }
 
-ir::Node component_10_node_3() {
+ir::Node component_12_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::3";
@@ -1539,7 +1699,7 @@ ir::Node component_10_node_3() {
     return node;
 }
 
-ir::Node component_10_node_1() {
+ir::Node component_12_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::Fragment;
     node.id = "node::1";
@@ -1551,12 +1711,12 @@ ir::Node component_10_node_1() {
     node.source.column = 5;
     node.source.end_line = 37;
     node.source.end_column = 8;
-    node.children.push_back(component_10_node_2());
-    node.children.push_back(component_10_node_3());
+    node.children.push_back(component_12_node_2());
+    node.children.push_back(component_12_node_3());
     return node;
 }
 
-ir::Component make_component_10() {
+ir::Component make_component_12() {
     ir::Component component;
     component.id = "comp::FieldStatus";
     component.component_id = "15789664314568569628";
@@ -1608,11 +1768,11 @@ ir::Component make_component_10() {
         prop.default_value = ir::make_literal(false);
         component.props.push_back(std::move(prop));
     }
-    component.root = component_10_node_1();
+    component.root = component_12_node_1();
     return component;
 }
 
-ir::Node component_11_node_2() {
+ir::Node component_13_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -1627,7 +1787,7 @@ ir::Node component_11_node_2() {
     return node;
 }
 
-ir::Node component_11_node_1() {
+ir::Node component_13_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -1640,11 +1800,11 @@ ir::Node component_11_node_1() {
     node.source.end_line = 66;
     node.source.end_column = 50;
     node.props.emplace("className", ir::make_literal(std::string("form")));
-    node.children.push_back(component_11_node_2());
+    node.children.push_back(component_13_node_2());
     return node;
 }
 
-ir::Component make_component_11() {
+ir::Component make_component_13() {
     ir::Component component;
     component.id = "comp::Form";
     component.component_id = "6375188264202811166";
@@ -1744,11 +1904,11 @@ ir::Component make_component_11() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_11_node_1();
+    component.root = component_13_node_1();
     return component;
 }
 
-ir::Node component_12_node_2() {
+ir::Node component_14_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -1763,7 +1923,7 @@ ir::Node component_12_node_2() {
     return node;
 }
 
-ir::Node component_12_node_1() {
+ir::Node component_14_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -1778,11 +1938,11 @@ ir::Node component_12_node_1() {
     node.props.emplace("aria-level", ir::make_ref("prop::level"));
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("thd thd-")); parts.push_back(ir::expr_part(ir::make_ref("prop::level"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("heading")));
-    node.children.push_back(component_12_node_2());
+    node.children.push_back(component_14_node_2());
     return node;
 }
 
-ir::Component make_component_12() {
+ir::Component make_component_14() {
     ir::Component component;
     component.id = "comp::Heading";
     component.component_id = "8028542535235838977";
@@ -1808,11 +1968,11 @@ ir::Component make_component_12() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_12_node_1();
+    component.root = component_14_node_1();
     return component;
 }
 
-ir::Node component_13_node_3() {
+ir::Node component_15_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::3";
@@ -1829,7 +1989,7 @@ ir::Node component_13_node_3() {
     return node;
 }
 
-ir::Node component_13_node_2() {
+ir::Node component_15_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -1845,11 +2005,11 @@ ir::Node component_13_node_2() {
     node.props.emplace("className", ir::make_literal(std::string("ticon-box")));
     node.props.emplace("role", ir::make_literal(std::string("img")));
     node.condition = ir::make_binary("!=", ir::make_ref("prop::label"), ir::make_literal(std::string("")));
-    node.children.push_back(component_13_node_3());
+    node.children.push_back(component_15_node_3());
     return node;
 }
 
-ir::Node component_13_node_5() {
+ir::Node component_15_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::5";
@@ -1866,7 +2026,7 @@ ir::Node component_13_node_5() {
     return node;
 }
 
-ir::Node component_13_node_4() {
+ir::Node component_15_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -1882,11 +2042,11 @@ ir::Node component_13_node_4() {
     node.props.emplace("className", ir::make_literal(std::string("ticon-box")));
     node.props.emplace("role", ir::make_literal(std::string("presentation")));
     node.condition = ir::make_binary("==", ir::make_ref("prop::label"), ir::make_literal(std::string("")));
-    node.children.push_back(component_13_node_5());
+    node.children.push_back(component_15_node_5());
     return node;
 }
 
-ir::Node component_13_node_1() {
+ir::Node component_15_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -1899,12 +2059,12 @@ ir::Node component_13_node_1() {
     node.source.end_line = 28;
     node.source.end_column = 12;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("ticon ticon-")); parts.push_back(ir::expr_part(ir::make_ref("prop::size"))); parts.push_back(ir::text_part(" ")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::mirror"), ir::make_literal(std::string("ticon-mirror")), ir::make_literal(std::string("ticon-fixed"))))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
-    node.children.push_back(component_13_node_2());
-    node.children.push_back(component_13_node_4());
+    node.children.push_back(component_15_node_2());
+    node.children.push_back(component_15_node_4());
     return node;
 }
 
-ir::Component make_component_13() {
+ir::Component make_component_15() {
     ir::Component component;
     component.id = "comp::Icon";
     component.component_id = "11720786394657937814";
@@ -1946,11 +2106,11 @@ ir::Component make_component_13() {
         prop.default_value = ir::make_literal(false);
         component.props.push_back(std::move(prop));
     }
-    component.root = component_13_node_1();
+    component.root = component_15_node_1();
     return component;
 }
 
-ir::Node component_14_node_2() {
+ir::Node component_16_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::2";
@@ -1972,7 +2132,7 @@ ir::Node component_14_node_2() {
     return node;
 }
 
-ir::Node component_14_node_3() {
+ir::Node component_16_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::3";
@@ -1994,7 +2154,7 @@ ir::Node component_14_node_3() {
     return node;
 }
 
-ir::Node component_14_node_4() {
+ir::Node component_16_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::4";
@@ -2018,7 +2178,7 @@ ir::Node component_14_node_4() {
     return node;
 }
 
-ir::Node component_14_node_5() {
+ir::Node component_16_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::5";
@@ -2040,7 +2200,7 @@ ir::Node component_14_node_5() {
     return node;
 }
 
-ir::Node component_14_node_6() {
+ir::Node component_16_node_6() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::6";
@@ -2062,7 +2222,7 @@ ir::Node component_14_node_6() {
     return node;
 }
 
-ir::Node component_14_node_7() {
+ir::Node component_16_node_7() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::7";
@@ -2086,7 +2246,7 @@ ir::Node component_14_node_7() {
     return node;
 }
 
-ir::Node component_14_node_8() {
+ir::Node component_16_node_8() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::8";
@@ -2110,7 +2270,7 @@ ir::Node component_14_node_8() {
     return node;
 }
 
-ir::Node component_14_node_9() {
+ir::Node component_16_node_9() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::9";
@@ -2134,7 +2294,7 @@ ir::Node component_14_node_9() {
     return node;
 }
 
-ir::Node component_14_node_10() {
+ir::Node component_16_node_10() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::10";
@@ -2158,7 +2318,7 @@ ir::Node component_14_node_10() {
     return node;
 }
 
-ir::Node component_14_node_11() {
+ir::Node component_16_node_11() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::11";
@@ -2182,7 +2342,7 @@ ir::Node component_14_node_11() {
     return node;
 }
 
-ir::Node component_14_node_12() {
+ir::Node component_16_node_12() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::12";
@@ -2206,7 +2366,7 @@ ir::Node component_14_node_12() {
     return node;
 }
 
-ir::Node component_14_node_13() {
+ir::Node component_16_node_13() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::13";
@@ -2230,7 +2390,7 @@ ir::Node component_14_node_13() {
     return node;
 }
 
-ir::Node component_14_node_14() {
+ir::Node component_16_node_14() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::14";
@@ -2254,7 +2414,7 @@ ir::Node component_14_node_14() {
     return node;
 }
 
-ir::Node component_14_node_15() {
+ir::Node component_16_node_15() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::15";
@@ -2278,7 +2438,7 @@ ir::Node component_14_node_15() {
     return node;
 }
 
-ir::Node component_14_node_16() {
+ir::Node component_16_node_16() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::16";
@@ -2302,7 +2462,7 @@ ir::Node component_14_node_16() {
     return node;
 }
 
-ir::Node component_14_node_17() {
+ir::Node component_16_node_17() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::17";
@@ -2326,7 +2486,7 @@ ir::Node component_14_node_17() {
     return node;
 }
 
-ir::Node component_14_node_18() {
+ir::Node component_16_node_18() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::18";
@@ -2350,7 +2510,7 @@ ir::Node component_14_node_18() {
     return node;
 }
 
-ir::Node component_14_node_19() {
+ir::Node component_16_node_19() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::19";
@@ -2372,7 +2532,7 @@ ir::Node component_14_node_19() {
     return node;
 }
 
-ir::Node component_14_node_20() {
+ir::Node component_16_node_20() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::20";
@@ -2396,7 +2556,7 @@ ir::Node component_14_node_20() {
     return node;
 }
 
-ir::Node component_14_node_21() {
+ir::Node component_16_node_21() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::21";
@@ -2420,7 +2580,7 @@ ir::Node component_14_node_21() {
     return node;
 }
 
-ir::Node component_14_node_22() {
+ir::Node component_16_node_22() {
     ir::Node node;
     node.kind = ir::NodeKind::Path;
     node.id = "node::22";
@@ -2444,7 +2604,7 @@ ir::Node component_14_node_22() {
     return node;
 }
 
-ir::Node component_14_node_1() {
+ir::Node component_16_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -2458,31 +2618,31 @@ ir::Node component_14_node_1() {
     node.source.end_column = 12;
     node.props.emplace("aria-hidden", ir::make_literal(true));
     node.props.emplace("className", ir::make_literal(std::string("ticon-glyph")));
-    node.children.push_back(component_14_node_2());
-    node.children.push_back(component_14_node_3());
-    node.children.push_back(component_14_node_4());
-    node.children.push_back(component_14_node_5());
-    node.children.push_back(component_14_node_6());
-    node.children.push_back(component_14_node_7());
-    node.children.push_back(component_14_node_8());
-    node.children.push_back(component_14_node_9());
-    node.children.push_back(component_14_node_10());
-    node.children.push_back(component_14_node_11());
-    node.children.push_back(component_14_node_12());
-    node.children.push_back(component_14_node_13());
-    node.children.push_back(component_14_node_14());
-    node.children.push_back(component_14_node_15());
-    node.children.push_back(component_14_node_16());
-    node.children.push_back(component_14_node_17());
-    node.children.push_back(component_14_node_18());
-    node.children.push_back(component_14_node_19());
-    node.children.push_back(component_14_node_20());
-    node.children.push_back(component_14_node_21());
-    node.children.push_back(component_14_node_22());
+    node.children.push_back(component_16_node_2());
+    node.children.push_back(component_16_node_3());
+    node.children.push_back(component_16_node_4());
+    node.children.push_back(component_16_node_5());
+    node.children.push_back(component_16_node_6());
+    node.children.push_back(component_16_node_7());
+    node.children.push_back(component_16_node_8());
+    node.children.push_back(component_16_node_9());
+    node.children.push_back(component_16_node_10());
+    node.children.push_back(component_16_node_11());
+    node.children.push_back(component_16_node_12());
+    node.children.push_back(component_16_node_13());
+    node.children.push_back(component_16_node_14());
+    node.children.push_back(component_16_node_15());
+    node.children.push_back(component_16_node_16());
+    node.children.push_back(component_16_node_17());
+    node.children.push_back(component_16_node_18());
+    node.children.push_back(component_16_node_19());
+    node.children.push_back(component_16_node_20());
+    node.children.push_back(component_16_node_21());
+    node.children.push_back(component_16_node_22());
     return node;
 }
 
-ir::Component make_component_14() {
+ir::Component make_component_16() {
     ir::Component component;
     component.id = "comp::IconGlyph";
     component.component_id = "1116733775864965217";
@@ -2500,11 +2660,11 @@ ir::Component make_component_14() {
         prop.type = "string";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_14_node_1();
+    component.root = component_16_node_1();
     return component;
 }
 
-ir::Node component_15_node_2() {
+ir::Node component_17_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::2";
@@ -2521,7 +2681,7 @@ ir::Node component_15_node_2() {
     return node;
 }
 
-ir::Node component_15_node_3() {
+ir::Node component_17_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::3";
@@ -2540,7 +2700,7 @@ ir::Node component_15_node_3() {
     return node;
 }
 
-ir::Node component_15_node_1() {
+ir::Node component_17_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -2553,12 +2713,12 @@ ir::Node component_15_node_1() {
     node.source.end_line = 25;
     node.source.end_column = 12;
     node.props.emplace("className", ir::make_literal(std::string("tlbl")));
-    node.children.push_back(component_15_node_2());
-    node.children.push_back(component_15_node_3());
+    node.children.push_back(component_17_node_2());
+    node.children.push_back(component_17_node_3());
     return node;
 }
 
-ir::Component make_component_15() {
+ir::Component make_component_17() {
     ir::Component component;
     component.id = "comp::Label";
     component.component_id = "17328539812761246371";
@@ -2592,11 +2752,11 @@ ir::Component make_component_15() {
         prop.default_value = ir::make_literal(std::string("*"));
         component.props.push_back(std::move(prop));
     }
-    component.root = component_15_node_1();
+    component.root = component_17_node_1();
     return component;
 }
 
-ir::Node component_16_node_2() {
+ir::Node component_18_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -2611,7 +2771,7 @@ ir::Node component_16_node_2() {
     return node;
 }
 
-ir::Node component_16_node_1() {
+ir::Node component_18_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -2626,11 +2786,11 @@ ir::Node component_16_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::label"));
     node.props.emplace("className", ir::make_literal(std::string("tlst")));
     node.props.emplace("role", ir::make_literal(std::string("list")));
-    node.children.push_back(component_16_node_2());
+    node.children.push_back(component_18_node_2());
     return node;
 }
 
-ir::Component make_component_16() {
+ir::Component make_component_18() {
     ir::Component component;
     component.id = "comp::List";
     component.component_id = "8292902860680760842";
@@ -2654,11 +2814,11 @@ ir::Component make_component_16() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_16_node_1();
+    component.root = component_18_node_1();
     return component;
 }
 
-ir::Node component_17_node_2() {
+ir::Node component_19_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -2673,7 +2833,7 @@ ir::Node component_17_node_2() {
     return node;
 }
 
-ir::Node component_17_node_1() {
+ir::Node component_19_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -2687,11 +2847,11 @@ ir::Node component_17_node_1() {
     node.source.end_column = 97;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tli ")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::selected"), ir::make_literal(std::string("tli-on")), ir::make_literal(std::string("tli-off"))))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("listitem")));
-    node.children.push_back(component_17_node_2());
+    node.children.push_back(component_19_node_2());
     return node;
 }
 
-ir::Component make_component_17() {
+ir::Component make_component_19() {
     ir::Component component;
     component.id = "comp::ListItem";
     component.component_id = "198766608774278407";
@@ -2717,11 +2877,11 @@ ir::Component make_component_17() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_17_node_1();
+    component.root = component_19_node_1();
     return component;
 }
 
-ir::Node component_18_node_4() {
+ir::Node component_20_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -2738,7 +2898,7 @@ ir::Node component_18_node_4() {
     return node;
 }
 
-ir::Node component_18_node_5() {
+ir::Node component_20_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::5";
@@ -2755,7 +2915,7 @@ ir::Node component_18_node_5() {
     return node;
 }
 
-ir::Node component_18_node_3() {
+ir::Node component_20_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::3";
@@ -2768,12 +2928,12 @@ ir::Node component_18_node_3() {
     node.source.end_line = 43;
     node.source.end_column = 16;
     node.props.emplace("className", ir::make_literal(std::string("tmtr-track")));
-    node.children.push_back(component_18_node_4());
-    node.children.push_back(component_18_node_5());
+    node.children.push_back(component_20_node_4());
+    node.children.push_back(component_20_node_5());
     return node;
 }
 
-ir::Node component_18_node_2() {
+ir::Node component_20_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -2786,11 +2946,11 @@ ir::Node component_18_node_2() {
     node.source.end_line = 44;
     node.source.end_column = 14;
     node.props.emplace("className", ir::make_conditional(ir::make_binary("==", ir::make_binary("-", ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::value"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::value"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1}))), ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::optimum"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::optimum"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1})))), ir::make_literal(std::int64_t{0})), ir::make_literal(std::string("tmtr tmtr-good")), ir::make_conditional(ir::make_binary("||", ir::make_binary("==", ir::make_binary("-", ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::value"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::value"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1}))), ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::optimum"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::optimum"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1})))), ir::make_literal(std::int64_t{1})), ir::make_binary("==", ir::make_binary("-", ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::value"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::value"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1}))), ir::make_conditional(ir::make_binary("<", ir::make_ref("prop::optimum"), ir::make_ref("prop::low")), ir::make_literal(std::int64_t{0}), ir::make_conditional(ir::make_binary(">", ir::make_ref("prop::optimum"), ir::make_ref("prop::high")), ir::make_literal(std::int64_t{2}), ir::make_literal(std::int64_t{1})))), ir::make_unary("-", ir::make_literal(std::int64_t{1})))), ir::make_literal(std::string("tmtr tmtr-warn")), ir::make_literal(std::string("tmtr tmtr-bad")))));
-    node.children.push_back(component_18_node_3());
+    node.children.push_back(component_20_node_3());
     return node;
 }
 
-ir::Node component_18_node_1() {
+ir::Node component_20_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::1";
@@ -2809,11 +2969,11 @@ ir::Node component_18_node_1() {
     node.props.emplace("min", ir::make_ref("prop::min"));
     node.props.emplace("role", ir::make_literal(std::string("meter")));
     node.props.emplace("value", ir::make_ref("prop::value"));
-    node.children.push_back(component_18_node_2());
+    node.children.push_back(component_20_node_2());
     return node;
 }
 
-ir::Component make_component_18() {
+ir::Component make_component_20() {
     ir::Component component;
     component.id = "comp::Meter";
     component.component_id = "1556139732754689803";
@@ -2879,11 +3039,11 @@ ir::Component make_component_18() {
         prop.default_value = ir::make_literal(std::int64_t{50});
         component.props.push_back(std::move(prop));
     }
-    component.root = component_18_node_1();
+    component.root = component_20_node_1();
     return component;
 }
 
-ir::Node component_19_node_2() {
+ir::Node component_21_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -2898,7 +3058,7 @@ ir::Node component_19_node_2() {
     return node;
 }
 
-ir::Node component_19_node_1() {
+ir::Node component_21_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -2916,11 +3076,11 @@ ir::Node component_19_node_1() {
     node.props.emplace("aria-valuenow", ir::make_call("clamp", [] { std::vector<ir::ExprPtr> items; items.push_back(ir::make_ref("prop::value")); items.push_back(ir::make_ref("prop::min")); items.push_back(ir::make_ref("prop::max")); return items; }()));
     node.props.emplace("className", ir::make_ref("prop::className"));
     node.props.emplace("role", ir::make_ref("prop::role"));
-    node.children.push_back(component_19_node_2());
+    node.children.push_back(component_21_node_2());
     return node;
 }
 
-ir::Component make_component_19() {
+ir::Component make_component_21() {
     ir::Component component;
     component.id = "comp::Progress";
     component.component_id = "12327629532674065368";
@@ -2984,11 +3144,11 @@ ir::Component make_component_19() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_19_node_1();
+    component.root = component_21_node_1();
     return component;
 }
 
-ir::Node component_20_node_3() {
+ir::Node component_22_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::3";
@@ -3005,7 +3165,7 @@ ir::Node component_20_node_3() {
     return node;
 }
 
-ir::Node component_20_node_4() {
+ir::Node component_22_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -3022,7 +3182,7 @@ ir::Node component_20_node_4() {
     return node;
 }
 
-ir::Node component_20_node_2() {
+ir::Node component_22_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -3035,12 +3195,12 @@ ir::Node component_20_node_2() {
     node.source.end_line = 20;
     node.source.end_column = 14;
     node.props.emplace("className", ir::make_literal(std::string("tprg-track")));
-    node.children.push_back(component_20_node_3());
-    node.children.push_back(component_20_node_4());
+    node.children.push_back(component_22_node_3());
+    node.children.push_back(component_22_node_4());
     return node;
 }
 
-ir::Node component_20_node_1() {
+ir::Node component_22_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::1";
@@ -3057,11 +3217,11 @@ ir::Node component_20_node_1() {
     node.props.emplace("label", ir::make_ref("prop::label"));
     node.props.emplace("max", ir::make_ref("prop::max"));
     node.props.emplace("value", ir::make_ref("prop::value"));
-    node.children.push_back(component_20_node_2());
+    node.children.push_back(component_22_node_2());
     return node;
 }
 
-ir::Component make_component_20() {
+ir::Component make_component_22() {
     ir::Component component;
     component.id = "comp::ProgressBar";
     component.component_id = "12809119078666301866";
@@ -3095,11 +3255,11 @@ ir::Component make_component_20() {
         prop.default_value = ir::make_literal(std::int64_t{100});
         component.props.push_back(std::move(prop));
     }
-    component.root = component_20_node_1();
+    component.root = component_22_node_1();
     return component;
 }
 
-ir::Node component_21_node_5() {
+ir::Node component_23_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::5";
@@ -3115,7 +3275,7 @@ ir::Node component_21_node_5() {
     return node;
 }
 
-ir::Node component_21_node_4() {
+ir::Node component_23_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -3130,11 +3290,11 @@ ir::Node component_21_node_4() {
     node.props.emplace("aria-level", ir::make_ref("prop::level"));
     node.props.emplace("className", ir::make_literal(std::string("tsec-title")));
     node.props.emplace("role", ir::make_literal(std::string("heading")));
-    node.children.push_back(component_21_node_5());
+    node.children.push_back(component_23_node_5());
     return node;
 }
 
-ir::Node component_21_node_6() {
+ir::Node component_23_node_6() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::6";
@@ -3152,7 +3312,7 @@ ir::Node component_21_node_6() {
     return node;
 }
 
-ir::Node component_21_node_3() {
+ir::Node component_23_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::3";
@@ -3165,12 +3325,12 @@ ir::Node component_21_node_3() {
     node.source.end_line = 44;
     node.source.end_column = 16;
     node.props.emplace("className", ir::make_literal(std::string("tsec-text")));
-    node.children.push_back(component_21_node_4());
-    node.children.push_back(component_21_node_6());
+    node.children.push_back(component_23_node_4());
+    node.children.push_back(component_23_node_6());
     return node;
 }
 
-ir::Node component_21_node_9() {
+ir::Node component_23_node_9() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::9";
@@ -3186,7 +3346,7 @@ ir::Node component_21_node_9() {
     return node;
 }
 
-ir::Node component_21_node_8() {
+ir::Node component_23_node_8() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::8";
@@ -3203,11 +3363,11 @@ ir::Node component_21_node_8() {
     node.props.emplace("size", ir::make_literal(std::string("sm")));
     node.props.emplace("variant", ir::make_literal(std::string("ghost")));
     node.events.emplace("onPress", "handler::1");
-    node.children.push_back(component_21_node_9());
+    node.children.push_back(component_23_node_9());
     return node;
 }
 
-ir::Node component_21_node_7() {
+ir::Node component_23_node_7() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::7";
@@ -3221,11 +3381,11 @@ ir::Node component_21_node_7() {
     node.source.end_column = 18;
     node.props.emplace("className", ir::make_literal(std::string("tsec-action")));
     node.condition = ir::make_binary("!=", ir::make_ref("prop::actionLabel"), ir::make_literal(std::string("")));
-    node.children.push_back(component_21_node_8());
+    node.children.push_back(component_23_node_8());
     return node;
 }
 
-ir::Node component_21_node_2() {
+ir::Node component_23_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -3238,12 +3398,12 @@ ir::Node component_21_node_2() {
     node.source.end_line = 57;
     node.source.end_column = 14;
     node.props.emplace("className", ir::make_literal(std::string("tsec-header")));
-    node.children.push_back(component_21_node_3());
-    node.children.push_back(component_21_node_7());
+    node.children.push_back(component_23_node_3());
+    node.children.push_back(component_23_node_7());
     return node;
 }
 
-ir::Node component_21_node_11() {
+ir::Node component_23_node_11() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::11";
@@ -3258,7 +3418,7 @@ ir::Node component_21_node_11() {
     return node;
 }
 
-ir::Node component_21_node_10() {
+ir::Node component_23_node_10() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::10";
@@ -3271,11 +3431,11 @@ ir::Node component_21_node_10() {
     node.source.end_line = 58;
     node.source.end_column = 55;
     node.props.emplace("className", ir::make_literal(std::string("tsec-content")));
-    node.children.push_back(component_21_node_11());
+    node.children.push_back(component_23_node_11());
     return node;
 }
 
-ir::Node component_21_node_1() {
+ir::Node component_23_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -3290,12 +3450,12 @@ ir::Node component_21_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::title"));
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tsec tsec-")); parts.push_back(ir::expr_part(ir::make_ref("prop::variant"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("region")));
-    node.children.push_back(component_21_node_2());
-    node.children.push_back(component_21_node_10());
+    node.children.push_back(component_23_node_2());
+    node.children.push_back(component_23_node_10());
     return node;
 }
 
-ir::Component make_component_21() {
+ir::Component make_component_23() {
     ir::Component component;
     component.id = "comp::Section";
     component.component_id = "11597314499083044180";
@@ -3381,11 +3541,11 @@ ir::Component make_component_21() {
             handler.source.end_column = 52;
             component.handlers.push_back(std::move(handler));
         }
-    component.root = component_21_node_1();
+    component.root = component_23_node_1();
     return component;
 }
 
-ir::Node component_22_node_2() {
+ir::Node component_24_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -3401,7 +3561,7 @@ ir::Node component_22_node_2() {
     return node;
 }
 
-ir::Node component_22_node_1() {
+ir::Node component_24_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -3416,11 +3576,11 @@ ir::Node component_22_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::label"));
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tspn tspn-")); parts.push_back(ir::expr_part(ir::make_ref("prop::size"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("progressbar")));
-    node.children.push_back(component_22_node_2());
+    node.children.push_back(component_24_node_2());
     return node;
 }
 
-ir::Component make_component_22() {
+ir::Component make_component_24() {
     ir::Component component;
     component.id = "comp::Spinner";
     component.component_id = "57680699041490573";
@@ -3446,11 +3606,11 @@ ir::Component make_component_22() {
         prop.default_value = ir::make_literal(std::string("md"));
         component.props.push_back(std::move(prop));
     }
-    component.root = component_22_node_1();
+    component.root = component_24_node_1();
     return component;
 }
 
-ir::Node component_23_node_2() {
+ir::Node component_25_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -3465,7 +3625,7 @@ ir::Node component_23_node_2() {
     return node;
 }
 
-ir::Node component_23_node_1() {
+ir::Node component_25_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -3478,11 +3638,11 @@ ir::Node component_23_node_1() {
     node.source.end_line = 19;
     node.source.end_column = 101;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tstk tstk-")); parts.push_back(ir::expr_part(ir::make_ref("prop::direction"))); parts.push_back(ir::text_part(" tstk-gap-")); parts.push_back(ir::expr_part(ir::make_ref("prop::gap"))); parts.push_back(ir::text_part(" tstk-align-")); parts.push_back(ir::expr_part(ir::make_ref("prop::align"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
-    node.children.push_back(component_23_node_2());
+    node.children.push_back(component_25_node_2());
     return node;
 }
 
-ir::Component make_component_23() {
+ir::Component make_component_25() {
     ir::Component component;
     component.id = "comp::Stack";
     component.component_id = "2797219111284997020";
@@ -3524,11 +3684,11 @@ ir::Component make_component_23() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_23_node_1();
+    component.root = component_25_node_1();
     return component;
 }
 
-ir::Node component_24_node_2() {
+ir::Node component_26_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::2";
@@ -3545,7 +3705,7 @@ ir::Node component_24_node_2() {
     return node;
 }
 
-ir::Node component_24_node_3() {
+ir::Node component_26_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::3";
@@ -3562,7 +3722,7 @@ ir::Node component_24_node_3() {
     return node;
 }
 
-ir::Node component_24_node_6() {
+ir::Node component_26_node_6() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::6";
@@ -3581,7 +3741,7 @@ ir::Node component_24_node_6() {
     return node;
 }
 
-ir::Node component_24_node_7() {
+ir::Node component_26_node_7() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::7";
@@ -3600,7 +3760,7 @@ ir::Node component_24_node_7() {
     return node;
 }
 
-ir::Node component_24_node_8() {
+ir::Node component_26_node_8() {
     ir::Node node;
     node.kind = ir::NodeKind::Component;
     node.id = "node::8";
@@ -3619,7 +3779,7 @@ ir::Node component_24_node_8() {
     return node;
 }
 
-ir::Node component_24_node_5() {
+ir::Node component_26_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::5";
@@ -3632,13 +3792,13 @@ ir::Node component_24_node_5() {
     node.source.end_line = 50;
     node.source.end_column = 18;
     node.props.emplace("className", ir::make_literal(std::string("tstat-glyph")));
-    node.children.push_back(component_24_node_6());
-    node.children.push_back(component_24_node_7());
-    node.children.push_back(component_24_node_8());
+    node.children.push_back(component_26_node_6());
+    node.children.push_back(component_26_node_7());
+    node.children.push_back(component_26_node_8());
     return node;
 }
 
-ir::Node component_24_node_9() {
+ir::Node component_26_node_9() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::9";
@@ -3655,7 +3815,7 @@ ir::Node component_24_node_9() {
     return node;
 }
 
-ir::Node component_24_node_4() {
+ir::Node component_26_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -3671,12 +3831,12 @@ ir::Node component_24_node_4() {
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("tstat-delta tstat-delta-")); parts.push_back(ir::expr_part(ir::make_ref("prop::tone"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("img")));
     node.condition = ir::make_binary("!=", ir::make_ref("prop::delta"), ir::make_literal(std::string("")));
-    node.children.push_back(component_24_node_5());
-    node.children.push_back(component_24_node_9());
+    node.children.push_back(component_26_node_5());
+    node.children.push_back(component_26_node_9());
     return node;
 }
 
-ir::Node component_24_node_11() {
+ir::Node component_26_node_11() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::11";
@@ -3691,7 +3851,7 @@ ir::Node component_24_node_11() {
     return node;
 }
 
-ir::Node component_24_node_10() {
+ir::Node component_26_node_10() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::10";
@@ -3704,11 +3864,11 @@ ir::Node component_24_node_10() {
     node.source.end_line = 54;
     node.source.end_column = 54;
     node.props.emplace("className", ir::make_literal(std::string("tstat-trend")));
-    node.children.push_back(component_24_node_11());
+    node.children.push_back(component_26_node_11());
     return node;
 }
 
-ir::Node component_24_node_1() {
+ir::Node component_26_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -3723,14 +3883,14 @@ ir::Node component_24_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::label"));
     node.props.emplace("className", ir::make_literal(std::string("tstat")));
     node.props.emplace("role", ir::make_literal(std::string("group")));
-    node.children.push_back(component_24_node_2());
-    node.children.push_back(component_24_node_3());
-    node.children.push_back(component_24_node_4());
-    node.children.push_back(component_24_node_10());
+    node.children.push_back(component_26_node_2());
+    node.children.push_back(component_26_node_3());
+    node.children.push_back(component_26_node_4());
+    node.children.push_back(component_26_node_10());
     return node;
 }
 
-ir::Component make_component_24() {
+ir::Component make_component_26() {
     ir::Component component;
     component.id = "comp::Stat";
     component.component_id = "8706277709002487234";
@@ -3784,11 +3944,11 @@ ir::Component make_component_24() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_24_node_1();
+    component.root = component_26_node_1();
     return component;
 }
 
-ir::Node component_25_node_3() {
+ir::Node component_27_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::3";
@@ -3804,7 +3964,7 @@ ir::Node component_25_node_3() {
     return node;
 }
 
-ir::Node component_25_node_2() {
+ir::Node component_27_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -3817,11 +3977,11 @@ ir::Node component_25_node_2() {
     node.source.end_line = 55;
     node.source.end_column = 77;
     node.props.emplace("className", ir::make_literal(std::string("tsw-track")));
-    node.children.push_back(component_25_node_3());
+    node.children.push_back(component_27_node_3());
     return node;
 }
 
-ir::Node component_25_node_5() {
+ir::Node component_27_node_5() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::5";
@@ -3836,7 +3996,7 @@ ir::Node component_25_node_5() {
     return node;
 }
 
-ir::Node component_25_node_4() {
+ir::Node component_27_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::4";
@@ -3849,11 +4009,11 @@ ir::Node component_25_node_4() {
     node.source.end_line = 56;
     node.source.end_column = 52;
     node.props.emplace("className", ir::make_literal(std::string("tsw-label")));
-    node.children.push_back(component_25_node_5());
+    node.children.push_back(component_27_node_5());
     return node;
 }
 
-ir::Node component_25_node_1() {
+ir::Node component_27_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -3872,12 +4032,12 @@ ir::Node component_25_node_1() {
     node.props.emplace("role", ir::make_literal(std::string("switch")));
     node.props.emplace("tabIndex", ir::make_literal(std::int64_t{0}));
     node.events.emplace("onClick", "handler::1");
-    node.children.push_back(component_25_node_2());
-    node.children.push_back(component_25_node_4());
+    node.children.push_back(component_27_node_2());
+    node.children.push_back(component_27_node_4());
     return node;
 }
 
-ir::Component make_component_25() {
+ir::Component make_component_27() {
     ir::Component component;
     component.id = "comp::Switch";
     component.component_id = "15112732001421747574";
@@ -3994,11 +4154,11 @@ ir::Component make_component_25() {
             handler.source.end_column = 8;
             component.handlers.push_back(std::move(handler));
         }
-    component.root = component_25_node_1();
+    component.root = component_27_node_1();
     return component;
 }
 
-ir::Node component_26_node_3() {
+ir::Node component_28_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::3";
@@ -4013,7 +4173,7 @@ ir::Node component_26_node_3() {
     return node;
 }
 
-ir::Node component_26_node_2() {
+ir::Node component_28_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -4026,11 +4186,11 @@ ir::Node component_26_node_2() {
     node.source.end_line = 32;
     node.source.end_column = 53;
     node.props.emplace("className", ir::make_literal(std::string("ttab-label")));
-    node.children.push_back(component_26_node_3());
+    node.children.push_back(component_28_node_3());
     return node;
 }
 
-ir::Node component_26_node_1() {
+ir::Node component_28_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4049,11 +4209,11 @@ ir::Node component_26_node_1() {
     node.props.emplace("role", ir::make_literal(std::string("tab")));
     node.props.emplace("tabIndex", ir::make_literal(std::int64_t{0}));
     node.events.emplace("onClick", "handler::1");
-    node.children.push_back(component_26_node_2());
+    node.children.push_back(component_28_node_2());
     return node;
 }
 
-ir::Component make_component_26() {
+ir::Component make_component_28() {
     ir::Component component;
     component.id = "comp::Tab";
     component.component_id = "1537552118549253585";
@@ -4122,11 +4282,11 @@ ir::Component make_component_26() {
             handler.source.end_column = 45;
             component.handlers.push_back(std::move(handler));
         }
-    component.root = component_26_node_1();
+    component.root = component_28_node_1();
     return component;
 }
 
-ir::Node component_27_node_2() {
+ir::Node component_29_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -4141,7 +4301,7 @@ ir::Node component_27_node_2() {
     return node;
 }
 
-ir::Node component_27_node_1() {
+ir::Node component_29_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4156,11 +4316,11 @@ ir::Node component_27_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::label"));
     node.props.emplace("className", ir::make_literal(std::string("ttabs-panel")));
     node.props.emplace("role", ir::make_literal(std::string("tabpanel")));
-    node.children.push_back(component_27_node_2());
+    node.children.push_back(component_29_node_2());
     return node;
 }
 
-ir::Component make_component_27() {
+ir::Component make_component_29() {
     ir::Component component;
     component.id = "comp::TabPanel";
     component.component_id = "5229093987887898906";
@@ -4184,11 +4344,11 @@ ir::Component make_component_27() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_27_node_1();
+    component.root = component_29_node_1();
     return component;
 }
 
-ir::Node component_28_node_3() {
+ir::Node component_30_node_3() {
     ir::Node node;
     node.kind = ir::NodeKind::Text;
     node.id = "node::3";
@@ -4204,7 +4364,7 @@ ir::Node component_28_node_3() {
     return node;
 }
 
-ir::Node component_28_node_2() {
+ir::Node component_30_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::2";
@@ -4218,11 +4378,11 @@ ir::Node component_28_node_2() {
     node.source.end_column = 83;
     node.props.emplace("className", ir::make_literal(std::string("ttbl-caption")));
     node.condition = ir::make_ref("prop::showCaption");
-    node.children.push_back(component_28_node_3());
+    node.children.push_back(component_30_node_3());
     return node;
 }
 
-ir::Node component_28_node_4() {
+ir::Node component_30_node_4() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::4";
@@ -4237,7 +4397,7 @@ ir::Node component_28_node_4() {
     return node;
 }
 
-ir::Node component_28_node_1() {
+ir::Node component_30_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4252,12 +4412,12 @@ ir::Node component_28_node_1() {
     node.props.emplace("aria-label", ir::make_ref("prop::caption"));
     node.props.emplace("className", ir::make_literal(std::string("ttbl")));
     node.props.emplace("role", ir::make_literal(std::string("table")));
-    node.children.push_back(component_28_node_2());
-    node.children.push_back(component_28_node_4());
+    node.children.push_back(component_30_node_2());
+    node.children.push_back(component_30_node_4());
     return node;
 }
 
-ir::Component make_component_28() {
+ir::Component make_component_30() {
     ir::Component component;
     component.id = "comp::Table";
     component.component_id = "1182086569925619838";
@@ -4289,11 +4449,11 @@ ir::Component make_component_28() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_28_node_1();
+    component.root = component_30_node_1();
     return component;
 }
 
-ir::Node component_29_node_2() {
+ir::Node component_31_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -4308,7 +4468,7 @@ ir::Node component_29_node_2() {
     return node;
 }
 
-ir::Node component_29_node_1() {
+ir::Node component_31_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4322,11 +4482,11 @@ ir::Node component_29_node_1() {
     node.source.end_column = 88;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("ttbl-cell ttbl-cell-")); parts.push_back(ir::expr_part(ir::make_ref("prop::align"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("cell")));
-    node.children.push_back(component_29_node_2());
+    node.children.push_back(component_31_node_2());
     return node;
 }
 
-ir::Component make_component_29() {
+ir::Component make_component_31() {
     ir::Component component;
     component.id = "comp::TableCell";
     component.component_id = "1770585483641253055";
@@ -4352,11 +4512,11 @@ ir::Component make_component_29() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_29_node_1();
+    component.root = component_31_node_1();
     return component;
 }
 
-ir::Node component_30_node_2() {
+ir::Node component_32_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -4371,7 +4531,7 @@ ir::Node component_30_node_2() {
     return node;
 }
 
-ir::Node component_30_node_1() {
+ir::Node component_32_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4385,11 +4545,11 @@ ir::Node component_30_node_1() {
     node.source.end_column = 12;
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("ttbl-cell ttbl-hcell ttbl-cell-")); parts.push_back(ir::expr_part(ir::make_ref("prop::align"))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("columnheader")));
-    node.children.push_back(component_30_node_2());
+    node.children.push_back(component_32_node_2());
     return node;
 }
 
-ir::Component make_component_30() {
+ir::Component make_component_32() {
     ir::Component component;
     component.id = "comp::TableHeadCell";
     component.component_id = "197896679757807440";
@@ -4415,11 +4575,11 @@ ir::Component make_component_30() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_30_node_1();
+    component.root = component_32_node_1();
     return component;
 }
 
-ir::Node component_31_node_2() {
+ir::Node component_33_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -4434,7 +4594,7 @@ ir::Node component_31_node_2() {
     return node;
 }
 
-ir::Node component_31_node_1() {
+ir::Node component_33_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4449,11 +4609,11 @@ ir::Node component_31_node_1() {
     node.props.emplace("aria-selected", ir::make_ref("prop::selected"));
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("ttbl-row ")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::header"), ir::make_literal(std::string("ttbl-row-head")), ir::make_literal(std::string("ttbl-row-body"))))); parts.push_back(ir::text_part(" ")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::striped"), ir::make_literal(std::string("ttbl-row-alt")), ir::make_literal(std::string("ttbl-row-plain"))))); parts.push_back(ir::text_part(" ")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_ref("prop::selected"), ir::make_literal(std::string("ttbl-row-on")), ir::make_literal(std::string("ttbl-row-off"))))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("role", ir::make_literal(std::string("row")));
-    node.children.push_back(component_31_node_2());
+    node.children.push_back(component_33_node_2());
     return node;
 }
 
-ir::Component make_component_31() {
+ir::Component make_component_33() {
     ir::Component component;
     component.id = "comp::TableRow";
     component.component_id = "11262336669380654629";
@@ -4495,11 +4655,11 @@ ir::Component make_component_31() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_31_node_1();
+    component.root = component_33_node_1();
     return component;
 }
 
-ir::Node component_32_node_2() {
+ir::Node component_34_node_2() {
     ir::Node node;
     node.kind = ir::NodeKind::Slot;
     node.id = "node::2";
@@ -4514,7 +4674,7 @@ ir::Node component_32_node_2() {
     return node;
 }
 
-ir::Node component_32_node_1() {
+ir::Node component_34_node_1() {
     ir::Node node;
     node.kind = ir::NodeKind::View;
     node.id = "node::1";
@@ -4531,11 +4691,11 @@ ir::Node component_32_node_1() {
     node.props.emplace("className", [] { std::vector<ir::TemplatePart> parts; parts.push_back(ir::text_part("ttabs ttabs-")); parts.push_back(ir::expr_part(ir::make_conditional(ir::make_binary("==", ir::make_ref("prop::orientation"), ir::make_literal(std::string("vertical"))), ir::make_literal(std::string("vertical")), ir::make_literal(std::string("horizontal"))))); parts.push_back(ir::text_part("")); return ir::make_template(std::move(parts)); }());
     node.props.emplace("focusGroup", ir::make_conditional(ir::make_binary("==", ir::make_ref("prop::orientation"), ir::make_literal(std::string("vertical"))), ir::make_literal(std::string("vertical")), ir::make_literal(std::string("horizontal"))));
     node.props.emplace("role", ir::make_literal(std::string("tablist")));
-    node.children.push_back(component_32_node_2());
+    node.children.push_back(component_34_node_2());
     return node;
 }
 
-ir::Component make_component_32() {
+ir::Component make_component_34() {
     ir::Component component;
     component.id = "comp::Tabs";
     component.component_id = "1250882449474654735";
@@ -4567,7 +4727,7 @@ ir::Component make_component_32() {
         prop.type = "children";
         component.props.push_back(std::move(prop));
     }
-    component.root = component_32_node_1();
+    component.root = component_34_node_1();
     return component;
 }
 
@@ -4637,18 +4797,31 @@ constexpr std::array<LibraryProp, 12> kProps_8{{
     {.name = "triggerKey", .type = "int", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_9{{
+constexpr std::array<LibraryProp, 6> kProps_9{{
+    {.name = "name", .type = "string", .optional = false},
+    {.name = "columns", .type = "list<string>", .optional = true},
+    {.name = "seed", .type = "list<string>", .optional = true},
+    {.name = "rows", .type = "list<int>", .optional = true},
+    {.name = "maxRows", .type = "int", .optional = true},
+    {.name = "children", .type = "children", .optional = false},
+}};
+constexpr std::array<LibraryProp, 3> kProps_10{{
+    {.name = "name", .type = "string", .optional = false},
+    {.name = "rowKey", .type = "int", .optional = false},
+    {.name = "children", .type = "children", .optional = false},
+}};
+constexpr std::array<LibraryProp, 2> kProps_11{{
     {.name = "label", .type = "string", .optional = true},
     {.name = "className", .type = "string", .optional = true},
 }};
-constexpr std::array<LibraryProp, 5> kProps_10{{
+constexpr std::array<LibraryProp, 5> kProps_12{{
     {.name = "help", .type = "string", .optional = true},
     {.name = "error", .type = "string", .optional = true},
     {.name = "helpClass", .type = "string", .optional = true},
     {.name = "errorClass", .type = "string", .optional = true},
     {.name = "hideEmpty", .type = "bool", .optional = true},
 }};
-constexpr std::array<LibraryProp, 13> kProps_11{{
+constexpr std::array<LibraryProp, 13> kProps_13{{
     {.name = "initial", .type = "list<string>", .optional = true},
     {.name = "validate", .type = "callback", .optional = false},
     {.name = "onSubmit", .type = "callback", .optional = false},
@@ -4663,33 +4836,33 @@ constexpr std::array<LibraryProp, 13> kProps_11{{
     {.name = "onSubmitCount", .type = "TextChangeEvent", .optional = false},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_12{{
+constexpr std::array<LibraryProp, 2> kProps_14{{
     {.name = "level", .type = "int", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 4> kProps_13{{
+constexpr std::array<LibraryProp, 4> kProps_15{{
     {.name = "name", .type = "string", .optional = false},
     {.name = "label", .type = "string", .optional = true},
     {.name = "size", .type = "string", .optional = true},
     {.name = "mirror", .type = "bool", .optional = true},
 }};
-constexpr std::array<LibraryProp, 1> kProps_14{{
+constexpr std::array<LibraryProp, 1> kProps_16{{
     {.name = "name", .type = "string", .optional = false},
 }};
-constexpr std::array<LibraryProp, 3> kProps_15{{
+constexpr std::array<LibraryProp, 3> kProps_17{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "required", .type = "bool", .optional = true},
     {.name = "requiredText", .type = "string", .optional = true},
 }};
-constexpr std::array<LibraryProp, 2> kProps_16{{
+constexpr std::array<LibraryProp, 2> kProps_18{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_17{{
+constexpr std::array<LibraryProp, 2> kProps_19{{
     {.name = "selected", .type = "bool", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 7> kProps_18{{
+constexpr std::array<LibraryProp, 7> kProps_20{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "value", .type = "int", .optional = true},
     {.name = "min", .type = "int", .optional = true},
@@ -4698,7 +4871,7 @@ constexpr std::array<LibraryProp, 7> kProps_18{{
     {.name = "high", .type = "int", .optional = true},
     {.name = "optimum", .type = "int", .optional = true},
 }};
-constexpr std::array<LibraryProp, 7> kProps_19{{
+constexpr std::array<LibraryProp, 7> kProps_21{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "value", .type = "int", .optional = true},
     {.name = "min", .type = "int", .optional = true},
@@ -4707,12 +4880,12 @@ constexpr std::array<LibraryProp, 7> kProps_19{{
     {.name = "role", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 3> kProps_20{{
+constexpr std::array<LibraryProp, 3> kProps_22{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "value", .type = "int", .optional = true},
     {.name = "max", .type = "int", .optional = true},
 }};
-constexpr std::array<LibraryProp, 7> kProps_21{{
+constexpr std::array<LibraryProp, 7> kProps_23{{
     {.name = "title", .type = "string", .optional = false},
     {.name = "description", .type = "string", .optional = true},
     {.name = "level", .type = "int", .optional = true},
@@ -4721,17 +4894,17 @@ constexpr std::array<LibraryProp, 7> kProps_21{{
     {.name = "onAction", .type = "callback", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_22{{
+constexpr std::array<LibraryProp, 2> kProps_24{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "size", .type = "string", .optional = true},
 }};
-constexpr std::array<LibraryProp, 4> kProps_23{{
+constexpr std::array<LibraryProp, 4> kProps_25{{
     {.name = "direction", .type = "string", .optional = true},
     {.name = "gap", .type = "string", .optional = true},
     {.name = "align", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 6> kProps_24{{
+constexpr std::array<LibraryProp, 6> kProps_26{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "value", .type = "string", .optional = false},
     {.name = "delta", .type = "string", .optional = true},
@@ -4739,7 +4912,7 @@ constexpr std::array<LibraryProp, 6> kProps_24{{
     {.name = "tone", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 8> kProps_25{{
+constexpr std::array<LibraryProp, 8> kProps_27{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "checked", .type = "bool", .optional = true},
     {.name = "defaultChecked", .type = "bool", .optional = true},
@@ -4749,43 +4922,43 @@ constexpr std::array<LibraryProp, 8> kProps_25{{
     {.name = "disabled", .type = "bool", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 5> kProps_26{{
+constexpr std::array<LibraryProp, 5> kProps_28{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "selected", .type = "bool", .optional = true},
     {.name = "onSelect", .type = "callback", .optional = false},
     {.name = "disabled", .type = "bool", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_27{{
+constexpr std::array<LibraryProp, 2> kProps_29{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 3> kProps_28{{
+constexpr std::array<LibraryProp, 3> kProps_30{{
     {.name = "caption", .type = "string", .optional = false},
     {.name = "showCaption", .type = "bool", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_29{{
+constexpr std::array<LibraryProp, 2> kProps_31{{
     {.name = "align", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 2> kProps_30{{
+constexpr std::array<LibraryProp, 2> kProps_32{{
     {.name = "align", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 4> kProps_31{{
+constexpr std::array<LibraryProp, 4> kProps_33{{
     {.name = "header", .type = "bool", .optional = true},
     {.name = "striped", .type = "bool", .optional = true},
     {.name = "selected", .type = "bool", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
-constexpr std::array<LibraryProp, 3> kProps_32{{
+constexpr std::array<LibraryProp, 3> kProps_34{{
     {.name = "label", .type = "string", .optional = false},
     {.name = "orientation", .type = "string", .optional = true},
     {.name = "children", .type = "children", .optional = false},
 }};
 
-constexpr std::array<LibraryComponent, 33> kLibraryComponents{{
+constexpr std::array<LibraryComponent, 35> kLibraryComponents{{
     {.name = "Avatar", .id = "comp::Avatar", .package = "tessera-ui", .version = "0.1.0", .props = kProps_0, .factory = &make_component_0},
     {.name = "Badge", .id = "comp::Badge", .package = "tessera-ui", .version = "0.1.0", .props = kProps_1, .factory = &make_component_1},
     {.name = "Button", .id = "comp::Button", .package = "tessera-ui", .version = "0.1.0", .props = kProps_2, .factory = &make_component_2},
@@ -4795,30 +4968,32 @@ constexpr std::array<LibraryComponent, 33> kLibraryComponents{{
     {.name = "Divider", .id = "comp::Divider", .package = "tessera-ui", .version = "0.1.0", .props = kProps_6, .factory = &make_component_6},
     {.name = "EmptyState", .id = "comp::EmptyState", .package = "tessera-ui", .version = "0.1.0", .props = kProps_7, .factory = &make_component_7},
     {.name = "Field", .id = "comp::Field", .package = "tessera-ui", .version = "0.1.0", .props = kProps_8, .factory = &make_component_8},
-    {.name = "FieldLabel", .id = "comp::FieldLabel", .package = "tessera-ui", .version = "0.1.0", .props = kProps_9, .factory = &make_component_9},
-    {.name = "FieldStatus", .id = "comp::FieldStatus", .package = "tessera-ui", .version = "0.1.0", .props = kProps_10, .factory = &make_component_10},
-    {.name = "Form", .id = "comp::Form", .package = "tessera-ui", .version = "0.1.0", .props = kProps_11, .factory = &make_component_11},
-    {.name = "Heading", .id = "comp::Heading", .package = "tessera-ui", .version = "0.1.0", .props = kProps_12, .factory = &make_component_12},
-    {.name = "Icon", .id = "comp::Icon", .package = "tessera-ui", .version = "0.1.0", .props = kProps_13, .factory = &make_component_13},
-    {.name = "IconGlyph", .id = "comp::IconGlyph", .package = "tessera-ui", .version = "0.1.0", .props = kProps_14, .factory = &make_component_14},
-    {.name = "Label", .id = "comp::Label", .package = "tessera-ui", .version = "0.1.0", .props = kProps_15, .factory = &make_component_15},
-    {.name = "List", .id = "comp::List", .package = "tessera-ui", .version = "0.1.0", .props = kProps_16, .factory = &make_component_16},
-    {.name = "ListItem", .id = "comp::ListItem", .package = "tessera-ui", .version = "0.1.0", .props = kProps_17, .factory = &make_component_17},
-    {.name = "Meter", .id = "comp::Meter", .package = "tessera-ui", .version = "0.1.0", .props = kProps_18, .factory = &make_component_18},
-    {.name = "Progress", .id = "comp::Progress", .package = "tessera-ui", .version = "0.1.0", .props = kProps_19, .factory = &make_component_19},
-    {.name = "ProgressBar", .id = "comp::ProgressBar", .package = "tessera-ui", .version = "0.1.0", .props = kProps_20, .factory = &make_component_20},
-    {.name = "Section", .id = "comp::Section", .package = "tessera-ui", .version = "0.1.0", .props = kProps_21, .factory = &make_component_21},
-    {.name = "Spinner", .id = "comp::Spinner", .package = "tessera-ui", .version = "0.1.0", .props = kProps_22, .factory = &make_component_22},
-    {.name = "Stack", .id = "comp::Stack", .package = "tessera-ui", .version = "0.1.0", .props = kProps_23, .factory = &make_component_23},
-    {.name = "Stat", .id = "comp::Stat", .package = "tessera-ui", .version = "0.1.0", .props = kProps_24, .factory = &make_component_24},
-    {.name = "Switch", .id = "comp::Switch", .package = "tessera-ui", .version = "0.1.0", .props = kProps_25, .factory = &make_component_25},
-    {.name = "Tab", .id = "comp::Tab", .package = "tessera-ui", .version = "0.1.0", .props = kProps_26, .factory = &make_component_26},
-    {.name = "TabPanel", .id = "comp::TabPanel", .package = "tessera-ui", .version = "0.1.0", .props = kProps_27, .factory = &make_component_27},
-    {.name = "Table", .id = "comp::Table", .package = "tessera-ui", .version = "0.1.0", .props = kProps_28, .factory = &make_component_28},
-    {.name = "TableCell", .id = "comp::TableCell", .package = "tessera-ui", .version = "0.1.0", .props = kProps_29, .factory = &make_component_29},
-    {.name = "TableHeadCell", .id = "comp::TableHeadCell", .package = "tessera-ui", .version = "0.1.0", .props = kProps_30, .factory = &make_component_30},
-    {.name = "TableRow", .id = "comp::TableRow", .package = "tessera-ui", .version = "0.1.0", .props = kProps_31, .factory = &make_component_31},
-    {.name = "Tabs", .id = "comp::Tabs", .package = "tessera-ui", .version = "0.1.0", .props = kProps_32, .factory = &make_component_32},
+    {.name = "FieldArray", .id = "comp::FieldArray", .package = "tessera-ui", .version = "0.1.0", .props = kProps_9, .factory = &make_component_9},
+    {.name = "FieldArrayRow", .id = "comp::FieldArrayRow", .package = "tessera-ui", .version = "0.1.0", .props = kProps_10, .factory = &make_component_10},
+    {.name = "FieldLabel", .id = "comp::FieldLabel", .package = "tessera-ui", .version = "0.1.0", .props = kProps_11, .factory = &make_component_11},
+    {.name = "FieldStatus", .id = "comp::FieldStatus", .package = "tessera-ui", .version = "0.1.0", .props = kProps_12, .factory = &make_component_12},
+    {.name = "Form", .id = "comp::Form", .package = "tessera-ui", .version = "0.1.0", .props = kProps_13, .factory = &make_component_13},
+    {.name = "Heading", .id = "comp::Heading", .package = "tessera-ui", .version = "0.1.0", .props = kProps_14, .factory = &make_component_14},
+    {.name = "Icon", .id = "comp::Icon", .package = "tessera-ui", .version = "0.1.0", .props = kProps_15, .factory = &make_component_15},
+    {.name = "IconGlyph", .id = "comp::IconGlyph", .package = "tessera-ui", .version = "0.1.0", .props = kProps_16, .factory = &make_component_16},
+    {.name = "Label", .id = "comp::Label", .package = "tessera-ui", .version = "0.1.0", .props = kProps_17, .factory = &make_component_17},
+    {.name = "List", .id = "comp::List", .package = "tessera-ui", .version = "0.1.0", .props = kProps_18, .factory = &make_component_18},
+    {.name = "ListItem", .id = "comp::ListItem", .package = "tessera-ui", .version = "0.1.0", .props = kProps_19, .factory = &make_component_19},
+    {.name = "Meter", .id = "comp::Meter", .package = "tessera-ui", .version = "0.1.0", .props = kProps_20, .factory = &make_component_20},
+    {.name = "Progress", .id = "comp::Progress", .package = "tessera-ui", .version = "0.1.0", .props = kProps_21, .factory = &make_component_21},
+    {.name = "ProgressBar", .id = "comp::ProgressBar", .package = "tessera-ui", .version = "0.1.0", .props = kProps_22, .factory = &make_component_22},
+    {.name = "Section", .id = "comp::Section", .package = "tessera-ui", .version = "0.1.0", .props = kProps_23, .factory = &make_component_23},
+    {.name = "Spinner", .id = "comp::Spinner", .package = "tessera-ui", .version = "0.1.0", .props = kProps_24, .factory = &make_component_24},
+    {.name = "Stack", .id = "comp::Stack", .package = "tessera-ui", .version = "0.1.0", .props = kProps_25, .factory = &make_component_25},
+    {.name = "Stat", .id = "comp::Stat", .package = "tessera-ui", .version = "0.1.0", .props = kProps_26, .factory = &make_component_26},
+    {.name = "Switch", .id = "comp::Switch", .package = "tessera-ui", .version = "0.1.0", .props = kProps_27, .factory = &make_component_27},
+    {.name = "Tab", .id = "comp::Tab", .package = "tessera-ui", .version = "0.1.0", .props = kProps_28, .factory = &make_component_28},
+    {.name = "TabPanel", .id = "comp::TabPanel", .package = "tessera-ui", .version = "0.1.0", .props = kProps_29, .factory = &make_component_29},
+    {.name = "Table", .id = "comp::Table", .package = "tessera-ui", .version = "0.1.0", .props = kProps_30, .factory = &make_component_30},
+    {.name = "TableCell", .id = "comp::TableCell", .package = "tessera-ui", .version = "0.1.0", .props = kProps_31, .factory = &make_component_31},
+    {.name = "TableHeadCell", .id = "comp::TableHeadCell", .package = "tessera-ui", .version = "0.1.0", .props = kProps_32, .factory = &make_component_32},
+    {.name = "TableRow", .id = "comp::TableRow", .package = "tessera-ui", .version = "0.1.0", .props = kProps_33, .factory = &make_component_33},
+    {.name = "Tabs", .id = "comp::Tabs", .package = "tessera-ui", .version = "0.1.0", .props = kProps_34, .factory = &make_component_34},
 }};
 
 } // namespace

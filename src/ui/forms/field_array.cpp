@@ -72,6 +72,7 @@ std::optional<RowKey> FieldArray::insert(std::size_t index, std::span<const Form
     }
     const RowKey key = next_key_++;
     rows_.insert(rows_.begin() + static_cast<std::ptrdiff_t>(index), Row{key, std::move(form)});
+    changed();
     return key;
 }
 
@@ -89,6 +90,7 @@ bool FieldArray::remove(std::size_t index) {
     }
     rows_[index].form->cancel_all_async();
     rows_.erase(rows_.begin() + static_cast<std::ptrdiff_t>(index));
+    changed();
     return true;
 }
 
@@ -107,6 +109,7 @@ bool FieldArray::move(std::size_t from, std::size_t to) {
     Row moved = std::move(rows_[from]);
     rows_.erase(rows_.begin() + static_cast<std::ptrdiff_t>(from));
     rows_.insert(rows_.begin() + static_cast<std::ptrdiff_t>(to), std::move(moved));
+    changed();
     return true;
 }
 
@@ -115,6 +118,7 @@ bool FieldArray::swap(std::size_t a, std::size_t b) {
         return false;
     }
     std::swap(rows_[a], rows_[b]);
+    changed();
     return true;
 }
 
@@ -239,6 +243,7 @@ bool FieldArray::replace(std::span<const std::vector<FormValue>> rows) {
     }
     next_key_ = key;
     rows_ = std::move(fresh);
+    changed();
     return true;
 }
 

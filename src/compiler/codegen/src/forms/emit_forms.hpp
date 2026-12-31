@@ -38,8 +38,13 @@ void emit_form_adapters(CppWriter& writer, const ir::Component& component, const
 void append_form_button_adapters(const FormPlan& plan, std::vector<EventAdapter>& adapters);
 
 // `reset_form_N()`: restores the seeded values, clears touched/dirty/issues and the report.
-void emit_form_reset_source(CppWriter& writer, const ir::Component& component,
+void emit_form_reset_source(CppWriter& writer, const ir::Component& component, const FormPlan& plan,
                             const FormBinding& form);
+
+// `apply_form_fields_N()` for one Field: controller value and issues to its props
+// (emit_form_refresh.cpp).
+void emit_form_field_refresh(CppWriter& writer, const FormBinding& form,
+                             const FormFieldBinding& field);
 
 // One `SyncRule` record per rule of a Field (emit_form_rules.cpp).
 void emit_form_rules(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field);
@@ -91,6 +96,27 @@ void emit_form_field_submit_trampoline(CppWriter& writer, const ir::Component& c
                                        unsigned form_ordinal, const FormFieldBinding& field);
 void emit_form_slot_widget_editor(CppWriter& writer, const std::string& variable,
                                   const FormFieldBinding& form);
+
+// Field arrays (ADR-165; emit_field_array.cpp). The component owning a Form also owns the
+// `forms::FieldArray` of each `FieldArray` in it; a row component borrows its row's Form from it.
+void emit_field_array_declarations(CppWriter& writer, const FormPlan& plan);
+void emit_field_array_adapters(CppWriter& writer, const ir::Component& component,
+                               const FormPlan& plan);
+void emit_field_array_source(CppWriter& writer, const ir::Component& component,
+                             const FormPlan& plan);
+void emit_borrowed_form_accessor(CppWriter& writer, const ir::Component& component,
+                                 const FormBinding& form);
+void emit_borrowed_form_seed(CppWriter& writer, const FormBinding& form);
+// Owner submit: every row is validated; `focus_field_array_rows` runs when no own field failed.
+void emit_field_array_submit_gate(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
+void emit_field_array_validate(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
+void emit_field_array_focus(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
+void emit_field_array_reset(CppWriter& writer, const FormPlan& plan, const FormBinding& form);
+
+// `apply_state()` on every Field of a Form, and `validate_form_N()` (emit_form_refresh.cpp).
+void emit_form_field_repaint(CppWriter& writer, const FormBinding& form);
+void emit_form_validate_source(CppWriter& writer, const ir::Component& component,
+                               const FormPlan& plan, const FormBinding& form);
 
 // The binding method bodies: seeding, field refresh, validate, submit, focus setter and the edit
 // handlers.

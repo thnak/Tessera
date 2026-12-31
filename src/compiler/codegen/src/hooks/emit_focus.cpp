@@ -70,7 +70,8 @@ bool component_uses_focus_actions(const ir::Component& component) {
     const std::function<bool(const ir::Node&)> has_first_overlay =
         [&has_first_overlay](const ir::Node& node) -> bool {
         // A Form focuses its first invalid field on submit, so it takes the lent manager too.
-        if (node.kind == ir::NodeKind::Component && node.component == "comp::Form") {
+        if (node.kind == ir::NodeKind::Component &&
+            (node.component == "comp::Form" || node.component == "comp::FieldArrayRow")) {
             return true;
         }
         if (node.kind == ir::NodeKind::Overlay) {

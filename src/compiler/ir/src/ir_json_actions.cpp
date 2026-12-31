@@ -53,6 +53,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "try";
         } else if (action.kind == ActionKind::Mutate) {
             kind = "mutate";
+        } else if (action.kind == ActionKind::FieldArray) {
+            kind = "fieldArray";
         } else if (action.kind == ActionKind::Join) {
             kind = "join";
         } else if (action.kind == ActionKind::Break) {
@@ -289,9 +291,10 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             list.push(std::move(json));
             continue;
         }
-        if (action.kind == ActionKind::CallService || action.kind == ActionKind::Mutate) {
+        if (action.kind == ActionKind::CallService || action.kind == ActionKind::Mutate ||
+            action.kind == ActionKind::FieldArray) {
             json.set("target", JsonValue::string(action.target));
-            if (action.kind == ActionKind::CallService) {
+            if (action.kind != ActionKind::Mutate) {
                 json.set("method", JsonValue::string(action.method));
             }
             JsonValue args = JsonValue::array();

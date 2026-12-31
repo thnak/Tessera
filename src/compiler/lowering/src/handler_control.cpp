@@ -125,6 +125,27 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         context_call || state.error) {
         return context_call;
     }
+    // ADR-165: `tsrFieldArray.insert("items", i, v)`, written by the field-array rewrite.
+    if (callee.kind == jsx::ExprKind::Member && callee.operands.size() == 1 && callee.operands[0] &&
+        callee.operands[0]->kind == jsx::ExprKind::Identifier &&
+        callee.operands[0]->text == "tsrFieldArray" && statement.operands.size() >= 2 &&
+        statement.operands[1] && statement.operands[1]->kind == jsx::ExprKind::String) {
+        ir::Action action;
+        action.kind = ir::ActionKind::FieldArray;
+        action.target = "array::" + statement.operands[1]->text;
+        action.method = callee.text;
+        for (std::size_t i = 2; i < statement.operands.size(); ++i) {
+            ir::ExprPtr argument =
+                statement.operands[i]
+                    ? lower_component_expression(state, *statement.operands[i], names)
+                    : nullptr;
+            if (!argument) {
+                return std::nullopt;
+            }
+            action.args.push_back(std::move(argument));
+        }
+        return action;
+    }
     // A service method is matched first: its name may be `focus` or `set`, and the receiver's
     // symbol kind, not the method name, says which form this is.
     if (callee.kind == jsx::ExprKind::Member && callee.operands.size() == 1 && callee.operands[0] &&

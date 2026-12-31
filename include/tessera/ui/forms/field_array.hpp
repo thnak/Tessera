@@ -50,6 +50,14 @@ public:
     bool remove_key(RowKey key);
     bool move(std::size_t from, std::size_t to);
     bool swap(std::size_t a, std::size_t b);
+    // Called after the row list changes (insert, remove, move, swap, replace), so an owner that
+    // mirrors the keys can follow. The context must outlive the array or clear the hook.
+    using ChangeHook = void (*)(void* context);
+    void set_change_hook(ChangeHook hook, void* context) {
+        change_hook_ = hook;
+        change_context_ = context;
+    }
+
     // Writes one row's values in column order. The row keeps its key and touched state; false
     // (with no change) for a bad index, arity or an oversized value.
     bool update(std::size_t index, std::span<const FormValue> values);
@@ -93,6 +101,11 @@ private:
     };
     std::unique_ptr<Form> make_row(std::span<const FormValue> values) const;
     void commit_baseline();
+    void changed() const {
+        if (change_hook_ != nullptr) {
+            change_hook_(change_context_);
+        }
+    }
 
     FieldArrayConfig config_;
     std::vector<SchemaField> columns_;
@@ -101,6 +114,8 @@ private:
     std::vector<std::vector<FormValue>> baseline_values_;
     std::vector<RowKey> baseline_keys_;
     RowKey next_key_ = 1;
+    ChangeHook change_hook_ = nullptr;
+    void* change_context_ = nullptr;
 };
 
 } // namespace tessera::ui::forms

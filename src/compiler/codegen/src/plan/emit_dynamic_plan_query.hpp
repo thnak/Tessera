@@ -21,6 +21,7 @@ namespace tessera::compiler::codegen::internal {
 // True when the list keeps the rows it removed for their key's return (issue #1450): an eager
 // keyed list. A windowed or virtual list realizes rows by position and never parks.
 [[nodiscard]] bool list_parks_rows(const ListTemplate& list);
+[[nodiscard]] bool list_is_field_array(const ListTemplate& list);
 
 // ADR-087 amendment 1 (emit_window.cpp). A windowed list is an eager keyed list whose loop the
 // compiler marked `windowing`; `apply_list_<n>` realizes only a row range of it and

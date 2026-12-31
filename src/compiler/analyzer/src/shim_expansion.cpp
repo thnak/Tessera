@@ -14,6 +14,7 @@
 #include "form_controls.hpp"
 #include "form_initial.hpp"
 #include "shim_blocker.hpp"
+#include "shim_field_array.hpp"
 #include "shim_forms.hpp"
 #include "shim_i18n.hpp"
 #include "shim_location.hpp"
@@ -74,6 +75,7 @@ private:
         shim::rewrite_timer_hooks(module_, sink_);
         shim::rewrite_query_hooks(module_, sink_);
         shim::rewrite_forms(module_, sink_, forms_);
+        shim::rewrite_field_arrays(module_, sink_);
         shim::rewrite_form_initial(module_, sink_);
         shim::rewrite_search_params(module_, sink_, search_params_local_);
         shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
@@ -101,8 +103,7 @@ private:
         }
     }
 
-    // An imported store hook is rewritten away, so its import binds nothing the lowering could
-    // resolve (issue #1113); the names go, and an import left empty goes with them.
+    // A store hook's import binds nothing after the rewrite (issue #1113), so its names go.
     void drop_store_imports() {
         if (module_.imported_stores.empty()) {
             return;
@@ -386,9 +387,8 @@ private:
         }
     }
 
-    // `navigate` is stable in react-router and lint rules ask for it in a dependency list; here it
-    // is a service binding, not a value, so it is dropped from the list. The body still decides
-    // the exact-match check of the remaining names.
+    // `navigate` is stable in react-router and lint rules ask for it in a dependency list; here
+    // it is a service binding, not a value, so it is dropped (the body decides the other names).
     void drop_navigate_dependency(Expr& effect) {
         if (effect.operands.size() < 3 || !effect.operands.back() ||
             effect.operands.back()->kind != ExprKind::Array) {

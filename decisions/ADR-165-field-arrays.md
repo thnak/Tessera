@@ -150,3 +150,16 @@ Not possible today, so slice 1 builds it:
   text editing inside templates, which is deferred, and a second binding path.
 - **Expand `maxRows` static copies.** No new runtime path, but the code size grows with the cap and
   insert or move would shuffle widget state between rows.
+
+## Slice 1 as built
+
+- The rows are lowered before the IR: the front end writes the row component, the row-key state and
+  the `columns`/`seed` props, so the list, the component instances and the state are ordinary IR.
+  The one addition is the `fieldArray` action of
+  [ir-v1.md](../docs/specs/ir-v1.md) (`x.append/insert/remove`), because a handler cannot name
+  the model otherwise.
+- The component that owns the `Form` owns the `forms::FieldArray` and mirrors its keys into the
+  row state. A row is lent the array, not a `Form`: it looks its row up by `rowKey` on each use,
+  so a removed row leaves no dangling pointer.
+- A submit validates every row. An invalid field outside the arrays takes focus before an invalid
+  row field, whatever their document order.

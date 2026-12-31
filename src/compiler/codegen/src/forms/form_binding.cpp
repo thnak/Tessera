@@ -27,6 +27,8 @@ namespace {
 // `tessera-ui/<Name>.tsx`.
 constexpr std::string_view kFieldFile = "tessera-ui/Field.tsx";
 constexpr std::string_view kFormFile = "tessera-ui/Form.tsx";
+constexpr std::string_view kArrayFile = "tessera-ui/FieldArray.tsx";
+constexpr std::string_view kArrayRowFile = "tessera-ui/FieldArrayRow.tsx";
 
 bool is_package_file(std::string_view file, std::string_view tail) {
     if (file == tail) {
@@ -166,6 +168,7 @@ struct FormWalk {
     std::string& error;
     unsigned ordinal = 0;
     FormBinding* current = nullptr;
+    std::optional<std::size_t> array = std::nullopt; // the enclosing FieldArray, in `plan.arrays`
 
     bool walk(const ir::Node& node);
 };
@@ -173,6 +176,10 @@ struct FormWalk {
 bool FormWalk::walk(const ir::Node& node) {
     const unsigned self = ++ordinal;
     FormBinding* enclosing = current;
+    const std::optional<std::size_t> outer_array = array;
+    if (array && node.loop && node.kind == ir::NodeKind::Component) {
+        plan.arrays[*array].row_ordinal = self;
+    }
     if (node.kind == ir::NodeKind::Component) {
         const ir::Component* target = find_module_component(module, node.component);
         if (target == nullptr) {
@@ -200,6 +207,37 @@ bool FormWalk::walk(const ir::Node& node) {
             form.state_notify = !form.state_events.empty() || form.reset_key;
             form.reset_values = node.props.find("resetValues") != node.props.end();
             form.validate_key = node.props.find("validateKey") != node.props.end();
+            plan.forms.push_back(std::move(form));
+            enclosing = &plan.forms.back();
+        } else if (is_library_component(*target, "FieldArray")) {
+            if (current == nullptr || current->borrowed || array) {
+                return fail(error, "a FieldArray (`" + node.id +
+                                       "`) belongs inside a Form and not inside another array");
+            }
+            FieldArrayBinding binding;
+            binding.ordinal = self;
+            binding.form_ordinal = current->ordinal;
+            if (!parse_field_array(node, binding, error)) {
+                return false;
+            }
+            for (const FieldArrayBinding& existing : plan.arrays) {
+                if (existing.symbol == binding.symbol) {
+                    return fail(error, "two FieldArrays name `" + binding.name + "`");
+                }
+            }
+            array = plan.arrays.size();
+            plan.arrays.push_back(std::move(binding));
+        } else if (is_library_component(*target, "FieldArrayRow")) {
+            const std::optional<std::string_view> name = string_literal(find_prop(node, "name"));
+            if (current != nullptr || self != 1 || !name) {
+                return fail(error, "`FieldArrayRow` is written by the compiler around the rows of "
+                                   "a FieldArray; use `FieldArray`");
+            }
+            FormBinding form;
+            form.ordinal = self;
+            form.symbol = form_member(self);
+            form.borrowed = true;
+            form.array_symbol = form_symbol(*name);
             plan.forms.push_back(std::move(form));
             enclosing = &plan.forms.back();
         } else if (is_library_component(*target, "Field") && current != nullptr) {
@@ -241,6 +279,7 @@ bool FormWalk::walk(const ir::Node& node) {
         return false;
     }
     current = saved;
+    array = outer_array;
     return true;
 }
 
@@ -255,6 +294,12 @@ bool is_library_component(const ir::Component& component, std::string_view name)
     }
     if (name == "Form") {
         return is_package_file(component.source.file, kFormFile);
+    }
+    if (name == "FieldArray") {
+        return is_package_file(component.source.file, kArrayFile);
+    }
+    if (name == "FieldArrayRow") {
+        return is_package_file(component.source.file, kArrayRowFile);
     }
     return false;
 }

@@ -162,6 +162,7 @@ set(_tessera_library_tsx_dir ${PROJECT_SOURCE_DIR}/packages/tessera-ui)
 set(_tessera_library_tsx
     ${_tessera_library_tsx_dir}/Field.tsx ${_tessera_library_tsx_dir}/Form.tsx
     ${_tessera_library_tsx_dir}/FieldLabel.tsx ${_tessera_library_tsx_dir}/FieldStatus.tsx
+    ${_tessera_library_tsx_dir}/FieldArray.tsx ${_tessera_library_tsx_dir}/FieldArrayRow.tsx
     ${_tessera_library_tsx_dir}/Avatar.tsx ${_tessera_library_tsx_dir}/Badge.tsx
     ${_tessera_library_tsx_dir}/Button.tsx ${_tessera_library_tsx_dir}/Card.tsx
     ${_tessera_library_tsx_dir}/Checkbox.tsx ${_tessera_library_tsx_dir}/Chip.tsx
@@ -183,6 +184,7 @@ set(_tessera_library_tsx
 set(_tessera_library_tsx_rel
     packages/tessera-ui/Field.tsx packages/tessera-ui/Form.tsx
     packages/tessera-ui/FieldLabel.tsx packages/tessera-ui/FieldStatus.tsx
+    packages/tessera-ui/FieldArray.tsx packages/tessera-ui/FieldArrayRow.tsx
     packages/tessera-ui/Avatar.tsx packages/tessera-ui/Badge.tsx
     packages/tessera-ui/Button.tsx packages/tessera-ui/Card.tsx
     packages/tessera-ui/Checkbox.tsx packages/tessera-ui/Chip.tsx

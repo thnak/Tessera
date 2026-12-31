@@ -76,6 +76,8 @@ const char* action_kind(ir::ActionKind kind) {
         return "Try";
     case ir::ActionKind::Mutate:
         return "Mutate";
+    case ir::ActionKind::FieldArray:
+        return "FieldArray";
     case ir::ActionKind::ForEach:
         return "ForEach";
     case ir::ActionKind::ScrollIntoView:

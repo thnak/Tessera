@@ -4052,6 +4052,7 @@ endif ()
 add_subdirectory(testing)
 add_subdirectory(forms_rhf)
 add_subdirectory(row_instances)
+add_subdirectory(field_array_app)
 
 # The photo-viewer sample (issue #1861): its base is generated from the shipped TSX by the host CLI.
 if (TARGET tessera_codegen_cli AND TARGET tessera_testing AND NOT CMAKE_CROSSCOMPILING)

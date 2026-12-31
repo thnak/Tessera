@@ -25,6 +25,7 @@ add_library(tessera_codegen_hooks STATIC
     emit_environment.cpp
     emit_environment_attach.cpp
     emit_expr_actions.cpp
+    emit_field_array_action.cpp
     emit_focus.cpp
     emit_handler_body.cpp
     emit_item_instances.cpp

@@ -148,7 +148,12 @@ enum class ActionKind : std::uint8_t {
     // origin (`pointer` or `center`; empty is the default), `duration_ms` and `easing` as for a
     // set, and `callee` the reduced-motion choice (`skip` or `crossfade`; empty is `skip`). The
     // update may not hold a jump or a `return`: it runs inside a closure.
-    ViewTransition
+    ViewTransition,
+    // ADR-165: `items.append(v)` / `items.remove(i)` / `items.insert(i, v)` on a field array.
+    // `target` is `array::<name>`, `method` is `append`, `remove` or `insert`; `args` is the
+    // index (`remove`, `insert`) followed by one string value per column of the new row
+    // (`append`, `insert`; none seeds the columns' initial values). No value. Appended last.
+    FieldArray
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

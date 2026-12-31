@@ -131,6 +131,13 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
+    // ADR-165: `tsrFieldArray.remove("items", i)`, what the field-array rewrite writes for
+    // `items.remove(i)`. The receiver is reserved, not an analysed symbol.
+    if (callee.kind == ExprKind::Member && !callee.operands.empty() &&
+        callee.operands[0]->kind == ExprKind::Identifier &&
+        callee.operands[0]->text == "tsrFieldArray") {
+        return ctx.out.find(callee.operands[0]->text) == nullptr;
+    }
     // ADR-100: `e.stopPropagation()` on the handler's event parameter (not an analysed symbol);
     // lowering checks it is the arrow's own first parameter. `e.preventDefault()` (issue #1327)
     // rides the same gate: a handler asks the dispatcher to skip its default action.

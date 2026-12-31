@@ -11,6 +11,7 @@
 #include "project_identity.hpp"
 #include "regenerate_inputs.hpp"
 #include "regenerate_source_file.hpp"
+#include "shim_imports.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -91,18 +92,14 @@ load_source_files(const Options& options, const ProjectIdentity& identity,
         if (!project_paths || !source.parses()) {
             continue;
         }
-        // The forms shim (ADR-107) adds imports of the library Form and Field after this walk, so
-        // the closure follows them from the `react-hook-form` import that causes them.
         std::vector<std::string> specifiers;
         for (const jsx::ModuleItem& item : source.parsed.root->items) {
             if (item.kind != jsx::ItemKind::Import || item.side_effect) {
                 continue;
             }
             specifiers.push_back(item.source);
-            if (item.source == "react-hook-form") {
-                specifiers.emplace_back("tessera-ui/Field");
-                specifiers.emplace_back("tessera-ui/Form");
-            }
+            internal::for_each_shim_import(
+                item, [&](std::string_view specifier) { specifiers.emplace_back(specifier); });
         }
         for (const std::string& specifier : specifiers) {
             std::optional<std::string> target = import_target(source.path, specifier, identity);

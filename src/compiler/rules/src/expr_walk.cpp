@@ -72,7 +72,8 @@ private:
             (callee.kind == ExprKind::Identifier ||
              (callee.kind == ExprKind::Member &&
               (is_ref_host_method(callee.text) || callee.text == "set" ||
-               callee.text == "stopPropagation" || callee.text == "preventDefault")));
+               callee.text == "stopPropagation" || callee.text == "preventDefault" ||
+               (member_of_identifier(callee) && callee.operands[0]->text == "tsrFieldArray"))));
         if (!skipped) {
             (*this)(callee);
         }

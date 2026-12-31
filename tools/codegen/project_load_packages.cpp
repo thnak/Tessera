@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "project_load_packages.hpp"
+#include "shim_imports.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/schema/project_files.hpp"
@@ -145,11 +146,9 @@ struct Closure {
                 const bool sheet = item.kind == jsx::ItemKind::Import &&
                                    (item.side_effect || !item.css_module_binding.empty());
                 imports.emplace_back(item.source, sheet);
-                // The forms shim imports the library Form and Field after this walk (ADR-107).
-                if (item.source == "react-hook-form") {
-                    imports.emplace_back("tessera-ui/Field", false);
-                    imports.emplace_back("tessera-ui/Form", false);
-                }
+                internal::for_each_shim_import(item, [&](std::string_view specifier) {
+                    imports.emplace_back(std::string(specifier), false);
+                });
             }
         }
         for (const auto& [specifier, sheet] : imports) {

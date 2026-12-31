@@ -9,6 +9,7 @@
 #include "core/emit_common.hpp"
 #include "emit_forms.hpp"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -73,67 +74,43 @@ void emit_seed_field(CppWriter& writer, const FormBinding& form, const FormField
     writer.line("}");
 }
 
-void emit_field_refresh(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field) {
-    const std::string member = "this->" + form_field_member(form.ordinal, field.symbol, "id");
-    writer.line("if (const tessera::ui::forms::FieldState* state =");
-    writer.line("        this->form_" + std::to_string(form.ordinal) + "().field(" + member +
-                ")) {");
+// A Form that owns its controller: `initial` first, then every declared Field and its rules.
+void emit_owned_form_seed(CppWriter& writer, const FormBinding& form) {
+    writer.line("this->" + form.symbol + "controller_.emplace(this->" + form.symbol + "config_);");
+    writer.line("// `initial` seeds in declaration order; a runtime-built list is validated by");
+    writer.line("// the caller (codegen accepts literal `name=value` seeds only).");
+    writer.line("for (const std::string& seed : this->" + instance_member(form.ordinal) +
+                ".prop_initial_) {");
     ++writer.indent;
-    const std::string instance = "this->" + instance_member(field.ordinal) + ".";
-    emit_form_field_value_cell(writer, form, field);
-    if (field.text_widget) {
-        emit_form_field_buffer_sync(writer, field);
-    }
-    writer.line("// Surface issues only after interaction or an explicit validate/submit.");
-    writer.line("const bool show_errors = state->touched || state->dirty ||");
-    writer.line("    this->" + form.symbol + "errors_visible_;");
-    writer.line("std::string first_error;");
-    writer.line("if (show_errors) {");
+    writer.line("const std::size_t split = seed.find('=');");
+    writer.line("if (split == std::string::npos || split == 0) {");
     ++writer.indent;
-    writer.line("for (const tessera::ui::forms::FormIssue& issue : state->issues) {");
-    ++writer.indent;
-    writer.line("if (issue.severity == tessera::ui::forms::IssueSeverity::Error) {");
-    ++writer.indent;
-    writer.line("first_error = issue.message;");
-    writer.line("break;");
+    writer.line("continue;");
     --writer.indent;
     writer.line("}");
-    --writer.indent;
-    writer.line("}");
-    --writer.indent;
-    writer.line("}");
-    writer.line("if (" + instance + "prop_error_ != first_error) {");
+    writer.line("const std::string_view name = std::string_view(seed).substr(0, split);");
+    writer.line("const std::string_view value = std::string_view(seed).substr(split + 1);");
+    writer.line("const tessera::ui::forms::FieldId id =");
+    writer.line("    this->" + form.symbol +
+                "controller_->add_field(name, tessera::ui::forms::FormValue::from_string(value))");
+    writer.line("        .value_or(tessera::ui::forms::kInvalidFieldId);");
+    writer.line("if (id == tessera::ui::forms::kInvalidFieldId) {");
     ++writer.indent;
-    writer.line(instance + "prop_error_ = std::move(first_error);");
-    writer.line(instance + "mark_all_dirty();");
-    writer.line(instance + "schedule_update();");
+    writer.line("continue;");
     --writer.indent;
     writer.line("}");
-    writer.line("std::vector<std::string> errors;");
-    writer.line("if (show_errors) {");
-    ++writer.indent;
-    writer.line("errors.reserve(state->issues.size());");
-    writer.line("for (const tessera::ui::forms::FormIssue& issue : state->issues) {");
-    ++writer.indent;
-    writer.line("errors.push_back(issue.message);");
-    --writer.indent;
-    writer.line("}");
-    --writer.indent;
-    writer.line("}");
-    writer.line("if (" + instance + "prop_errors_ != errors) {");
-    ++writer.indent;
-    writer.line(instance + "prop_errors_ = std::move(errors);");
-    writer.line(instance + "mark_all_dirty();");
-    writer.line(instance + "schedule_update();");
-    --writer.indent;
-    writer.line("}");
-    --writer.indent;
-    writer.line("}");
-}
-
-void emit_field_repaint(CppWriter& writer, const FormBinding& form) {
     for (const FormFieldBinding& field : form.fields) {
-        writer.line("this->" + instance_member(field.ordinal) + ".apply_state();");
+        emit_seed_field(writer, form, field);
+    }
+    --writer.indent;
+    writer.line("}");
+    writer.line("// A Field declared in the tree is created even when `initial` omits it.");
+    for (const FormFieldBinding& field : form.fields) {
+        add_field_line(writer, form, field);
+    }
+    writer.line("// Rules are data: the forms library evaluates them (no rule code is generated).");
+    for (const FormFieldBinding& field : form.fields) {
+        emit_form_rules(writer, form, field);
     }
 }
 
@@ -146,6 +123,11 @@ void emit_form_includes(CppWriter& writer, const FormPlan& plan) {
     writer.line("#include \"tessera/ui/forms/form_model.hpp\"");
     emit_form_text_editor_include(writer, plan);
     writer.line("#include \"tessera/ui/scene/focus.hpp\"");
+    if (!plan.arrays.empty() || std::ranges::any_of(plan.forms, &FormBinding::borrowed)) {
+        writer.line("#include \"tessera/ui/forms/field_array.hpp\"");
+        writer.line("#include <array>");
+        writer.line("#include <vector>");
+    }
     if (uses_numeric_bounds(plan)) {
         writer.line("#include <cstdint>"); // INT64_MIN/INT64_MAX of a one-sided bound
     }
@@ -158,7 +140,11 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line(
             "// The controller is built on first use so the host can set the config (queue).");
         writer.line("tessera::ui::forms::FormConfig " + form.symbol + "config_;");
-        writer.line("std::optional<tessera::ui::forms::Form> " + form.symbol + "controller_;");
+        // A field-array row borrows its Form (ADR-165); every other Form owns one.
+        writer.line(
+            (form.borrowed
+                 ? "tessera::ui::forms::Form* " + form.symbol + "controller_ = nullptr;"
+                 : "std::optional<tessera::ui::forms::Form> " + form.symbol + "controller_;"));
         writer.line("bool " + form.symbol + "seeded_ = false;");
         writer.line("tessera::ui::forms::SubmitResult " + form.symbol + "last_submit_;");
         writer.line("std::string " + form.symbol + "report_;");
@@ -183,6 +169,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
             }
         }
     }
+    emit_field_array_declarations(writer, plan);
     if (plan.empty()) {
         return;
     }
@@ -196,7 +183,9 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("tessera::ui::forms::Form& form_" + std::to_string(form.ordinal) + "();");
         writer.line("void " + form_method(form.ordinal, "seed_form") + "();");
         writer.line("void " + form_method(form.ordinal, "apply_form_fields") + "();");
-        writer.line("bool " + form_method(form.ordinal, "validate_form") + "();");
+        if (!form.borrowed) {
+            writer.line("bool " + form_method(form.ordinal, "validate_form") + "();");
+        }
         writer.line("void " + form_method(form.ordinal, "reset_form") + "();");
         emit_form_state_method_decl(writer, form);
         writer.line("tessera::ui::forms::SubmitResult " + form_method(form.ordinal, "submit_form") +
@@ -211,6 +200,9 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
 }
 
 void emit_form_build_calls(CppWriter& writer, const FormPlan& plan) {
+    for (const FieldArrayBinding& array : plan.arrays) {
+        writer.line("seed_array_" + std::to_string(array.ordinal) + "();");
+    }
     for (const FormBinding& form : plan.forms) {
         writer.line(form_method(form.ordinal, "seed_form") + "();");
         writer.line(form_method(form.ordinal, "apply_form_fields") + "();");
@@ -231,10 +223,11 @@ void emit_form_adapters(CppWriter& writer, const ir::Component& component, const
     for (const FormBinding& form : plan.forms) {
         any = any || !form.fields.empty();
     }
-    if (!any) {
+    if (!any && plan.arrays.empty()) {
         return;
     }
     writer.open("namespace");
+    emit_field_array_adapters(writer, component, plan);
     // Focus the first focusable node of a field's slot content (the input itself, or the first
     // child of a wrapper); no-op without a manager.
     writer.open("void focus_generated_field(tessera::ui::FocusManager* manager, "
@@ -285,6 +278,10 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
                       std::string& error) {
     (void)error; // every binding form was validated by collect_form_plan()
     for (const FormBinding& form : plan.forms) {
+        if (form.borrowed) {
+            emit_borrowed_form_accessor(writer, component, form);
+            continue;
+        }
         const std::string accessor = "form_" + std::to_string(form.ordinal);
         writer.open("tessera::ui::forms::Form& " + component.name + "::" + accessor + "()");
         writer.line(form_method(form.ordinal, "seed_form") + "();");
@@ -301,45 +298,10 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         --writer.indent;
         writer.line("}");
         writer.line("this->" + form.symbol + "seeded_ = true;");
-        writer.line("this->" + form.symbol + "controller_.emplace(this->" + form.symbol +
-                    "config_);");
-        writer.line(
-            "// `initial` seeds in declaration order; a runtime-built list is validated by");
-        writer.line("// the caller (codegen accepts literal `name=value` seeds only).");
-        writer.line("for (const std::string& seed : this->" + instance_member(form.ordinal) +
-                    ".prop_initial_) {");
-        ++writer.indent;
-        writer.line("const std::size_t split = seed.find('=');");
-        writer.line("if (split == std::string::npos || split == 0) {");
-        ++writer.indent;
-        writer.line("continue;");
-        --writer.indent;
-        writer.line("}");
-        writer.line("const std::string_view name = std::string_view(seed).substr(0, split);");
-        writer.line("const std::string_view value = std::string_view(seed).substr(split + 1);");
-        writer.line("const tessera::ui::forms::FieldId id =");
-        writer.line(
-            "    this->" + form.symbol +
-            "controller_->add_field(name, tessera::ui::forms::FormValue::from_string(value))");
-        writer.line("        .value_or(tessera::ui::forms::kInvalidFieldId);");
-        writer.line("if (id == tessera::ui::forms::kInvalidFieldId) {");
-        ++writer.indent;
-        writer.line("continue;");
-        --writer.indent;
-        writer.line("}");
-        for (const FormFieldBinding& field : form.fields) {
-            emit_seed_field(writer, form, field);
-        }
-        --writer.indent;
-        writer.line("}");
-        writer.line("// A Field declared in the tree is created even when `initial` omits it.");
-        for (const FormFieldBinding& field : form.fields) {
-            add_field_line(writer, form, field);
-        }
-        writer.line(
-            "// Rules are data: the forms library evaluates them (no rule code is generated).");
-        for (const FormFieldBinding& field : form.fields) {
-            emit_form_rules(writer, form, field);
+        if (form.borrowed) {
+            emit_borrowed_form_seed(writer, form);
+        } else {
+            emit_owned_form_seed(writer, form);
         }
         emit_form_bound_seed(writer, form);
         writer.close("");
@@ -347,40 +309,46 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
 
         writer.open("void " + component.name +
                     "::" + form_method(form.ordinal, "apply_form_fields") + "()");
+        if (form.borrowed) {
+            writer.line("this->tsr_resolve_row();");
+        }
         emit_form_state_prologue(writer, form);
         emit_form_bound_apply(writer, form);
         for (const FormFieldBinding& field : form.fields) {
             writer.line("// Field `" + comment_text(field.name) +
                         "` resolves value/error/errors from the controller.");
-            emit_field_refresh(writer, form, field);
+            emit_form_field_refresh(writer, form, field);
         }
         emit_form_state_epilogue(writer, form);
         writer.close("");
         writer.line("");
 
-        writer.open("bool " + component.name + "::" + form_method(form.ordinal, "validate_form") +
-                    "()");
-        writer.line(form_method(form.ordinal, "seed_form") + "();");
-        writer.line("this->" + form.symbol + "errors_visible_ = true;");
-        writer.line("const bool valid = form_" + std::to_string(form.ordinal) +
-                    "().validate_all();");
-        writer.line("if (this->" + instance_member(form.ordinal) + ".prop_validate_) {");
-        ++writer.indent;
-        writer.line("this->" + instance_member(form.ordinal) + ".prop_validate_();");
-        --writer.indent;
-        writer.line("}");
-        writer.line(form_method(form.ordinal, "apply_form_fields") + "();");
-        emit_field_repaint(writer, form);
-        writer.line("return valid;");
-        writer.close("");
-        writer.line("");
-
+        if (!form.borrowed) {
+            emit_form_validate_source(writer, component, plan, form);
+        }
         writer.open("tessera::ui::forms::SubmitResult " + component.name +
                     "::" + form_method(form.ordinal, "submit_form") + "()");
+        if (form.borrowed) {
+            // Enter in a row input submits the Form that owns the array.
+            writer.line("if (tsr_submit_ != nullptr) {");
+            writer.line("    tsr_submit_(tsr_submit_context_);");
+            writer.line("}");
+            writer.line("return {};");
+            writer.close("");
+            writer.line("");
+            emit_form_focus_source(writer, component, form);
+            emit_form_reset_source(writer, component, plan, form);
+            continue;
+        }
         writer.line(form_method(form.ordinal, "seed_form") + "();");
         writer.line("this->" + form.symbol + "errors_visible_ = true;");
-        writer.line("const tessera::ui::forms::SubmitResult result = form_" +
+        const bool gated = std::ranges::any_of(plan.arrays, [&](const FieldArrayBinding& array) {
+            return array.form_ordinal == form.ordinal;
+        });
+        writer.line(std::string(gated ? "" : "const ") +
+                    "tessera::ui::forms::SubmitResult result = form_" +
                     std::to_string(form.ordinal) + "().submit();");
+        emit_field_array_submit_gate(writer, plan, form);
         writer.line("this->" + form.symbol + "last_submit_ = result;");
         emit_form_state_submit(writer, form);
         writer.line("this->" + form.symbol + "report_.clear();");
@@ -414,17 +382,19 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.line("this->" + form.symbol + "report_.clear();");
         --writer.indent;
         writer.line("}");
+        emit_field_array_focus(writer, plan, form);
         --writer.indent;
         writer.line("}");
         writer.line(form_method(form.ordinal, "apply_form_fields") + "();");
-        emit_field_repaint(writer, form);
+        emit_form_field_repaint(writer, form);
         writer.line("return result;");
         writer.close("");
         writer.line("");
         emit_form_focus_source(writer, component, form);
-        emit_form_reset_source(writer, component, form);
+        emit_form_reset_source(writer, component, plan, form);
         emit_form_state_source(writer, component, form);
     }
+    emit_field_array_source(writer, component, plan);
     if (!plan.empty()) {
         writer.open("void " + component.name +
                     "::set_form_focus(tessera::ui::FocusManager* manager)");
