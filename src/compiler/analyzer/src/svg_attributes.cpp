@@ -16,9 +16,9 @@ namespace {
 constexpr std::string_view kCode = "TESSERA_JSX_SUBSET_SVG";
 
 // Attributes a `Path` has no way to carry. Each is named in the diagnostic.
-constexpr std::array<std::string_view, 11> kUnsupportedAttrs = {
-    "strokeDasharray", "strokeDashoffset", "strokeMiterlimit",    "clipPath",   "clipRule", "mask",
-    "filter",          "vectorEffect",     "preserveAspectRatio", "pathLength", "markerEnd"};
+constexpr std::array<std::string_view, 10> kUnsupportedAttrs = {
+    "strokeDashoffset", "strokeMiterlimit",    "clipPath",   "clipRule", "mask", "filter",
+    "vectorEffect",     "preserveAspectRatio", "pathLength", "markerEnd"};
 
 bool fail(DiagnosticSink& sink, const std::string& message, Span span, const std::string& fix) {
     sink.error(kCode, message, span, fix);
@@ -99,6 +99,43 @@ bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients, SvgPaint
     return ok;
 }
 
+bool read_svg_class(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink) {
+    for (const JsxAttribute& attribute : node.attributes) {
+        if (attribute.name != "className") {
+            continue;
+        }
+        const std::optional<std::string> value = literal(attribute);
+        if (!value) {
+            return fail(sink, "`className` of an SVG shape must be a string literal",
+                        attribute.span,
+                        "write the class names out, or put a dynamic class on the `<svg>`");
+        }
+        paint["className"] = *value;
+    }
+    return true;
+}
+
+bool merge_svg_class(const JsxAttribute& root, std::vector<JsxAttribute>& out,
+                     DiagnosticSink& sink) {
+    if (root.name != "className") {
+        return false;
+    }
+    const auto own = std::ranges::find_if(
+        out, [](const JsxAttribute& attribute) { return attribute.name == "className"; });
+    if (own == out.end()) {
+        return false;
+    }
+    const std::optional<std::string> value = literal(root);
+    if (!value) {
+        sink.error(kCode,
+                   "a dynamic `className` on an `<svg>` of one shape that has its own `className`",
+                   root.span, "write one of the two classes as a string literal");
+        return true;
+    }
+    own->string_value = *value + ' ' + own->string_value;
+    return true;
+}
+
 bool read_svg_transform(const JsxNode& node, svg::Affine& out, DiagnosticSink& sink) {
     out = svg::Affine{};
     for (const JsxAttribute& attribute : node.attributes) {
@@ -131,6 +168,7 @@ bool check_svg_attributes(const JsxNode& node, bool allow_all, DiagnosticSink& s
                       "the path data");
         } else if (!allow_all && !is_svg_paint_attribute(name) && !is_svg_opacity_attribute(name) &&
                    name != "transform" && name != "id" && name != "key" &&
+                   !(name == "className" && is_svg_shape_tag(node.tag)) &&
                    !is_geometry_attribute(node.tag, name)) {
             ok = fail(sink, "the attribute `" + name + "` of `<" + node.tag + ">` is not supported",
                       attribute.span, "move it to the `<svg>` element or remove it");

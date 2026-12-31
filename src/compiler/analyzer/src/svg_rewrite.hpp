@@ -13,7 +13,7 @@
 //
 // Transform and opacity bake onto the Path or its synthesized document, and `<defs>`/`<use>`
 // expands definitions at rewrite time (bounded by ADR-127 caps). A feature a `Path` cannot carry
-// (gradients/paint servers, text, dash arrays, clip/mask/filter) is a `TESSERA_JSX_SUBSET_SVG`
+// (gradients/paint servers, text, dash offsets, clip/mask/filter) is a `TESSERA_JSX_SUBSET_SVG`
 // error naming it, never a silent drop. `picture` keeps its `img` and structured sources.
 #pragma once
 

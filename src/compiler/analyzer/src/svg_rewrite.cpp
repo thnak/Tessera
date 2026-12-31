@@ -208,6 +208,10 @@ private:
         if (!d) {
             return false;
         }
+        // A shape's own class starts its own paint run: the `Path` of the run carries it.
+        if (!read_svg_class(node, paint, sink_)) {
+            return false;
+        }
         const svg::Affine effective = svg::compose(inherited_transform, own);
         std::string baked = *d;
         if (!effective.is_identity()) {
@@ -388,7 +392,9 @@ private:
             // One paint: the svg is the Path, so className, style and the rest stay on it.
             std::vector<JsxAttribute> out = std::move(layers.front()->attributes);
             for (JsxAttribute* attribute : keep) {
-                out.push_back(std::move(*attribute));
+                if (!merge_svg_class(*attribute, out, sink_)) {
+                    out.push_back(std::move(*attribute));
+                }
             }
             if (size) {
                 out.push_back(std::move(*size));

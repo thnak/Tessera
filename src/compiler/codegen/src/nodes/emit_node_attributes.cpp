@@ -144,7 +144,7 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
             (name == "d" || name == "viewBox" || name == "fill" || name == "fillGradient" ||
              name == "stroke" || name == "strokeGradient" || name == "strokeWidth" ||
              name == "strokeLinecap" || name == "strokeLinejoin" || name == "fillRule" ||
-             name == "label")) {
+             name == "strokeDasharray" || name == "label")) {
             continue;
         }
         // Owned by the text/canvas paint passes (they reject a non-literal; #1159, P18).

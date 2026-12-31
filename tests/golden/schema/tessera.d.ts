@@ -571,6 +571,7 @@ export interface PathProps extends CommonProps {
   strokeGradient?: string;
   strokeWidth?: number;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number;
@@ -1165,6 +1166,7 @@ export interface svgProps extends CommonProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1180,6 +1182,7 @@ export interface gProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1198,6 +1201,7 @@ export interface circleProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1219,6 +1223,7 @@ export interface rectProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1238,6 +1243,7 @@ export interface lineProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1254,6 +1260,7 @@ export interface polylineProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1270,6 +1277,7 @@ export interface polygonProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1289,6 +1297,7 @@ export interface ellipseProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1305,6 +1314,7 @@ export interface pathProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1329,6 +1339,7 @@ export interface useProps {
   stroke?: string;
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
+  strokeDasharray?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;

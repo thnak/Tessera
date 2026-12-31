@@ -81,6 +81,10 @@ add_executable(jsx_svg_use_tests
     jsx_svg_use_tests.cpp)
 target_link_libraries(jsx_svg_use_tests PRIVATE tessera_jsx_frontend tessera_lowering)
 add_test(NAME jsx_svg_use COMMAND jsx_svg_use_tests)
+add_executable(jsx_svg_attr_tests
+    jsx_svg_attr_tests.cpp)
+target_link_libraries(jsx_svg_attr_tests PRIVATE tessera_jsx_frontend tessera_lowering)
+add_test(NAME jsx_svg_attr COMMAND jsx_svg_attr_tests)
 add_executable(jsx_svg_gradient_tests
     jsx_svg_gradient_tests.cpp)
 target_link_libraries(jsx_svg_gradient_tests PRIVATE tessera_jsx_frontend tessera_lowering)
@@ -4101,6 +4105,10 @@ endif()
 tessera_add_test_executable(css_module_isolation_tests TEST css_module_isolation
     SOURCES css_module_isolation_tests.cpp
     LIBS tessera_css_module tessera_style_stylesheet)
+
+tessera_add_test_executable(attribute_declarations_tests TEST attribute_declarations
+    SOURCES attribute_declarations_tests.cpp
+    LIBS tessera_style_stylesheet)
 
 tessera_add_test_executable(container_query_tests TEST container_query
     SOURCES container_query_tests.cpp

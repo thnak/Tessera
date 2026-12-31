@@ -97,6 +97,9 @@ std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::
             out.push_back(string_attribute(std::string(name), found->second, span));
         }
     }
+    if (const auto found = paint.find("className"); found != paint.end()) {
+        out.push_back(string_attribute("className", found->second, span));
+    }
     // Gradient paint servers resolved by the rewrite: the canonical descriptor strings the codegen
     // turns into the embedded document's `<defs>` (#1159).
     for (const std::string_view name : kSvgGradientProps) {

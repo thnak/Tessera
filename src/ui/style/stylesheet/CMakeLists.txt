@@ -30,6 +30,7 @@ add_library(tessera_style_stylesheet STATIC
     scene_style_attach.cpp
     stylesheet_blob_read.cpp
     stylesheet_blob_write.cpp
+    attribute_declarations.cpp
     scene_style.cpp
     slot_table.cpp
     scene_style_capture.cpp

@@ -14,14 +14,16 @@
 
 #include <array>
 #include <string_view>
+#include <vector>
 
 namespace tessera::compiler::jsx::shim {
 
 // The paint attributes a `Path` carries into its synthesized document. The three opacities are
 // not in this list: they ride the same map but are emitted as number attributes (issue #1159),
 // and `transform` is baked into the path data instead of carried.
-inline constexpr std::array<std::string_view, 6> kSvgPaintNames = {
-    "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", "fillRule"};
+inline constexpr std::array<std::string_view, 7> kSvgPaintNames = {
+    "fill",           "stroke",   "strokeWidth",    "strokeLinecap",
+    "strokeLinejoin", "fillRule", "strokeDasharray"};
 
 // The opacity attributes, inherited like paint (issue #1159).
 inline constexpr std::array<std::string_view, 3> kSvgOpacityNames = {"opacity", "fillOpacity",
@@ -42,6 +44,16 @@ inline constexpr std::array<std::string_view, 2> kSvgGradientProps = {"fillGradi
 // dangling reference or a non-numeric stroke width/opacity are TESSERA_JSX_SUBSET_SVG diagnostics.
 [[nodiscard]] bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients,
                                   SvgPaint& paint, DiagnosticSink& sink);
+
+// Puts a shape's own literal `className` into `paint`, so that the shape starts its own paint run.
+// False after a diagnostic for a non-literal one.
+[[nodiscard]] bool read_svg_class(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink);
+
+// For an `<svg>` that collapses into one `Path`: joins the root's `className` onto the class the
+// shape left in `out`. False when `root` is not a class or the shape had none, so the caller moves
+// the attribute itself. A dynamic root class next to a shape class is a diagnostic.
+[[nodiscard]] bool merge_svg_class(const JsxAttribute& root, std::vector<JsxAttribute>& out,
+                                   DiagnosticSink& sink);
 
 // Reads the element's own `transform` list into `out` (identity when absent). False after a
 // diagnostic for a malformed list.

@@ -395,8 +395,10 @@ void test_rejections() {
          "a three-number `viewBox` is rejected"},
         {"viewBox", [] { return ir::make_literal(std::string("0 0 0 24")); },
          "a zero-width `viewBox` is rejected"},
-        {"fill", [] { return ir::make_literal(std::string("var(--accent)")); },
-         "a `var()` color is rejected"},
+        {"fill", [] { return ir::make_literal(std::string("rgb(var(--r), 0, 0)")); },
+         "a `var()` inside another value is rejected"},
+        {"strokeDasharray", [] { return ir::make_literal(std::string("4 -1")); },
+         "a negative dash is rejected"},
         {"d", [] { return ir::make_literal(std::string("")); }, "an empty `d` is rejected"},
     };
     for (const Rejection& rejection : rejections) {

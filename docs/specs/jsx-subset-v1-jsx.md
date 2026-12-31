@@ -188,11 +188,12 @@ element (section 10.5). These props were decided by the project owner.
 |---|---|---|---|
 | `d` | string, pure expression | yes | SVG path data (SVG 1.1 section 8.3). The compiler parses a literal (`TESSERA_JSX_PATH_DATA` on error) and stores it in IR as written. A computed string is parsed when it is applied, with no length limit; text that is not path data, or the empty string, draws nothing |
 | `viewBox` | string literal `"minX minY width height"` | yes | Four numbers separated by spaces, with width and height greater than 0. The path is scaled uniformly to fit the element box and centered (SVG `preserveAspectRatio="xMidYMid meet"`) |
-| `fill` | CSS color literal, `var(--name)` literal, or `"none"` | no | Default `"none"`. `"currentColor"` tints the path with the node's `color`; it cannot be mixed with a literal color on one `Path` |
+| `fill` | CSS color literal, `var(--name)` or `var(--name, fallback)` literal, or `"none"` | no | Default `"none"`. `"currentColor"` tints the path with the node's `color`; it cannot be mixed with a literal color on one `Path`. A `var()` follows the node's custom properties; a stylesheet or `style` `fill` of the node wins over it, as over any attribute, and an inherited `fill` does not. A rule of the node that declares the same value as the parent's is not told apart from inheritance, so the attribute wins there. An undefined variable without a fallback fills black (`stroke`: paints nothing) |
 | `fillGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `fill="url(#id)"` (#1159); exclusive with `fill`. Codegen writes the `<defs>` gradient into the synthesized document |
 | `stroke` | same as `fill` | no | Default `"none"` |
 | `strokeGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `stroke="url(#id)"` (#1159); exclusive with `stroke` |
 | `strokeWidth` | number literal | no | In viewBox units. Default `1`. Ignored when `stroke` is `"none"` |
+| `strokeDasharray` | number or string literal: up to 16 non-negative numbers, or `"none"` | no | In viewBox units. Ranks like a `var()` `fill`, under a stylesheet `stroke-dasharray` |
 | `strokeLinecap` | `"butt"`, `"round"` or `"square"` (literal) | no | Stroke end caps (SVG `stroke-linecap`). Default `"butt"`. Ignored when `stroke` is `"none"` |
 | `strokeLinejoin` | `"miter"`, `"round"` or `"bevel"` (literal) | no | Stroke corner joins (SVG `stroke-linejoin`). Default `"miter"` |
 | `fillRule` | `"nonzero"` or `"evenodd"` (literal) | no | Which regions of a self-overlapping path the fill covers (SVG `fill-rule`). Default `"nonzero"` |
@@ -207,8 +208,7 @@ element (section 10.5). These props were decided by the project owner.
 | `size` | length (number of dp, or a string with a unit of [`stylesheet-v1.md`](stylesheet-v1.md) section 8.1) | one of `size`, `grow` | Fixed size along the container's main axis (the flex basis) |
 | `grow` | number literal, 0 or greater | one of `size`, `grow` | Share of the free main-axis space; default `0` |
 
-A `Spacer` with neither prop is `TESSERA_JSX_SPACER_EMPTY`. It never shrinks, accepts no `className` or
-`style`, and is always decorative.
+A `Spacer` with neither prop is `TESSERA_JSX_SPACER_EMPTY`. It never shrinks, accepts no `className` or `style`, and is always decorative.
 
 ## 12. Rejected constructs
 

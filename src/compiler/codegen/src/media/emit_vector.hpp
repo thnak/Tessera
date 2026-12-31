@@ -31,6 +31,10 @@ struct VectorPayload {
     // Every paint was `currentColor` (or none): the document is white and the paint pass tints it
     // with the node's `color`.
     bool tint_current_color = false;
+    // CSS text of the presentation-attribute declarations (emit_vector_hint.hpp), empty when unset.
+    std::string fill_css;
+    std::string stroke_css;
+    std::string dash_css;
     // `d` is an expression: apply_state() supplies the geometry (`apply_path_data`).
     bool dynamic_path = false;
 };

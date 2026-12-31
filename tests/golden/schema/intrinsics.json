@@ -1669,6 +1669,10 @@
           "type": "\"butt\" | \"round\" | \"square\""
         },
         {
+          "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -1724,6 +1728,10 @@
         {
           "name": "strokeLinecap",
           "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeDasharray",
+          "type": "number | string"
         },
         {
           "name": "strokeLinejoin",
@@ -1794,6 +1802,10 @@
         {
           "name": "strokeLinecap",
           "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeDasharray",
+          "type": "number | string"
         },
         {
           "name": "strokeLinejoin",
@@ -1879,6 +1891,10 @@
           "type": "\"butt\" | \"round\" | \"square\""
         },
         {
+          "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -1952,6 +1968,10 @@
           "type": "\"butt\" | \"round\" | \"square\""
         },
         {
+          "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -2014,6 +2034,10 @@
           "type": "\"butt\" | \"round\" | \"square\""
         },
         {
+          "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -2074,6 +2098,10 @@
         {
           "name": "strokeLinecap",
           "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeDasharray",
+          "type": "number | string"
         },
         {
           "name": "strokeLinejoin",
@@ -2151,6 +2179,10 @@
           "type": "\"butt\" | \"round\" | \"square\""
         },
         {
+          "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -2211,6 +2243,10 @@
         {
           "name": "strokeLinecap",
           "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeDasharray",
+          "type": "number | string"
         },
         {
           "name": "strokeLinejoin",
@@ -2301,6 +2337,10 @@
         {
           "name": "strokeLinecap",
           "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeDasharray",
+          "type": "number | string"
         },
         {
           "name": "strokeLinejoin",
@@ -4704,6 +4744,14 @@
           "name": "strokeLinecap",
           "note": "stroke end caps; ignored when stroke is none",
           "type": "\"butt\" | \"round\" | \"square\"",
+          "value": "literal"
+        },
+        {
+          "default": "none",
+          "lowersTo": "props.strokeDasharray",
+          "name": "strokeDasharray",
+          "note": "up to 16 non-negative numbers in viewBox units; a stylesheet `stroke-dasharray` wins",
+          "type": "number | string",
           "value": "literal"
         },
         {

@@ -13,6 +13,7 @@
 
 #include "emit_vector.hpp"
 #include "emit_vector_gradient.hpp"
+#include "emit_vector_hint.hpp"
 #include "emit_vector_stroke.hpp"
 #include "plan/media_sites.hpp"
 
@@ -152,17 +153,6 @@ std::string asset_name_of(std::string_view component_name, const ir::Node& node,
     return "vector/" + std::string(component_name) + "/" + identity + ".svg";
 }
 
-// A `var(--name)` literal cannot be resolved into a standalone SVG document (there is no
-// stylesheet in the document), so it is rejected instead of producing an undecodable paint.
-bool reject_var_reference(std::string_view prop_name, std::string_view value, std::string& error) {
-    if (value.find("var(") == std::string_view::npos) {
-        return true;
-    }
-    return fail(error, "`" + std::string(prop_name) + "` is `" + std::string(value) +
-                           "`; a synthesized `Path` asset has no stylesheet to resolve `var()` "
-                           "against, so use a literal color");
-}
-
 bool is_current_color(std::string_view value) {
     constexpr std::string_view kName = "currentcolor";
     if (value.size() != kName.size()) {
@@ -254,7 +244,7 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
             return fail(error, "`Path` node `" + node.id +
                                    "` has a non-literal `fill`; only a literal is supported");
         }
-        if (!reject_var_reference("fill", *text, error)) {
+        if (!check_var_paint(node, "fill", *text, error)) {
             return false;
         }
         fill = std::string(*text);
@@ -266,7 +256,7 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
             return fail(error, "`Path` node `" + node.id +
                                    "` has a non-literal `stroke`; only a literal is supported");
         }
-        if (!reject_var_reference("stroke", *text, error)) {
+        if (!check_var_paint(node, "stroke", *text, error)) {
             return false;
         }
         stroke = std::string(*text);
@@ -312,14 +302,23 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
                                "resolves a paint server to exactly one of them");
     }
 
+    std::string fill_css;
+    std::string stroke_css;
+    lift_var_paint(fill, "#000000", extras.opacity, extras.fill_opacity, fill_css);
+    lift_var_paint(stroke, "transparent", extras.opacity, extras.stroke_opacity, stroke_css);
+    std::string dash_css;
+    if (!read_path_dasharray(node, dash_css, error)) {
+        return false;
+    }
+
     // `currentColor` is a tint, not a document color: the document paints it white and the paint
     // pass multiplies by the node's `color`. A tint colors the whole document, so it cannot be
     // mixed with a literal color on the same node.
     const bool fill_current = is_current_color(fill);
     const bool stroke_current = is_current_color(stroke);
-    const bool literal_paint = (!fill_current && fill != "none") ||
-                               (!stroke_current && stroke != "none") || fill_gradient ||
-                               stroke_gradient;
+    const bool literal_paint = (!fill_current && fill != "none" && fill_css.empty()) ||
+                               (!stroke_current && stroke != "none" && stroke_css.empty()) ||
+                               fill_gradient || stroke_gradient;
     if ((fill_current || stroke_current) && literal_paint) {
         return fail(error, "`Path` node `" + node.id +
                                "` mixes `currentColor` with a literal color; split it into two "
@@ -334,6 +333,9 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
 
     payload = VectorPayload{};
     payload.tint_current_color = fill_current || stroke_current;
+    payload.fill_css = std::move(fill_css);
+    payload.stroke_css = std::move(stroke_css);
+    payload.dash_css = std::move(dash_css);
     payload.asset_name = asset_name_of(component_name, node, ordinal);
     build_svg(*view_box, *d, fill, stroke, stroke_width, extras, fill_gradient, stroke_gradient,
               payload.svg);
@@ -456,6 +458,17 @@ bool emit_vector_paint(CppWriter& writer, const ir::Node& node, std::string_view
         writer.line(paint + ".vector_mut().tint_current_color = true;");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
+    const std::pair<std::string_view, const std::string&> hints[] = {
+        {"-attr-fill", payload.fill_css},
+        {"-attr-stroke", payload.stroke_css},
+        {"-attr-stroke-dasharray", payload.dash_css},
+    };
+    for (const auto& [name, css] : hints) {
+        if (!css.empty()) {
+            writer.line(std::string(variable) + "->set_inline_style_text(\"" + std::string(name) +
+                        "\", " + literal_text(ir::LiteralValue{css}) + ");");
+        }
+    }
     return true;
 }
 

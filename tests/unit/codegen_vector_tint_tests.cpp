@@ -77,6 +77,29 @@ int main() {
     check(!refused.has_value() && contains(first_error(refused), "mixes `currentColor`"),
           "currentColor mixed with a literal color is refused");
 
+    // `var()` paints and dashes: an opaque stand-in in the document, and the value as a
+    // presentation-attribute declaration of the node, with the opacity mixed into the colour.
+    ir::IrModule vars = make_vector_module();
+    explicit_node(vars).props["fill"] = ir::make_literal(std::string("var(--ink)"));
+    explicit_node(vars).props["stroke"] = ir::make_literal(std::string("var(--edge, #00f)"));
+    explicit_node(vars).props["fillOpacity"] = ir::make_literal(0.5);
+    explicit_node(vars).props["strokeDasharray"] = ir::make_literal(std::string("4, 2"));
+    const auto lifted = codegen::generate(vars, {}, std::nullopt);
+    check(lifted.has_value(), "a var() Path generates: " + first_error(lifted));
+    if (lifted) {
+        const codegen::GeneratedFile* source = find_file(*lifted, "VectorIcon.g.hpp");
+        check(source != nullptr &&
+                  contains(source->text,
+                           "node_2->set_inline_style_text(\"-attr-fill\", \"color-mix(in srgb, "
+                           "var(--ink, #000000) 50%, transparent)\");") &&
+                  contains(source->text, "node_2->set_inline_style_text(\"-attr-stroke\", "
+                                         "\"var(--edge, #00f)\");") &&
+                  contains(source->text,
+                           "node_2->set_inline_style_text(\"-attr-stroke-dasharray\", \"4 2\");") &&
+                  !contains(source->text, "node_3->set_inline_style_text"),
+              "the var() paints and dashes become attribute declarations");
+    }
+
     if (failures != 0) {
         return 1;
     }

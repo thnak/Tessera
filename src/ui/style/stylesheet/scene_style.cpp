@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "attribute_declarations.hpp"
 #include "tessera/foundation/value/typed_print.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -159,7 +160,11 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
     std::vector<PropertyExpansionResult> expansions;
     expansions.reserve(node.inline_style().size());
     std::size_t longhands = 0;
+    apply_attribute_declarations(node, result, parent);
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
+        if (is_attribute_declaration(declaration.name())) {
+            continue;
+        }
         const bool typed = declaration.property() != PropertyId::Count &&
                            declaration.typed().tag != ValueTag::None &&
                            declaration.property() == property_id(declaration.name());

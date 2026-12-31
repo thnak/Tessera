@@ -361,6 +361,7 @@ inline constexpr AliasRewriteProp kSvgPaint[] = {
     {"stroke", "string", false},
     {"strokeWidth", "number | string", false},
     {"strokeLinecap", "\"butt\" | \"round\" | \"square\"", false},
+    {"strokeDasharray", "number | string", false},
     {"strokeLinejoin", "\"miter\" | \"round\" | \"bevel\"", false},
     {"fillRule", "\"nonzero\" | \"evenodd\"", false},
     {"opacity", "number | string", false},

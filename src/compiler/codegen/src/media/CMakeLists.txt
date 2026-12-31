@@ -13,7 +13,8 @@ add_library(tessera_codegen_media STATIC
     emit_image_remote.cpp
     emit_vector.cpp
     emit_vector_gradient.cpp
-    emit_vector_stroke.cpp)
+    emit_vector_stroke.cpp
+    emit_vector_hint.cpp)
 
 target_include_directories(tessera_codegen_media
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
