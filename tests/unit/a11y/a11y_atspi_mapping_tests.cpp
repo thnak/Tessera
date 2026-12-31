@@ -102,7 +102,11 @@ bool state_bits() {
         !expect(has_state(states, AtspiState::Checkable), "checkable bit")) {
         return false;
     }
-    if (!expect((states.low & (1U << 26)) != 0, "showing is bit 26") ||
+    // Indices of at-spi2-core's `AtspiStateType`: a client decodes the bits, not our names.
+    if (!expect((states.low & (1U << 8)) != 0, "enabled is bit 8") ||
+        !expect((states.low & (1U << 12)) != 0, "focused is bit 12") ||
+        !expect((states.low & (1U << 25)) != 0, "showing is bit 25") ||
+        !expect((states.low & (1U << 30)) != 0, "visible is bit 30") ||
         !expect((states.high & (1U << 9)) != 0, "checkable is bit 41 -> high bit 9")) {
         return false;
     }
@@ -127,7 +131,7 @@ bool state_bits() {
     invalid.states = State::Invalid | State::Focusable;
     const auto invalid_states = atspi_states(invalid);
     return expect(has_state(invalid_states, AtspiState::Invalid), "invalid bit") &&
-           expect((invalid_states.low & (1U << 8)) != 0, "invalid is bit 8") &&
+           expect((invalid_states.high & (1U << 4)) != 0, "invalid entry is bit 36") &&
            expect(!has_state(disabled_states, AtspiState::Invalid),
                   "a disabled node is not invalid on that account");
 }
