@@ -318,9 +318,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         stats.vector_gpu_rasterizations = cache.gpu_rasterizations;
         stats.vector_gpu_fallbacks = cache.gpu_fallbacks;
     }
-    if (detail::ImageStack* const images = group->image();
-        images != nullptr && older_running == 0) {
-        images->advance_frame();
+    if (detail::ImageStack* const images = group->image(); images != nullptr) {
+        images->advance_frame(older_running);
     }
     stats.vector_draws = sink()->vector_stats().draws;
     stats.path_draws = sink()->path_stats().draws;

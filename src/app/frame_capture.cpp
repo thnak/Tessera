@@ -183,6 +183,8 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
         frame.height = extent.height;
         frame.rgba.resize(bytes);
         readback->read(frame.rgba.data(), frame.rgba.size());
+        // The read waited for the frame, so nothing samples what it evicted.
+        images.release_retired();
         return frame;
     };
     Frames frames(host, behaviors.get());

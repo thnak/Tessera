@@ -103,22 +103,13 @@ struct ImageTextureCache::Impl {
         index.clear();
         total_bytes = 0;
         retired.clear(); // loss/invalidate: nothing recorded against these textures can still run
-        retired_bytes = 0;
     }
 
-    // An evicted texture may still be referenced by a draw already recorded this frame, so it is
-    // parked here until end_frame() instead of being destroyed. The parking lot is bounded by the
-    // cache's own limits; past that the oldest parked texture is destroyed anyway (the pre-existing
-    // behavior), counted in forced_releases.
+    // An evicted texture may still be referenced by a draw already recorded this frame or by a
+    // frame the GPU is running, so it is parked until a frame boundary says those finished. No size
+    // bound: destroying one early leaves the draw list or the GPU with a destroyed texture.
     void retire(Entry& victim) {
-        retired_bytes += victim.bytes;
-        retired.push_back(Retired{std::move(victim.texture), victim.bytes, frame});
-        while (!retired.empty() &&
-               (retired.size() > config.max_entries || retired_bytes > config.max_bytes)) {
-            retired_bytes -= retired.front().bytes;
-            retired.erase(retired.begin());
-            ++stats.forced_releases;
-        }
+        retired.push_back(Retired{std::move(victim.texture), frame});
     }
 
     void evict_until_fits(std::uint64_t incoming_bytes) {
@@ -166,12 +157,10 @@ struct ImageTextureCache::Impl {
     ImageTextureCacheConfig config;
     struct Retired {
         std::unique_ptr<rhi::Texture> texture;
-        std::uint64_t bytes = 0;
-        std::uint64_t frame = 0; // advance_frame() count when it was parked
+        std::uint64_t frame = 0; // boundaries passed when it was parked
     };
-    std::uint64_t frame = 0;
+    std::uint64_t frame = 0; // frame boundaries passed (advance_frame)
     std::vector<Retired> retired;
-    std::uint64_t retired_bytes = 0;
     std::list<Entry> entries;
     std::unordered_map<ImageTextureKey, std::list<Entry>::iterator, ImageTextureKeyHash> index;
     std::uint64_t total_bytes = 0;
@@ -288,18 +277,13 @@ ImageTextureCache::acquire(const DecodedImage& image, const ImageTextureKey& key
 
 void ImageTextureCache::end_frame() {
     impl_->retired.clear();
-    impl_->retired_bytes = 0;
 }
 
-void ImageTextureCache::advance_frame() {
+void ImageTextureCache::advance_frame(std::uint32_t older_frames_running) {
+    const std::uint64_t now = impl_->frame++;
     std::erase_if(impl_->retired, [&](const Impl::Retired& parked) {
-        if (parked.frame == impl_->frame) {
-            return false;
-        }
-        impl_->retired_bytes -= parked.bytes;
-        return true;
+        return parked.frame + older_frames_running < now;
     });
-    ++impl_->frame;
 }
 
 void ImageTextureCache::invalidate_all() {
