@@ -9,7 +9,7 @@
 //   1. paint_scene()  draws acquire textures; a GPU-routed miss is queued, not yet rasterized
 //   2. flush()        submits the queued rasters in one command list, before the draw list
 //   3. submit         the frame's own command list
-//   4. end_frame()    collects finished rasters and destroys textures evicted while the frame ran
+//   4. end_frame()    collects finished rasters and destroys textures evicted by finished frames
 //
 // Everything here runs on the UI thread and never waits on the GPU.
 
@@ -68,9 +68,12 @@ public:
 
     // Submits the queued GPU rasters. Call after the last paint draw and before the draw list.
     void flush();
-    // Frame boundary. `older_frames_done` is false while a previous frame that may sample an
-    // evicted texture is still running; the parked textures then wait for a later boundary instead.
-    void end_frame(bool older_frames_done);
+    // Frame boundary, after a submit. `older_frames_running` counts the frames of every window
+    // submitted before this one that are still running; textures they may sample stay parked.
+    void end_frame(std::uint32_t older_frames_running);
+
+    // Destroys every evicted texture. Call only with no submitted frame still in flight.
+    void release_retired();
 
     [[nodiscard]] rendering::path::PathTextureCache::Stats stats() const;
 

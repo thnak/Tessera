@@ -36,7 +36,7 @@ struct SemanticsNode {
 
 - Roles: generic, button, link, text, heading, image, text field, checkbox, radio, switch, slider,
   progress, meter, list, list item, list box, option, tab, tab list, tab panel, dialog, menu bar, menu, menu item,
-  group, scroll view, tooltip, alert, status, table, row, cell, column header ([table-layout.md](../design/table-layout.md) section 6), tree grid (a table whose rows carry `aria-level`, kept in the snapshot as `level`).
+  group, scroll view, tooltip, alert, status, table, row, cell, column header ([table-layout.md](../design/table-layout.md) section 6), tree grid (a table whose rows carry `aria-level`, kept in the snapshot as `level`), grid (a table whose cells are navigated: UIA DataGrid, AT-SPI table; `gridcell` is a cell). A header's `aria-sort` (`ascending`, `descending`, `other`) is kept as `sort`: UIA `ItemStatus` and the `sort=` aria property, AT-SPI object attribute `sort`.
 - States: focused, focusable, disabled, checked/mixed, selected, expanded/collapsed, busy,
   invalid, read-only, required.
 - Actions: activate/click, focus, set value, increment/decrement, scroll, dismiss, show menu,

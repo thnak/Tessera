@@ -14,6 +14,7 @@ export type DataGridNavCellProps = {
   width?: int;
   align?: string;
   pin?: string;
+  pinOffset?: int;
   colIndex?: int;
   label?: string;
   onActivate?: () => void;
@@ -24,6 +25,7 @@ export function DataGridNavCell({
   width = 0,
   align = "start",
   pin = "none",
+  pinOffset = 0,
   colIndex = 0,
   label = "",
   onActivate,
@@ -36,7 +38,11 @@ export function DataGridNavCell({
       aria-label={label}
       aria-colindex={colIndex}
       className={`tdg-cell tdg-cell-nav ${width > 0 ? "tdg-fixed" : "tdg-flex"} tdg-align-${align} tdg-pin-${pin}`}
-      style={{ width: width > 0 ? `${width}px` : "auto" }}
+      style={{
+        width: width > 0 ? `${width}px` : "auto",
+        left: pin === "start" ? `${pinOffset}px` : "auto",
+        right: pin === "end" ? `${pinOffset}px` : "auto",
+      }}
       onKeyDown={(e: KeyEvent) => {
         (e.key === "Enter" || e.key === "F2") && onActivate();
       }}

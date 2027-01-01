@@ -32,7 +32,7 @@ void build_grid(a11y_test::Node& root) {
     a11y_test::Node& table = make(root, 2, "table");
     a11y_test::Node& head = make(table, 3, "rowgroup");
     a11y_test::Node& head_row = make(head, 4, "row");
-    make(head_row, 5, "columnheader");
+    make(head_row, 5, "columnheader").set_aria("aria-sort", "ascending");
     make(head_row, 6, "columnheader").set_aria("aria-colspan", "2");
     a11y_test::Node& body = make(table, 7, "rowgroup");
     a11y_test::Node& first = make(body, 8, "row");
@@ -163,6 +163,19 @@ bool run(AtspiBridge& bridge, const A11ySnapshot& snapshot) {
             !expect(reader.align(8).has_value(), "dict entry") ||
             !expect(reader.read_string() == "level", "the level key") ||
             !expect(reader.read_string() == "2", "the level value")) {
+            return false;
+        }
+    }
+    {
+        const Exchange r = attributes(5);
+        if (!is_return(r, "a{ss}")) {
+            return false;
+        }
+        MessageReader reader(r.reply->body);
+        if (!expect(reader.read_array_header('{').has_value(), "sort attributes array") ||
+            !expect(reader.align(8).has_value(), "sort dict entry") ||
+            !expect(reader.read_string() == "sort", "the sort key") ||
+            !expect(reader.read_string() == "ascending", "the sort value")) {
             return false;
         }
     }

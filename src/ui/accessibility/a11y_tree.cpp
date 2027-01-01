@@ -365,6 +365,15 @@ private:
             entry.level_mut() =
                 static_cast<std::uint16_t>(std::min<std::size_t>(level, UINT16_MAX));
         }
+        if (const std::string_view sort = detail::aria_value(node, "aria-sort"); !sort.empty()) {
+            const Sort state = detail::equal_ci(sort, "ascending")    ? Sort::Ascending
+                               : detail::equal_ci(sort, "descending") ? Sort::Descending
+                               : detail::equal_ci(sort, "other")      ? Sort::Other
+                                                                      : Sort::None;
+            if (state != Sort::None) {
+                entry.sort_mut() = state;
+            }
+        }
         if (detail::is_cell_role(role)) {
             detail::init_cell_spans(entry, aria_value(node, "aria-colspan"),
                                     aria_value(node, "aria-rowspan"));

@@ -75,7 +75,8 @@ The cell-level work, reorder, pinning, editing and the fixed header landed. Choi
 
 1. **`grid` and `gridcell` role tokens, as aliases.** The schema takes `grid` and `gridcell` (38 tokens); the accessibility tree
    maps them to the existing `Role::Table` and `Role::Cell` (`kRoleAliases`), so counts, positions and the UIA, AT-SPI and Android
-   mappings apply unchanged. A distinct `Role::Grid` stays a follow-up. The DataGrid parts now write `grid` and `gridcell`.
+   mappings apply unchanged. A distinct `Role::Grid` stays a follow-up (done, see the 2027-01-01 update). The DataGrid parts now write
+   `grid` and `gridcell`.
 2. **Two-dimensional keys are an engine mode, `focusGroup="grid"`** (`FocusGroup::Grid`), not a TSX handler: rows are runs of items under
    the nearest `row` ancestor; Left and Right stay in the row, Up and Down keep the column, Home and End are the row ends, Ctrl+Home
    and Ctrl+End the first and last cell, Page Up and Down ten rows, no wrap; a focused `textbox` keeps its keys.
@@ -100,3 +101,16 @@ The cell-level work, reorder, pinning, editing and the fixed header landed. Choi
    what the caller renders (head cells and cells in the same order, FR11) and `aria_col_index` states each `colIndex` among the
    visible columns. At least one column always stays visible, so a grid never loses the header it would restore from. The size
    of the model is a bit per column and it changes only on a user action.
+
+## Update (2027-01-01): grid role, sort state and pinned columns (issue #1909)
+
+9. **`grid` is its own role** (`Role::Grid`, `AriaRole::Grid`): a table role for the counts and positions, a UIA DataGrid and an
+   AT-SPI table to the platforms. `gridcell` stays an alias of the cell role (UIA DataItem, AT-SPI table cell).
+10. **`aria-sort` is in the accessibility snapshot** (`A11yNode::sort`) and reaches UIA (`ItemStatus` and the `sort=` aria property)
+    and AT-SPI (object attribute `sort`). The head cell states it; its sort button keeps the state in its name because focus lands
+    on the button. Android, which has no column sort property, is not mapped.
+11. **Pinned columns stay in view by horizontal `position: sticky`** in the engine (`left`/`right` in px, resolved against the
+    nearest horizontally scrolling ancestor; `scroll-and-gestures-v1` section 6), not by a grid-only mechanism or by splitting
+    each row into zones (which would need synchronized scrollers per row). The scroller is an opt-in part,
+    `DataGridScroll`, so a grid that does not use it is unchanged. The offset is a prop (`pinOffset`, computed by
+    `pin_offset`) because CSS sticky has no "after the previous pinned column" value. Vertical sticky stays out of scope.

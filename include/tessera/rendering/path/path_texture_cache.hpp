@@ -52,10 +52,10 @@ enum class PathTextureError : std::uint8_t {
 // Contract:
 // - `acquire()` returns a cached texture on a hit (no rasterizer call, no device call, no
 //   allocation) and rasterizes + uploads once on a miss.
-// - The returned pointer is stable until `end_frame()` runs after that entry was evicted, or until
-//   `invalidate_all()` / a device loss. Eviction parks the texture (bounded by the cache limits)
-//   so draws already recorded this frame stay valid; past the bound the oldest parked texture is
-//   destroyed early (`Stats::forced_releases`).
+// - The returned pointer is stable until a frame boundary (`advance_frame()` or `end_frame()`)
+//   releases it after its eviction, or until `invalidate_all()` / a device loss. Eviction parks the
+//   texture, however many a frame evicts, so a frame that draws more than the bounds hold stays
+//   valid; the parked ones are outside `bytes` until a boundary destroys them.
 // - Eviction is deterministic: least-recently-used first (a hit moves an entry to the front, a
 //   miss appends at the front), so a fixed request sequence always evicts the same entries.
 // - A dashed document whose phase moves (`dash_phase` given, same `document_geometry_id`, another
@@ -71,20 +71,19 @@ enum class PathTextureError : std::uint8_t {
 class PathTextureCache {
 public:
     struct Stats {
-        std::uint64_t hits = 0;            // acquire() served from the cache
-        std::uint64_t misses = 0;          // acquire() with no entry (including failed uploads)
-        std::uint64_t evictions = 0;       // entries dropped to stay inside the bounds
-        std::uint64_t rasterizations = 0;  // PathRasterizer calls
-        std::uint64_t uploads = 0;         // rhi::Texture creations
-        std::uint64_t invalidations = 0;   // loss/notify/invalidate_all events
-        std::uint64_t forced_releases = 0; // parked textures destroyed early to stay bounded
+        std::uint64_t hits = 0;           // acquire() served from the cache
+        std::uint64_t misses = 0;         // acquire() with no entry (including failed uploads)
+        std::uint64_t evictions = 0;      // entries dropped to stay inside the bounds
+        std::uint64_t rasterizations = 0; // PathRasterizer calls
+        std::uint64_t uploads = 0;        // rhi::Texture creations
+        std::uint64_t invalidations = 0;  // loss/notify/invalidate_all events
         std::uint64_t gpu_rasterizations =
             0; // misses queued on the GPU rasterizer (not in `rasterizations`)
         std::uint64_t gpu_fallbacks = 0; // GPU route chosen but refused (too dense, device error)
         std::uint64_t gpu_documents_encoded = 0; // geometry encodings for the GPU route
         std::uint64_t gpu_document_hits = 0;     // GPU rasters that reused an encoded document
         std::uint32_t entries = 0;
-        std::uint32_t retired = 0; // evicted textures parked until end_frame()
+        std::uint32_t retired = 0; // evicted textures parked until a frame boundary
         std::uint64_t bytes = 0;   // sum of entry pixel bytes
         // Moving dash phases (see the contract above): rasters written into a texture an earlier
         // phase used, and the textures held for them outside `entries`/`bytes`.
@@ -138,12 +137,15 @@ public:
     // CPU.
     [[nodiscard]] std::expected<void, PathTextureError> flush_gpu();
 
-    // Frame boundary: destroys textures that were evicted while their draws could still be pending.
-    // Call after the frame's commands that used this cache's textures have been submitted and are
-    // no longer in flight. Eviction parks the texture (bounded by the cache limits) instead of
-    // destroying it, so a frame may draw more distinct keys than `max_entries` safely as long as
-    // end_frame() runs between frames.
+    // Frame boundary with the GPU idle: destroys every evicted texture. Call only after the
+    // commands that used this cache's textures have been submitted and are no longer in flight.
     void end_frame();
+
+    // The same boundary for a driver that does not wait for the GPU: call it after each frame is
+    // submitted, with the number of frames submitted before that one which are still running
+    // (across every window sharing the cache; frames finish in submission order). It destroys the
+    // textures evicted by frames older than all of the running ones and keeps the rest.
+    void advance_frame(std::uint32_t older_frames_running);
 
     // Drops every entry (textures are destroyed through the RHI). Call before Device::recover().
     void invalidate_all();

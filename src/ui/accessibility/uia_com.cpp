@@ -285,13 +285,24 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::GetPropertyValue(PROPERTYID property, 
                 out->lVal = static_cast<LONG>(element->level);
             }
             return S_OK;
-        // Core-AAM's mapping of `aria-level`; some clients read only this string.
-        case kUiaAriaPropertiesPropertyId:
-            if (element->level != 0) {
-                const std::string properties = "level=" + std::to_string(element->level);
-                return set_bstr(out, properties);
+        // Core-AAM's mapping of `aria-sort`.
+        case kUiaItemStatusPropertyId:
+            if (element->sort != Sort::None) {
+                return set_bstr(out, sort_token(element->sort));
             }
             return S_OK;
+        // Core-AAM's mapping of `aria-level` and `aria-sort`; some clients read only this string.
+        case kUiaAriaPropertiesPropertyId: {
+            std::string properties;
+            if (element->level != 0) {
+                properties = "level=" + std::to_string(element->level);
+            }
+            if (element->sort != Sort::None) {
+                properties += properties.empty() ? "sort=" : ";sort=";
+                properties += sort_token(element->sort);
+            }
+            return properties.empty() ? S_OK : set_bstr(out, properties);
+        }
         default:
             return S_OK; // VT_EMPTY: the provider does not expose this property.
         }

@@ -306,27 +306,21 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     host->observe_render_stages(record_ms, submit_ms);
     slot = (slot + 1) % detail::kFramesInFlight;
     ++stats.frames;
+    // A texture evicted from a cache may still be sampled by a running frame. The caches are shared
+    // by the group, so the other windows' frames count too.
+    // The count includes the frame just submitted, unless the GPU already finished it (and with it
+    // every older one: frames finish in order).
+    const std::uint32_t running = incomplete_frames();
+    const std::uint32_t older_running = running > 0U ? running - 1U : 0U;
     if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {
-        // `slot` now names the older frame; a texture evicted during this frame is only destroyed
-        // once that frame finished, because it may still sample it.
-        vectors->end_frame(!in_flight[slot] || in_flight[slot]->is_complete());
+        vectors->end_frame(older_running);
         const auto cache = vectors->stats();
         stats.vector_gpu_rasterizations = cache.gpu_rasterizations;
         stats.vector_gpu_fallbacks = cache.gpu_fallbacks;
     }
-    if (detail::ImageStack* const images = group->image(); images != nullptr) {
-        // The texture cache is shared by the group, so the other windows' frames count too.
-        bool older_done = !in_flight[slot] || in_flight[slot]->is_complete();
-        for (const WindowHost* const other : group->windows()) {
-            if (other->impl_.get() != this) {
-                for (const auto& frame : other->impl_->in_flight) {
-                    older_done = older_done && (frame == nullptr || frame->is_complete());
-                }
-            }
-        }
-        if (older_done) {
-            images->advance_frame();
-        }
+    if (detail::ImageStack* const images = group->image();
+        images != nullptr && older_running == 0) {
+        images->advance_frame();
     }
     stats.vector_draws = sink()->vector_stats().draws;
     stats.path_draws = sink()->path_stats().draws;

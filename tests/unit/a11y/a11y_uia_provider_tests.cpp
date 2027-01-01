@@ -51,6 +51,7 @@ tessera::ui::a11y::A11ySnapshot scene() {
     item.actions = Action::Press;
     item.states = State::Selected;
     item.level_mut() = 2;
+    item.sort_mut() = tessera::ui::a11y::Sort::Descending;
     A11yNode field = element(Role::TextField, "Email", 10.0F, 420.0F, 200.0F, 28.0F);
     field.actions = Action::SetValue | Action::Focus;
     set_text(field.value_mut(), "a@b");
@@ -73,6 +74,11 @@ bool projection() {
         !expect(button.has_value(), "button projects") ||
         !expect(list.has_value(), "list projects") || !expect(item.has_value(), "item projects") ||
         !expect(field.has_value(), "field projects")) {
+        return false;
+    }
+    if (!expect(item->sort == tessera::ui::a11y::Sort::Descending &&
+                    root->sort == tessera::ui::a11y::Sort::None,
+                "aria-sort projects")) {
         return false;
     }
     if (!expect(item->level == 2 && root->level == 0, "aria-level projects")) {

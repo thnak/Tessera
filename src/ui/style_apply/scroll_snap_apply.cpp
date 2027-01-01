@@ -196,8 +196,10 @@ std::optional<sticky::Inset> sticky_inset(const ComputedStyle& style, PropertyId
     if (!typed) {
         return std::nullopt;
     }
-    const bool zero = typed->tag == ValueTag::Number && typed->as_float() == 0.0f;
-    if (!zero && typed->tag != ValueTag::Percent && typed->tag != ValueTag::Length) {
+    if (typed->tag == ValueTag::Number) {
+        return sticky::Inset{typed->as_float(), false}; // a bare number is px
+    }
+    if (typed->tag != ValueTag::Percent && typed->tag != ValueTag::Length) {
         return std::nullopt;
     }
     const SnapLength length = length_of(style, id, font);

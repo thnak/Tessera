@@ -3562,6 +3562,10 @@ tessera_add_test_executable(paint_transform_tests TEST paint_transform
     SOURCES paint_transform_tests.cpp
     LIBS tessera_style_assign tessera_paint)
 
+tessera_add_test_executable(scene_sticky_tests TEST scene_sticky
+    SOURCES scene_sticky_tests.cpp
+    LIBS tessera_style_assign tessera_paint)
+
 tessera_add_test_executable(scene_style_sync_tests TEST scene_style_sync
     SOURCES scene_style_sync_tests.cpp
     LIBS tessera_style_assign tessera_paint tessera_layout)

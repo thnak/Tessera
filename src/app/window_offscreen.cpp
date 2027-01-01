@@ -10,6 +10,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "window_image.hpp"
 #include "window_impl.hpp"
+#include "window_vector.hpp"
 #include "window_view_transition.hpp"
 
 #include <algorithm>
@@ -54,6 +55,19 @@ void WindowHost::Impl::observe_offscreen() {
     (void)offscreen_pressure.observe(pressure, stats.frames);
 }
 
+std::uint32_t WindowHost::Impl::incomplete_frames() const noexcept {
+    std::uint32_t count = 0;
+    if (group == nullptr) {
+        return count;
+    }
+    for (const WindowHost* const window : group->windows()) {
+        for (const auto& commands : window->impl_->in_flight) {
+            count += commands != nullptr && !commands->is_complete() ? 1U : 0U;
+        }
+    }
+    return count;
+}
+
 void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
     if (view_transition != nullptr) {
         view_transition->trim();
@@ -70,6 +84,11 @@ void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
         if (idle) {
             images->release_retired();
         }
+    }
+    // The same for vector textures; every window's frames are looked at, so a group does too.
+    if (detail::VectorStack* const vectors = vector();
+        vectors != nullptr && incomplete_frames() == 0U) {
+        vectors->release_retired();
     }
     rendering::gpu::Batched2DRenderer* const batched = renderer();
     const bool offscreen_due = sole && batched != nullptr && stats.offscreen_bytes != 0 &&

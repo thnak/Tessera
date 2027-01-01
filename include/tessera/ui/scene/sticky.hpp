@@ -37,13 +37,10 @@ struct Insets {
 // The node is repositioned at once. Returns true when the stored value changed.
 bool set(Node& node, const std::optional<Insets>& insets);
 
-// Layout just wrote `node`'s box (a flow position): forget the shift applied to the old one.
-void layout_wrote(const Node& node) noexcept;
-
 // Repositions the sticky nodes under `root` (root included). Called after layout is applied.
 void update_under(const Node& root);
 
-// Repositions the sticky nodes whose nearest scroll container is `container`. Called when its
+// Repositions the sticky nodes that `container` is the scroller of, on either axis. Called when its
 // offset or scrollport changes.
 void scrolled(const Node& container);
 

@@ -2,10 +2,12 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 #include "tessera/ui/virtual/node_recycler.hpp"
 
 #include <algorithm>
 #include <cassert>
+#include <optional>
 #include <string_view>
 
 namespace tessera::ui::virtualization {
@@ -94,6 +96,8 @@ void clear_node_item_state(Node& node) noexcept {
     node.set_focusable(false);
     node.set_tab_index(0);
     node.set_z_index(0);
+    (void)sticky::set(node, std::nullopt);
+    node.set_sticky(false);
     node.set_paint_outsets(Node::PaintOutsets{});
     node.set_scrollable_x(false);
     node.set_scrollable_y(false);

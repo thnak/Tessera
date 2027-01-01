@@ -62,7 +62,7 @@ void test_role_parsing() {
     check(ui::aria_role_from_name("list item") == ui::AriaRole::ListItem, "list item alias");
     check(ui::aria_role_from_name("none") == ui::AriaRole::Presentation, "none alias");
     check(ui::aria_role_from_name("radiogroup") == ui::AriaRole::Group, "radiogroup alias");
-    check(ui::aria_role_from_name("grid") == ui::AriaRole::Table, "grid alias");
+    check(ui::aria_role_from_name("grid") == ui::AriaRole::Grid, "grid role");
     check(ui::aria_role_from_name("widget") == ui::AriaRole::Generic, "an unknown role is Generic");
     check(ui::aria_role_from_name("") == ui::AriaRole::Generic, "an empty role is Generic");
     check_eq(ui::aria_role_name(ui::AriaRole::RowGroup), "rowgroup", "canonical spelling");

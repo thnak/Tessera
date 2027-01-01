@@ -93,7 +93,6 @@ struct PathTextureCache::Impl {
         bytes = 0;
         phases.clear();
         retired.clear(); // loss/invalidate: nothing recorded against these textures can still run
-        retired_bytes = 0;
         // Queued GPU rasters point at textures that were just destroyed.
         gpu_pending.clear();
         if (gpu != nullptr) {
@@ -101,10 +100,9 @@ struct PathTextureCache::Impl {
         }
     }
 
-    // An evicted texture may still be referenced by a draw already recorded this frame, so it is
-    // parked here until end_frame() instead of being destroyed. The parking lot is bounded by the
-    // cache's own limits; past that the oldest parked texture is destroyed anyway (the pre-existing
-    // behavior), counted in forced_releases.
+    // An evicted texture may still be referenced by a draw already recorded this frame or by a
+    // frame the GPU is running, so it is parked until a frame boundary says those finished. No size
+    // bound: destroying one early leaves the draw list or the GPU with a destroyed texture.
     void retire(Entry& victim) {
         // A texture still waiting for its GPU raster is submitted now, while it is alive, and kept
         // one more frame: the copy into it is in flight after this and may not outlive it.
@@ -113,14 +111,7 @@ struct PathTextureCache::Impl {
         if (awaiting_gpu) {
             (void)submit_pending();
         }
-        retired_bytes += victim.bytes;
-        retired.push_back(Retired{std::move(victim.texture), victim.bytes, awaiting_gpu});
-        while (!retired.empty() &&
-               (retired.size() > config.max_entries || retired_bytes > config.max_bytes)) {
-            retired_bytes -= retired.front().bytes;
-            retired.erase(retired.begin());
-            ++stats.forced_releases;
-        }
+        retired.push_back(Retired{std::move(victim.texture), frame, awaiting_gpu});
     }
 
     void evict_until_fits(std::uint64_t incoming_bytes) {
@@ -326,16 +317,16 @@ struct PathTextureCache::Impl {
     // deterministic for a fixed request sequence.
     struct Retired {
         std::unique_ptr<rhi::Texture> texture;
-        std::uint64_t bytes = 0;
-        bool gpu_inflight =
-            false; // a GPU raster copy into it was just submitted: live one more frame
+        std::uint64_t frame = 0; // boundaries passed when it was parked
+        // A GPU raster copy into it was just submitted: end_frame() keeps it one more time.
+        bool gpu_inflight = false;
     };
+    std::uint64_t frame = 0; // frame boundaries passed (advance_frame)
     PathRenderer* gpu = nullptr;
     RasterRouteConfig route;
     GpuPathDocumentCache documents;          // encoded geometry shared by every size of a path
     std::vector<PathTextureKey> gpu_pending; // keys whose rasters are queued, not yet submitted
     std::vector<Retired> retired;
-    std::uint64_t retired_bytes = 0;
     std::list<Entry> entries;
     std::unordered_map<PathTextureKey, std::list<Entry>::iterator, PathTextureKeyHash> index;
     std::uint64_t bytes = 0;
@@ -433,8 +424,22 @@ void PathTextureCache::end_frame() {
             parked.gpu_inflight = false;
             return false;
         }
-        impl_->retired_bytes -= parked.bytes;
         return true;
+    });
+}
+
+void PathTextureCache::advance_frame(std::uint32_t older_frames_running) {
+    (void)impl_->submit_pending();
+    if (impl_->gpu != nullptr) {
+        impl_->gpu->collect();
+    }
+    // The phase pool assumes only the frame just submitted is unfinished at its boundary.
+    if (older_frames_running == 0U) {
+        impl_->phases.end_epoch();
+    }
+    const std::uint64_t now = impl_->frame++;
+    std::erase_if(impl_->retired, [&](const Impl::Retired& parked) {
+        return parked.frame + older_frames_running < now;
     });
 }
 

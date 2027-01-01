@@ -75,6 +75,24 @@ void run() {
            "start to end moves across the whole row");
     expect(pinned.pin_of(3) == Pin::End && pinned.pin_of(0) == Pin::None, "pin_of");
 
+    ColumnLayout zones(5);
+    (void)zones.set_pin(0, Pin::Start);
+    (void)zones.set_pin(1, Pin::Start);
+    (void)zones.set_pin(3, Pin::End);
+    (void)zones.set_pin(4, Pin::End);
+    tessera::ui::data_grid::ColumnSizing widths(5, 100, 10, 900);
+    (void)widths.set_width(0, 120);
+    (void)widths.set_width(3, 60);
+    using tessera::ui::data_grid::pin_offset;
+    expect(pin_offset(zones, widths, zones.order(), 0, 36) == 36 &&
+               pin_offset(zones, widths, zones.order(), 1, 36) == 156,
+           "a start column is held after the lead and the pinned columns before it");
+    // The end zone reads 4 then 3: a newly pinned column joins the zone's inner edge.
+    expect(pin_offset(zones, widths, zones.order(), 3, 36) == 0 &&
+               pin_offset(zones, widths, zones.order(), 4, 36) == 60,
+           "an end column is held before the pinned columns after it");
+    expect(pin_offset(zones, widths, zones.order(), 2, 36) == 0, "an unpinned column has none");
+
     ColumnLayout empty(0);
     expect(empty.order().empty() && !empty.move_by(0, 1), "an empty layout");
     ColumnLayout one(1);

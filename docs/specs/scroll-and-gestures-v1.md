@@ -443,8 +443,8 @@ behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.m
 
 ## 6. Sticky, anchoring, and focus
 
-- `position: sticky` (`scene/sticky.hpp`): laid out in flow, then kept in the nearest scrollport by
-  its insets, inside its parent, with no relayout; margins, `scroll-padding`, `calc()` not counted.
+- `position: sticky` (`scene/sticky.hpp`): laid out in flow, then kept by its insets in each axis's
+  nearest scrollport, inside its parent, with no relayout; margins, `scroll-padding`, `calc()` not counted.
 - Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; #1861) runs in the layout apply: the
   anchor is the first node wholly inside the scrollport (looking inside a partly visible one), and
   the offset moves so it keeps its visual place, zoom included. `none` on the container or on a

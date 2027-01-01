@@ -6,7 +6,7 @@
 
 // How a scene node sits among its siblings beyond its box: the local transform that acts around the
 // box origin (animation, rotation, scale) and the stacking index (CSS `z-index`, `auto` = 0)
-// (docs/architecture/god-type-audit-v1.md section 3.1). 40 bytes, kept off the node's first cache
+// (docs/architecture/god-type-audit-v1.md section 3.1). 52 bytes, kept off the node's first cache
 // line because most nodes have neither; `NodeHints` carries the two bits that say when they matter.
 //
 // The type stores and compares. Both setters return whether the value changed, and the owner marks
@@ -59,6 +59,17 @@ public:
         sticky_ = value;
         return true;
     }
+    // How far `sticky.cpp` holds the box from where layout put it.
+    [[nodiscard]] float sticky_shift_x() const noexcept {
+        return sticky_shift_x_;
+    }
+    [[nodiscard]] float sticky_shift_y() const noexcept {
+        return sticky_shift_y_;
+    }
+    void set_sticky_shift(float x, float y) noexcept {
+        sticky_shift_x_ = x;
+        sticky_shift_y_ = y;
+    }
 
 private:
     [[nodiscard]] static bool same(const rendering::rhi::Mat3& lhs,
@@ -73,9 +84,12 @@ private:
 
     rendering::rhi::Mat3 transform_;
     int z_index_ = 0;
+    float sticky_shift_x_ = 0.0f;
+    float sticky_shift_y_ = 0.0f;
     bool sticky_ = false;
 };
 
-static_assert(sizeof(NodePlacement) == 44, "NodePlacement is a 36-byte matrix, an int and a flag");
+static_assert(sizeof(NodePlacement) == 52,
+              "NodePlacement is a 36-byte matrix, an int, the sticky shift and a flag");
 
 } // namespace tessera::ui

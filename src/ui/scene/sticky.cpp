@@ -8,31 +8,19 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 namespace tessera::ui::sticky {
 namespace {
 
-struct Entry {
-    Node* node = nullptr;
-    Insets insets;
-    // How far the node's box currently sits from where layout put it.
-    float shift_x = 0.0f;
-    float shift_y = 0.0f;
-};
+// The insets of each sticky node. A grid can hold thousands, so lookups are hashed.
+thread_local std::unordered_map<const Node*, std::pair<Node*, Insets>> g_entries;
 
-thread_local std::vector<Entry> g_entries;
-
-Entry* find(const Node* node) noexcept {
-    const auto found = std::find_if(g_entries.begin(), g_entries.end(),
-                                    [node](const Entry& entry) { return entry.node == node; });
-    return found == g_entries.end() ? nullptr : &*found;
-}
-
-const Node* scroll_container(const Node& node) noexcept {
+const Node* scroll_container(const Node& node, bool horizontal) noexcept {
     for (const Node* at = node.parent(); at != nullptr; at = at->parent()) {
-        if (at->scrollable_x() || at->scrollable_y()) {
+        if (horizontal ? at->scrollable_x() : at->scrollable_y()) {
             return at;
         }
     }
@@ -45,6 +33,50 @@ int depth_of(const Node& node) noexcept {
         ++depth;
     }
     return depth;
+}
+
+// The nearest ancestor with an area (a component host has none), else the parent.
+const Node* containing_block(const Node& node) noexcept {
+    for (const Node* at = node.parent(); at != nullptr; at = at->parent()) {
+        if (at->bounds().width > 0.0f && at->bounds().height > 0.0f) {
+            return at;
+        }
+    }
+    return node.parent();
+}
+
+// One axis of a node's geometry, in the content space of the scroller of that axis.
+struct Span {
+    float start = 0.0f;       // the flow position
+    float block_start = 0.0f; // the containing block's content box
+    float block_end = 0.0f;
+};
+
+Span span_of(const Node& node, const Node& scroller, const Node& block, bool horizontal,
+             float flow) noexcept {
+    const auto along = [horizontal](const rhi::Rect& box) { return horizontal ? box.x : box.y; };
+    // The offset of `node`'s parent space from `to`'s box.
+    const auto offset_to = [&](const Node& to) {
+        float sum = 0.0f;
+        for (const Node* at = node.parent(); at != nullptr && at != &to; at = at->parent()) {
+            sum += along(at->bounds());
+        }
+        return sum;
+    };
+    const float parent_offset = offset_to(scroller);
+    const float block_origin = parent_offset - offset_to(block);
+    const float box = horizontal ? block.bounds().width : block.bounds().height;
+    const float before = horizontal ? block.used_content_left() : block.used_content_top();
+    float size = horizontal ? block.used_content_width() : block.used_content_height();
+    if (&block == &scroller) {
+        // A scroll container's content box spans its whole scrollable content.
+        const float after = size > 0.0f ? std::max(0.0f, box - before - size) : 0.0f;
+        const float content = horizontal ? block.content_width() : block.content_height();
+        size = std::max(box, content) - before - after;
+    } else if (size <= 0.0f) {
+        size = box; // no layout facts (a hand-built scene): the block's box
+    }
+    return Span{parent_offset + flow, block_origin + before, block_origin + before + size};
 }
 
 // One axis, in the scroll container's content coordinates. The start inset wins over the end inset
@@ -70,58 +102,30 @@ float axis_shift(float start, float size, float view_start, float view_end,
     return std::max(shift, std::min(0.0f, block_start - start));
 }
 
-void update(Entry& entry) {
-    Node& node = *entry.node;
+void update(Node& node, const Insets& insets) {
     const rhi::Rect box = node.bounds();
-    const float flow_x = box.x - entry.shift_x;
-    const float flow_y = box.y - entry.shift_y;
+    const float flow_x = box.x - node.sticky_shift_x();
+    const float flow_y = box.y - node.sticky_shift_y();
     float shift_x = 0.0f;
     float shift_y = 0.0f;
-    if (const Node* scroller = scroll_container(node)) {
-        const Node& parent = *node.parent();
-        // The parent's origin in the scroller's content space.
-        float origin_x = 0.0f;
-        float origin_y = 0.0f;
-        for (const Node* at = &parent; at != scroller; at = at->parent()) {
-            origin_x += at->bounds().x;
-            origin_y += at->bounds().y;
-        }
-        // The containing block: the parent's content box. A scroll container's own content box
-        // spans its whole scrollable content, not just the visible part.
-        const float left = parent.used_content_left();
-        const float top = parent.used_content_top();
-        float width = parent.used_content_width();
-        float height = parent.used_content_height();
-        if (&parent == scroller) {
-            const float pad_right =
-                width > 0.0f ? std::max(0.0f, parent.bounds().width - left - width) : 0.0f;
-            const float pad_bottom =
-                height > 0.0f ? std::max(0.0f, parent.bounds().height - top - height) : 0.0f;
-            width = std::max(parent.bounds().width, parent.content_width()) - left - pad_right;
-            height = std::max(parent.bounds().height, parent.content_height()) - top - pad_bottom;
-        } else if (width <= 0.0f || height <= 0.0f) {
-            // No layout facts (a hand-built scene): the parent's box.
-            width = parent.bounds().width;
-            height = parent.bounds().height;
-        }
+    if (const Node* scroller = scroll_container(node, true)) {
+        const Span span = span_of(node, *scroller, *containing_block(node), true, flow_x);
         const float zoom = scroller->zoom() > 0.0f ? scroller->zoom() : 1.0f;
-        if (scroller->scrollable_y()) {
-            const float view = (scroller->scroll_y() + scroller->scrollport_top()) / zoom;
-            shift_y = axis_shift(origin_y + flow_y, box.height, view,
-                                 view + scrollport_height(*scroller) / zoom, entry.insets.top,
-                                 entry.insets.bottom, origin_y + top, origin_y + top + height);
-        }
-        if (scroller->scrollable_x()) {
-            const float view = (scroller->scroll_x() + scroller->scrollport_left()) / zoom;
-            shift_x = axis_shift(origin_x + flow_x, box.width, view,
-                                 view + scrollport_width(*scroller) / zoom, entry.insets.left,
-                                 entry.insets.right, origin_x + left, origin_x + left + width);
-        }
+        const float view = (scroller->scroll_x() + scroller->scrollport_left()) / zoom;
+        shift_x = axis_shift(span.start, box.width, view, view + scrollport_width(*scroller) / zoom,
+                             insets.left, insets.right, span.block_start, span.block_end);
     }
-    entry.shift_x = shift_x;
-    entry.shift_y = shift_y;
+    if (const Node* scroller = scroll_container(node, false)) {
+        const Span span = span_of(node, *scroller, *containing_block(node), false, flow_y);
+        const float zoom = scroller->zoom() > 0.0f ? scroller->zoom() : 1.0f;
+        const float view = (scroller->scroll_y() + scroller->scrollport_top()) / zoom;
+        shift_y =
+            axis_shift(span.start, box.height, view, view + scrollport_height(*scroller) / zoom,
+                       insets.top, insets.bottom, span.block_start, span.block_end);
+    }
+    node.set_sticky_shift(shift_x, shift_y);
     // Marks Paint|Render only when the box moved, so a resting scene stays clean.
-    node.set_bounds(rhi::Rect{flow_x + shift_x, flow_y + shift_y, box.width, box.height});
+    node.set_bounds(rhi::Rect{flow_x, flow_y, box.width, box.height});
 }
 
 // Updates the entries `wanted` accepts, outermost first: an inner sticky box is placed inside its
@@ -135,16 +139,16 @@ template<class Wanted> void update_matching(Wanted&& wanted) {
     thread_local std::vector<std::pair<int, Node*>> scratch;
     std::vector<std::pair<int, Node*>> order = std::move(scratch);
     order.clear();
-    for (const Entry& entry : g_entries) {
-        if (wanted(*entry.node)) {
-            order.emplace_back(depth_of(*entry.node), entry.node);
+    for (const auto& [key, entry] : g_entries) {
+        if (wanted(*key)) {
+            order.emplace_back(depth_of(*key), entry.first);
         }
     }
     std::sort(order.begin(), order.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
     for (const auto& item : order) {
-        if (Entry* entry = find(item.second)) {
-            update(*entry);
+        if (const auto found = g_entries.find(item.second); found != g_entries.end()) {
+            update(*item.second, found->second.second);
         }
     }
     scratch = std::move(order);
@@ -156,35 +160,30 @@ bool set(Node& node, const std::optional<Insets>& insets) {
     if (!insets && !node.sticky()) {
         return false; // the common case, answered without a search
     }
-    Entry* entry = find(&node);
+    const auto found = g_entries.find(&node);
     if (!insets) {
-        if (entry != nullptr) {
-            const rhi::Rect box = node.bounds();
-            node.set_bounds(
-                rhi::Rect{box.x - entry->shift_x, box.y - entry->shift_y, box.width, box.height});
-            forget(&node);
+        if (found == g_entries.end()) {
+            return false; // a component host lifted by the style sync, not a sticky box itself
         }
+        const rhi::Rect box = node.bounds();
+        const rhi::Rect flow{box.x - node.sticky_shift_x(), box.y - node.sticky_shift_y(),
+                             box.width, box.height};
+        g_entries.erase(found);
+        node.set_sticky_shift(0.0f, 0.0f);
+        node.set_bounds(flow);
         node.set_sticky(false);
         return true;
     }
-    if (entry == nullptr) {
+    if (found == g_entries.end()) {
         node.set_sticky(true);
-        g_entries.push_back(Entry{&node, *insets});
-        entry = &g_entries.back();
-    } else if (entry->insets == *insets) {
+        g_entries.emplace(&node, std::pair{&node, *insets});
+    } else if (found->second.second == *insets) {
         return false;
     } else {
-        entry->insets = *insets;
+        found->second.second = *insets;
     }
-    update(*entry);
+    update(node, *insets);
     return true;
-}
-
-void layout_wrote(const Node& node) noexcept {
-    if (Entry* entry = find(&node)) {
-        entry->shift_x = 0.0f;
-        entry->shift_y = 0.0f;
-    }
 }
 
 void update_under(const Node& root) {
@@ -199,12 +198,16 @@ void update_under(const Node& root) {
 }
 
 void scrolled(const Node& container) {
-    update_matching(
-        [&container](const Node& node) { return scroll_container(node) == &container; });
+    update_matching([&container](const Node& node) {
+        return scroll_container(node, true) == &container ||
+               scroll_container(node, false) == &container;
+    });
 }
 
 void forget(const Node* node) noexcept {
-    std::erase_if(g_entries, [node](const Entry& entry) { return entry.node == node; });
+    if (!g_entries.empty()) {
+        g_entries.erase(node);
+    }
 }
 
 std::size_t size() noexcept {
@@ -212,3 +215,25 @@ std::size_t size() noexcept {
 }
 
 } // namespace tessera::ui::sticky
+
+namespace tessera::ui {
+
+void NodeGeometryApi::set_sticky_shift(float x, float y) {
+    Node& self = node();
+    if (NodePlacement* placed = self.parts_->find<NodePlacement>()) {
+        placed->set_sticky_shift(x, y);
+    }
+}
+
+void NodeGeometryApi::set_sticky(bool sticky) {
+    Node& self = node();
+    const bool changed = self.write_slot<NodePlacement>(
+        [&](NodePlacement& placement) { return placement.set_sticky(sticky); });
+    if (!changed) {
+        return;
+    }
+    self.hints_.set_has_z_index(sticky || self.peek<NodePlacement>().z_index() != 0);
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+}
+
+} // namespace tessera::ui

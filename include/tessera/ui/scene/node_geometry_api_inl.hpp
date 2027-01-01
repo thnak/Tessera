@@ -37,6 +37,14 @@ inline bool NodeGeometryApi::sticky() const {
     const auto& self = node();
     return self.hints_.has_z_index() && self.peek<NodePlacement>().sticky();
 }
+
+inline float NodeGeometryApi::sticky_shift_x() const {
+    return sticky() ? node().peek<NodePlacement>().sticky_shift_x() : 0.0f;
+}
+
+inline float NodeGeometryApi::sticky_shift_y() const {
+    return sticky() ? node().peek<NodePlacement>().sticky_shift_y() : 0.0f;
+}
 inline PaintOutsets NodeGeometryApi::paint_outsets() const {
     return node().peek<NodeDecor>().paint.outsets();
 }

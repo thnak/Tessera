@@ -4243,6 +4243,7 @@ struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TablePo
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Action
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Live
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Role
+enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Sort
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::State
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yIndex
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPositionSource
@@ -4259,6 +4260,7 @@ function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::name_
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_amp
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_pipe
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::role_from_string
+function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::sort_token
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::to_string
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::value_of
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kInvalidIndex
@@ -4475,6 +4477,7 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaInvokePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsEnabledPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsOffscreenPropertyId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaItemStatusPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaLevelPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaNamePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemIsSelectedPropertyId
@@ -6205,6 +6208,7 @@ enum include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::EditOutc
 header include/tessera/ui/data_grid/column_layout.hpp
 class include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::ColumnLayout
 enum include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::Pin
+function include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::pin_offset
 
 header include/tessera/ui/data_grid/column_sizing.hpp
 class include/tessera/ui/data_grid/column_sizing.hpp tessera::ui::data_grid::ColumnSizing
@@ -7788,7 +7792,6 @@ header include/tessera/ui/scene/sticky.hpp
 struct include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::Inset
 struct include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::Insets
 function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::forget
-function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::layout_wrote
 function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::scrolled
 function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::set
 function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::size
@@ -9435,6 +9438,7 @@ prop packages/tessera-ui/DataGridCell.tsx DataGridCell.align
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.children
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.colIndex
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.pin
+prop packages/tessera-ui/DataGridCell.tsx DataGridCell.pinOffset
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.width
 
 component packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell
@@ -9448,6 +9452,7 @@ prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onMove
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onResize
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onSort
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.pin
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.pinOffset
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.reorderable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizeLabel
@@ -9469,6 +9474,7 @@ prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.colIndex
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.label
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.onActivate
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.pin
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.pinOffset
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.width
 
 component packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow
@@ -9489,6 +9495,9 @@ prop packages/tessera-ui/DataGridRow.tsx DataGridRow.onSelect
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.rowId
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selectable
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selected
+
+component packages/tessera-ui/DataGridScroll.tsx DataGridScroll
+prop packages/tessera-ui/DataGridScroll.tsx DataGridScroll.children
 
 component packages/tessera-ui/DatePicker.tsx DatePicker
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearLabel

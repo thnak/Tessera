@@ -53,7 +53,7 @@ int main() {
     for (const char* file :
          {"PaginationPage.tsx", "Pagination.tsx", "DataGridCell.tsx", "DataGridRow.tsx",
           "DataGridHeadCell.tsx", "DataGridHeader.tsx", "DataGrid.tsx", "DataGridNavRow.tsx",
-          "DataGridNavCell.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
+          "DataGridScroll.tsx", "DataGridNavCell.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("data_grid");

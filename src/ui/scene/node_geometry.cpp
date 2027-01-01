@@ -92,10 +92,14 @@ const NodeClip& NodeGeometryApi::clip_shape() const {
 
 void NodeGeometryApi::set_bounds(const rhi::Rect& bounds) {
     Node& self = node();
-    if (same_rect(self.bounds_, bounds)) {
+    rhi::Rect next = bounds;
+    // A sticky node is given its flow box and keeps its shift (sticky.cpp).
+    next.x += self.sticky_shift_x();
+    next.y += self.sticky_shift_y();
+    if (same_rect(self.bounds_, next)) {
         return;
     }
-    self.bounds_ = bounds;
+    self.bounds_ = next;
     self.mark_dirty(Dirty::Paint | Dirty::Render);
     // Insets are stored relative to the box; a smaller box can make them exceed it, and the new
     // viewport can lower the maximum offset. Re-clamping the offset raises its own damage when it
@@ -138,17 +142,6 @@ void NodeGeometryApi::set_z_index(int z_index) {
         return;
     }
     self.hints_.set_has_z_index(z_index != 0 || self.peek<NodePlacement>().sticky());
-    self.mark_dirty(Dirty::Paint | Dirty::Render);
-}
-
-void NodeGeometryApi::set_sticky(bool sticky) {
-    Node& self = node();
-    const bool changed = self.write_slot<NodePlacement>(
-        [&](NodePlacement& placement) { return placement.set_sticky(sticky); });
-    if (!changed) {
-        return;
-    }
-    self.hints_.set_has_z_index(sticky || self.peek<NodePlacement>().z_index() != 0);
     self.mark_dirty(Dirty::Paint | Dirty::Render);
 }
 
