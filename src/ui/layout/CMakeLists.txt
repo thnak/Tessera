@@ -3,6 +3,7 @@
 add_library(tessera_layout STATIC
     anonymous_table.cpp
     apply_layout.cpp
+    calc_length.cpp
     scroll_content.cpp
     container_query_tracker.cpp
     context/block_context.cpp

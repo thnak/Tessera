@@ -127,16 +127,20 @@ struct NodeIdentity {
     // a write marks no dirty domain. In the identity line's spare bytes, so it costs no allocation.
     float used_content_width = 0.0f;
     float used_content_height = 0.0f;
+    // Where the content box starts inside the border box (padding plus border on the left and
+    // top), from the same layout.
+    float used_content_left = 0.0f;
+    float used_content_top = 0.0f;
 };
 
 // A slot never exceeds one line. The element id and the class list became four-byte handles
 // (ADR-086 slice 4), `touch_action` fits in the padding that alignment already left, and the
-// used content-box size fits the remaining tail padding, so the slot is 56 bytes on a 64-bit
-// target. The block places every slot at a multiple of 64 bytes regardless of its size, so the
-// spare bytes cost nothing and the rest of the layout is unchanged.
+// used content box fills the rest of the line, so the slot is 64 bytes on a 64-bit target. The
+// block places every slot at a multiple of 64 bytes regardless of its size, so the bytes cost
+// nothing and the rest of the layout is unchanged.
 static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(NodeIdentity) == 56, "the identity slot leaves 8 bytes of its line free");
+static_assert(sizeof(NodeIdentity) == 64, "the identity slot is exactly one cache line");
 #endif
 
 struct NodeDecor {

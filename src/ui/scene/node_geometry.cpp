@@ -32,6 +32,17 @@ void NodeGeometryApi::set_used_content_size(float width, float height) {
     identity.used_content_height = height;
 }
 
+void NodeGeometryApi::set_used_content_origin(float left, float top) {
+    Node& self = node();
+    NodeIdentity& identity = self.parts_->identity();
+    if (identity.used_content_left == left && identity.used_content_top == top) {
+        return;
+    }
+    identity.used_content_left = left;
+    identity.used_content_top = top;
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+}
+
 void NodeGeometryApi::set_text_fits_box(bool fits) {
     Node& self = node();
     if (self.hints_.text_fits_box() == fits) {

@@ -60,6 +60,9 @@ ContentsForwarding::MarginEdge declared_margin(const ComputedStyle& computed, st
     case Length::Kind::Percent:
         out = {length->value, ContentsForwarding::MarginEdge::Kind::Percent};
         break;
+    case Length::Kind::Calc:
+        out = {length->value, ContentsForwarding::MarginEdge::Kind::Calc};
+        break;
     case Length::Kind::Auto:
         out = {0.0f, ContentsForwarding::MarginEdge::Kind::Auto};
         break;
@@ -75,6 +78,8 @@ Length margin_edge_length(const ContentsForwarding::MarginEdge& edge) {
         return Length::points(edge.value);
     case ContentsForwarding::MarginEdge::Kind::Percent:
         return Length::percent(edge.value);
+    case ContentsForwarding::MarginEdge::Kind::Calc:
+        return Length{Length::Kind::Calc, edge.value};
     case ContentsForwarding::MarginEdge::Kind::Auto:
         return Length::auto_value();
     case ContentsForwarding::MarginEdge::Kind::Undeclared:

@@ -1979,6 +1979,12 @@ tessera_add_test_executable(length_math_tests TEST length_math
     SOURCES length_math_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# Math functions that mix a percentage with other units in box lengths, and the paint side of a
+# padding that needs layout (the `9cqw` title report).
+tessera_add_test_executable(calc_percent_tests TEST calc_percent
+    SOURCES calc_percent_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # A host drives its scheduler's `NavController`: the initial route, the frame-boundary publish and
 # the opt-out.
 tessera_add_test_executable(route_driver_tests TEST route_driver

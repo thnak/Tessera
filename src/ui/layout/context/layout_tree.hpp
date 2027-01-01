@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "calc_length.hpp"
 #include "context/context_counters.hpp"
 #include "context/layout_node.hpp"
 #include "context/layout_node_pool.hpp"
@@ -145,6 +146,16 @@ public:
     // not move). Records a style change for the size-stable keep.
     void assign_style(LayoutNode& node, ContextKind kind, const ResolvedStyle& style,
                       std::uint64_t digest);
+    // What keeps the `Calc` lengths of `node`'s style valid (calc_length.hpp). Held here, not in
+    // the style: almost no node has one, and the node budget is fixed. Set after the style it
+    // belongs to, so the one it replaces outlives the comparison of the two.
+    void set_calc_hold(const LayoutNode& node, const CalcHold& hold) {
+        if (hold.refs != nullptr) {
+            calc_holds_.insert_or_assign(&node, hold);
+        } else if (!calc_holds_.empty()) {
+            calc_holds_.erase(&node);
+        }
+    }
     // Clears `node`'s cache, marks it dirty and marks its ancestors child-dirty up to the first
     // one already marked. The ancestors' caches are not cleared (the size-stable rule of slice 3
     // may keep them); a child-dirty node is not answered from its cache until it is laid out again.
@@ -224,6 +235,8 @@ private:
 
     LayoutNodePool pool_;
     std::unordered_map<std::uint64_t, LayoutNode*> nodes_;
+    // By node address: a released slot's entry goes with it, and `compact` moves it.
+    std::unordered_map<const LayoutNode*, CalcHold> calc_holds_;
     std::array<ContextFn, kContextKindCount> contexts_{};
     std::array<KeepFn, kContextKindCount> keep_{};
     ContextCounters counters_;

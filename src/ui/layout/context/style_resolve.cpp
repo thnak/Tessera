@@ -184,6 +184,7 @@ DisplayKind resolve_display(const ComputedStyle& computed) {
 ContentsForwarding forward_contents(const ComputedStyle& computed,
                                     const LayoutViewport& element_viewport,
                                     const ContentsForwarding& inherited) {
+    CalcScope calc;
     ContentsForwarding out = inherited;
     float grow = 0.0f;
     float shrink = 0.0f;
@@ -202,11 +203,16 @@ ContentsForwarding forward_contents(const ComputedStyle& computed,
             out.margin[i] = edge;
         }
     }
+    out.calc = calc.take(inherited.calc);
     return out;
 }
 
 ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport& element_viewport,
-                            const ContentsForwarding& inherited) {
+                            const ContentsForwarding& inherited, CalcHold* calc) {
+    std::optional<CalcScope> scope;
+    if (calc != nullptr) {
+        scope.emplace();
+    }
     ResolvedStyle out;
     const DisplayKind display = resolve_display(computed);
     out.contents = display == DisplayKind::Contents;
@@ -453,6 +459,9 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     out.order = order_value_of(computed);
     out.sizes_to_content =
         detail::is_property_keyword(computed, style::PropertyId::FieldSizing, "content");
+    if (scope) {
+        *calc = scope->take(inherited.calc);
+    }
     return out;
 }
 

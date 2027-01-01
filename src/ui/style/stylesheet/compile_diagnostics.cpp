@@ -11,8 +11,9 @@
 namespace tessera::ui::style::detail {
 namespace {
 
-// A length that keeps a constant or a context-dependent math function: what neither typing keeps (a
-// percentage mixed with another unit) would otherwise do nothing, silently. `var()`, `env()` and
+// A length that keeps a constant or a context-dependent math function: one that no typing keeps
+// (a percentage where there is no basis, operands that are not a length) would otherwise do
+// nothing, silently. `var()`, `env()` and
 // `anchor()` resolve later.
 bool is_box_length(std::string_view property) {
     constexpr std::string_view kNames[] = {
@@ -51,8 +52,7 @@ void diagnose_unfolded_math(const std::vector<Declaration>& declarations,
         }
         out.push_back(StyleDiagnostic{
             StyleDiagnosticKind::UnsupportedValue, declaration.offset, declaration.property,
-            "this math function has no effect: a percentage cannot be mixed with another unit "
-            "here (except in font-size), and the operands must add up to a length"});
+            "this math function has no effect: the operands must add up to a length"});
     }
 }
 

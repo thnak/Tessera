@@ -77,6 +77,7 @@ constexpr const char* kBoxes = R"(
 .inner { width: 10px; height: 10px; }
 .neg { height: calc(10px - 5vh); width: 10px; }
 .pct { width: calc(100% - 8px); height: 10px; }
+.bad { width: calc(10px * 1vw); height: 10px; }
 .plain { height: 10px; width: 10px; }
 .em { font-size: 20px; height: calc(1em + 1vh); }
 )";
@@ -99,7 +100,7 @@ void box_lengths(const tessera::ui::style::CompiledStyleSheet& sheet) {
     expect_near("padding calc(1vw + 2px)", inner.bounds().x - padded.bounds().x, 6.0f);
     expect_near("a negative height clamps to zero", negative.bounds().height, 0.0f);
     expect_near("calc(1em + 1vh)", em.bounds().height, 26.0f);
-    (void)percent;
+    expect_near("calc(100% - 8px)", percent.bounds().width, 392.0f);
 
     const std::uint64_t restyled = f.resize(1000.0f, 400.0f);
     expect_near("clamp height after resize", clamped.bounds().height, 300.0f);
@@ -108,6 +109,7 @@ void box_lengths(const tessera::ui::style::CompiledStyleSheet& sheet) {
     expect_near("max() after resize", least.bounds().width, 100.0f);
     expect_near("padding after resize", inner.bounds().x - padded.bounds().x, 12.0f);
     expect_near("calc(1em + 1vh) after resize", em.bounds().height, 24.0f);
+    expect_near("calc(100% - 8px) after resize", percent.bounds().width, 992.0f);
     // Box lengths re-resolve in layout: only the root, whose size moved, restyles.
     if (restyled > 1) {
         tessera::testing::err() << "length_math: a resize with viewport box lengths restyled "
@@ -257,11 +259,12 @@ void tree_rebuild(const tessera::ui::style::CompiledStyleSheet& sheet) {
 int main() {
     const auto boxes = compile_stylesheet(kBoxes);
     box_lengths(boxes);
-    // The one math function with no effect (a percentage mixed with px) says so.
+    // The one math function with no effect (two lengths multiplied) says so.
     std::size_t diagnosed = 0;
     for (const auto& diagnostic : boxes.diagnostics()) {
         diagnosed += diagnostic.property == "width" ? 1 : 0;
     }
+    // `.pct` is not diagnosed: a percentage mixed with px works.
     if (diagnosed != 1) {
         tessera::testing::err() << "length_math: " << diagnosed << " width diagnostics\n";
         ++failures;

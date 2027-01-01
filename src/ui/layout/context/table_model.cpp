@@ -93,7 +93,8 @@ void TableLayout::add_cell(LayoutNode& node, int row) {
     cell.row_span = std::min<int>(static_cast<int>(node.row_span), kMaxSpan);
     if (node.style.width.is_points()) {
         cell.fixed_width = std::max(0.0f, node.style.width.value);
-    } else if (node.style.width.is_percent()) {
+    } else if (node.style.width.kind == Length::Kind::Percent) {
+        // A math function mixing a percentage sizes a column as `auto` (CSS Tables 3).
         cell.percent_width = std::max(0.0f, node.style.width.value);
     }
     cells_.push_back(cell);
@@ -156,7 +157,7 @@ void TableLayout::add_columns(LayoutNode& node, bool group) {
         ColumnSpec spec;
         if (source.style.width.is_points()) {
             spec.fixed = std::max(0.0f, source.style.width.value);
-        } else if (source.style.width.is_percent()) {
+        } else if (source.style.width.kind == Length::Kind::Percent) {
             spec.percent = std::max(0.0f, source.style.width.value);
         }
         return spec;

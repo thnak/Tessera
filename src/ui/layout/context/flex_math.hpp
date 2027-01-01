@@ -268,7 +268,7 @@ inline float bound_axis(const ResolvedStyle& style, FlexDirection axis, float va
 [[nodiscard]] inline float resolve_flex_basis(const ResolvedStyle& style, FlexDirection axis,
                                               float reference_length, float owner_width) noexcept {
     const Length& basis = style.flex_basis;
-    const bool definite = basis.kind == Length::Kind::Points || basis.kind == Length::Kind::Percent;
+    const bool definite = basis.is_defined();
     const float value = definite ? resolve_length(basis, reference_length) : kUndefined;
     if (style.box_sizing == BoxSizing::BorderBox) {
         return value;

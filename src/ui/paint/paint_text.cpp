@@ -5,6 +5,7 @@
 // same line boxes the layout produced; it never shapes or lays out text itself.
 
 #include "lcd_text_sink.hpp"
+#include "paint_content.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
 #include "paint_selection.hpp"
@@ -77,10 +78,8 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     }
 
     const ParsedPaintStyle& parsed_style = detail::parsed_paint_style(style);
-    const float padding_left = parsed_style.padding_left;
-    const float padding_right = parsed_style.padding_right;
-    const float padding_top = parsed_style.padding_top;
-    const float padding_bottom = parsed_style.padding_bottom;
+    const auto [padding_left, padding_top, padding_right, padding_bottom] =
+        detail::used_padding(node, parsed_style);
     const float content_width = std::max(0.0f, rect.width - padding_left - padding_right);
     float content_height = std::max(0.0f, rect.height - padding_top - padding_bottom);
     const float content_x = rect.x + padding_left;

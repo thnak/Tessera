@@ -274,27 +274,28 @@ LayoutNode* sync_node(SyncScope& scope, const LayoutInput& input, const LayoutVi
     const std::uint64_t digest = style_digest_for(input, kind, inherited, fill, base);
     const bool style_changed = created || node->kind != kind || node->style_digest != digest;
     if (style_changed) {
-        ResolvedStyle style;
+        HeldStyle held;
         bool resolved = false;
         if (scope.style_memo != nullptr) {
             if (const auto found = scope.style_memo->find(digest);
                 found != scope.style_memo->end()) {
-                style = found->second;
+                held = found->second;
                 resolved = true;
             }
         }
         if (!resolved) {
-            style = resolve_style(input.style, element, inherited);
-            apply_parent_fill(style, fill);
+            held.style = resolve_style(input.style, element, inherited, &held.calc);
+            apply_parent_fill(held.style, fill);
             if (scope.style_memo != nullptr) {
-                scope.style_memo->emplace(digest, style);
+                scope.style_memo->emplace(digest, held);
             }
         }
         const bool page = scope.viewport.width >= 0.0f && scope.viewport.height >= 0.0f;
         if (is_root && page) {
-            apply_root_page(style, scope.viewport.height);
+            apply_root_page(held.style, scope.viewport.height);
         }
-        tree.assign_style(*node, kind, style, digest);
+        tree.assign_style(*node, kind, held.style, digest);
+        tree.set_calc_hold(*node, held.calc);
     }
     const bool text_changed = sync_text(*node, input, style_changed);
     if ((text_changed || table_changed) && !style_changed) {

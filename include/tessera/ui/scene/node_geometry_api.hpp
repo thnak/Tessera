@@ -113,6 +113,13 @@ public:
     void set_used_content_size(float width, float height);
     [[nodiscard]] float used_content_width() const;
     [[nodiscard]] float used_content_height() const;
+    // Where that content box starts: the left and top padding plus border layout applied, 0 until a
+    // layout reached the node. Paint reads them for a padding it cannot resolve from the style
+    // alone (a percentage, a container or viewport unit, a math function). A change marks paint,
+    // since a box of a fixed size keeps its bounds when only its padding moves.
+    void set_used_content_origin(float left, float top);
+    [[nodiscard]] float used_content_left() const;
+    [[nodiscard]] float used_content_top() const;
 
     [[nodiscard]] rhi::Mat3 world_transform() const;
     // `world_transform` for a node that has a transform of its own (the general product).

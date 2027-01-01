@@ -8,6 +8,7 @@
 
 #include "context/context_counters.hpp"
 #include "context/resolved_style.hpp"
+#include "context/style_resolve.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cstddef>
@@ -93,7 +94,7 @@ private:
     // One `ResolvedStyle` per layout digest the store has seen (a digest always names the same
     // projection), so the sync's cold/restyle walk resolves once per distinct computed style
     // instead of once per node. Cleared when the store is rebuilt.
-    std::unordered_map<std::uint64_t, ResolvedStyle> style_memo_;
+    std::unordered_map<std::uint64_t, HeldStyle> style_memo_;
 };
 
 } // namespace tessera::ui::layout::ctx

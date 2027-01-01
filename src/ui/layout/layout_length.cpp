@@ -3,6 +3,7 @@
 // Reading a computed CSS length (layout_length.hpp). ADR-085 slice 7f: every length is typed, so
 // this resolves the typed unit against the layout viewport with no text parse.
 
+#include "calc_length.hpp"
 #include "layout_length.hpp"
 #include "layout_style.hpp"
 #include "tessera/foundation/value/aggregate_values.hpp"
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 namespace tessera::ui::layout {
 
@@ -68,6 +70,35 @@ bool allows_negative(style::PropertyId id) noexcept {
     }
 }
 
+// A function that mixes a percentage waits for layout: every other operand becomes px here.
+std::optional<Length> percent_math_length(const style::LengthMathValue& math, style::PropertyId id,
+                                          const LayoutViewport& viewport) {
+    style::LengthMathValue program = math;
+    style::LengthDependencies used;
+    const style::LengthContext context = context_of(viewport);
+    bool valid = true;
+    for (style::LengthMathOp& op : program.ops) {
+        if (op.code != style::LengthMathOp::Code::Length) {
+            continue;
+        }
+        const auto points = style::resolve_length_unit(op.unit, op.value, context, used);
+        valid = valid && points.has_value();
+        op.value = points.value_or(0.0f);
+        op.unit = style::Unit::Px;
+    }
+    if (used.viewport) {
+        ++g_viewport_unit_reads;
+    }
+    if (!valid) {
+        return std::nullopt;
+    }
+    const Length length = make_calc_length(std::move(program), !allows_negative(id));
+    if (length.kind == Length::Kind::Invalid) {
+        return std::nullopt;
+    }
+    return length;
+}
+
 std::optional<Length> math_length(const ComputedStyle& style, style::PropertyId id,
                                   const LayoutViewport& viewport) {
     const style::AggregateValue* aggregate = style.aggregate(id);
@@ -75,6 +106,9 @@ std::optional<Length> math_length(const ComputedStyle& style, style::PropertyId 
         aggregate != nullptr ? std::get_if<style::LengthMathValue>(aggregate) : nullptr;
     if (math == nullptr) {
         return std::nullopt;
+    }
+    if (math->has_percent()) {
+        return percent_math_length(*math, id, viewport);
     }
     style::LengthDependencies used;
     const auto points = style::evaluate_length_math(*math, context_of(viewport), used);

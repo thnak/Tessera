@@ -3,6 +3,7 @@
 #pragma once
 
 #include "paint_properties.hpp"
+#include "tessera/ui/scene/node.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -11,18 +12,55 @@
 // placement rule, and images must not drift from vectors. Not installed.
 namespace tessera::ui::paint::detail {
 
+struct Padding {
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+};
+
+// The padding paint draws `node`'s content inside. A side the style resolves by itself is the
+// parsed value. A percentage, a container or viewport unit, `em` or a math function needs the box
+// it was resolved against, so it is what layout applied: the node's content insets less the border.
+// A node no layout has reached keeps the parsed value.
+[[nodiscard]] inline Padding used_padding(const Node& node, const ParsedPaintStyle& parsed) {
+    Padding out{parsed.padding_left, parsed.padding_top, parsed.padding_right,
+                parsed.padding_bottom};
+    if (parsed.relative_padding == 0) {
+        return out;
+    }
+    const float left = node.used_content_left();
+    const float top = node.used_content_top();
+    const float width = node.used_content_width();
+    const float height = node.used_content_height();
+    if (left == 0.0f && top == 0.0f && width == 0.0f && height == 0.0f) {
+        return out;
+    }
+    const rhi::Rect& bounds = node.bounds();
+    if ((parsed.relative_padding & kPadLeft) != 0) {
+        out.left = std::max(0.0f, left - parsed.border_left);
+    }
+    if ((parsed.relative_padding & kPadTop) != 0) {
+        out.top = std::max(0.0f, top - parsed.border_top);
+    }
+    if ((parsed.relative_padding & kPadRight) != 0) {
+        out.right = std::max(0.0f, bounds.width - left - width - parsed.border_right);
+    }
+    if ((parsed.relative_padding & kPadBottom) != 0) {
+        out.bottom = std::max(0.0f, bounds.height - top - height - parsed.border_bottom);
+    }
+    return out;
+}
+
 // The node's padded content box (border box inset by padding-*), the rect a content payload is
 // painted into. Empty when the insets consume the box.
-[[nodiscard]] inline std::optional<rhi::Rect> content_box(const style::ComputedStyle& style,
-                                                          const rhi::Rect& border_box) {
+[[nodiscard]] inline std::optional<rhi::Rect>
+content_box(const Node& node, const style::ComputedStyle& style, const rhi::Rect& border_box) {
     if (border_box.width <= 0.0f || border_box.height <= 0.0f) {
         return std::nullopt;
     }
-    const ParsedPaintStyle& parsed = parsed_paint_style(style);
-    const float padding_left = parsed.padding_left;
-    const float padding_right = parsed.padding_right;
-    const float padding_top = parsed.padding_top;
-    const float padding_bottom = parsed.padding_bottom;
+    const auto [padding_left, padding_top, padding_right, padding_bottom] =
+        used_padding(node, parsed_paint_style(style));
     const float width = std::max(0.0f, border_box.width - padding_left - padding_right);
     const float height = std::max(0.0f, border_box.height - padding_top - padding_bottom);
     if (width <= 0.0f || height <= 0.0f) {

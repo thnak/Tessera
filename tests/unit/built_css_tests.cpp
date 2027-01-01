@@ -105,8 +105,8 @@ void constant_math_folds() {
     const auto opacity = parse_typed_value(PropertyId::Opacity, "50%", tables);
     check(opacity && opacity->tag == ValueTag::Number && near(opacity->as_float(), 0.5f),
           "a percent opacity is a number");
-    check(!parse_typed_value(PropertyId::Width, "calc(100% - 8px)", tables),
-          "mixed units stay unfolded");
+    const auto mixed = parse_typed_value(PropertyId::Width, "calc(100% - 8px)", tables);
+    check(mixed && mixed->tag == ValueTag::Ref, "mixed units stay unfolded, for layout");
 }
 
 void declarations_are_accepted() {
@@ -139,10 +139,10 @@ void unsupported_forms_are_reported() {
     expect_value(style_of(nested, {"b"}), "z-index", "5");
 
     const CompiledStyleSheet math = compile_stylesheet(R"(
-        .a { width: calc(100% - 8px); }
+        .a { width: calc(8px * 2px); }
         .b { width: calc(var(--w) * 2); height: calc(2px * 2); }
     )");
-    check(math.diagnostics().size() == 1, "only the calc() that needs context is reported");
+    check(math.diagnostics().size() == 1, "only the calc() that is not a length is reported");
 }
 
 const LayoutBox* find(const LayoutResult& result, std::uint64_t id) {

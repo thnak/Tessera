@@ -201,6 +201,7 @@ void LayoutTree::destroy_recursive(LayoutNode& node) noexcept {
         root_ = nullptr;
     }
     nodes_.erase(node.id);
+    set_calc_hold(node, CalcHold{});
     pool_.release(&node);
 }
 
@@ -276,6 +277,11 @@ void LayoutTree::splice_children(LayoutNode& parent, std::size_t at, std::size_t
 void LayoutTree::relocate(LayoutNode* from, LayoutNode* to, Moves& moves) {
     moves.emplace(from, to);
     *to = std::move(*from);
+    if (const auto found = calc_holds_.find(from); found != calc_holds_.end()) {
+        CalcHold hold = std::move(found->second);
+        calc_holds_.erase(found);
+        set_calc_hold(*to, hold);
+    }
     // The lists that name a moved node are repointed once at the end of the compaction, so a child
     // that moved earlier is still listed here under its old address.
     for (LayoutNode* const child : to->children) {

@@ -22,7 +22,10 @@ namespace tessera::ui::layout::ctx {
 
 namespace {
 
-float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef name) {
+// The padding paint draws inside: a px value as authored, and for any other unit or a math
+// function what layout applied on that side (`applied`, the inset less the border), as paint's
+// `used_padding` reads it.
+float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef name, float applied) {
     const auto typed = style.effective_typed(name.id);
     if (!typed) {
         return 0.0f;
@@ -32,6 +35,10 @@ float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef nam
     }
     if (typed->tag == style::ValueTag::Number) {
         return typed->as_float() >= 0.0f ? typed->as_float() : 0.0f;
+    }
+    if (typed->tag == style::ValueTag::Percent || typed->tag == style::ValueTag::Length ||
+        typed->tag == style::ValueTag::Ref || typed->tag == style::ValueTag::InlineRef) {
+        return std::max(0.0f, applied);
     }
     return 0.0f;
 }
@@ -49,10 +56,14 @@ TextFit measure_text_fit(const LayoutNode& node, const LayoutInput& input, const
     if (node.text.empty() || node.kind == ContextKind::Hidden) {
         return TextFit::Unknown;
     }
-    const float pad_left = paint_padding_px(input.style, "padding-left");
-    const float pad_top = paint_padding_px(input.style, "padding-top");
-    const float pad_right = paint_padding_px(input.style, "padding-right");
-    const float pad_bottom = paint_padding_px(input.style, "padding-bottom");
+    const float pad_left = paint_padding_px(input.style, "padding-left",
+                                            node.layout.inset_left - node.resolved_border[0]);
+    const float pad_top = paint_padding_px(input.style, "padding-top",
+                                           node.layout.inset_top - node.resolved_border[1]);
+    const float pad_right = paint_padding_px(input.style, "padding-right",
+                                             node.layout.inset_right - node.resolved_border[2]);
+    const float pad_bottom = paint_padding_px(input.style, "padding-bottom",
+                                              node.layout.inset_bottom - node.resolved_border[3]);
     const float content_width = std::max(0.0f, bounds.width - pad_left - pad_right);
     const float content_height = std::max(0.0f, bounds.height - pad_top - pad_bottom);
     if (content_width <= 0.0f || content_height <= 0.0f) {

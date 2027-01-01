@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "calc_length.hpp"
 #include "context/layout_node.hpp"
 #include "context/resolved_style.hpp"
 
@@ -54,6 +55,8 @@ enum class Dimension : std::uint8_t { Width = 0, Height = 1 };
         return length.value;
     case Length::Kind::Percent:
         return length.value * reference * 0.01f;
+    case Length::Kind::Calc:
+        return resolve_calc(length, reference);
     case Length::Kind::Auto:
     case Length::Kind::Invalid:
         return kUndefined;
@@ -68,7 +71,7 @@ enum class Dimension : std::uint8_t { Width = 0, Height = 1 };
 }
 
 [[nodiscard]] constexpr bool length_is_defined_for_size(const Length& length) noexcept {
-    return length.kind == Length::Kind::Points || length.kind == Length::Kind::Percent;
+    return length.is_defined();
 }
 
 // One of the physical edge arrays (margin/padding/border) resolved in points. Percentages resolve

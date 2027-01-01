@@ -125,6 +125,7 @@ private:
 // rounding clamps to 0. Both apply paths write it, so an incremental box update does not leave a
 // stale measurement behind.
 void write_used_content_size(Node& node, const LayoutBox& box) {
+    node.set_used_content_origin(box.content_insets.left, box.content_insets.top);
     node.set_used_content_size(
         std::max(0.0f, box.bounds.width - box.content_insets.left - box.content_insets.right),
         std::max(0.0f, box.bounds.height - box.content_insets.top - box.content_insets.bottom));

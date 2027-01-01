@@ -52,12 +52,32 @@ bool takes_length_math(PropertyId property) noexcept {
     }
 }
 
+namespace {
+
+// Where layout (or, for `font-size`, the cascade) has a basis for a percentage. A border width
+// takes none.
+bool takes_percent(PropertyId property) noexcept {
+    switch (property) {
+    case PropertyId::BorderTopWidth:
+    case PropertyId::BorderRightWidth:
+    case PropertyId::BorderBottomWidth:
+    case PropertyId::BorderLeftWidth:
+    case PropertyId::BorderInlineStartWidth:
+    case PropertyId::BorderInlineEndWidth:
+        return false;
+    default:
+        return true;
+    }
+}
+
+} // namespace
+
 std::optional<ComputedValue> parse_length_math_value(PropertyId property, std::string_view text,
                                                      TypedTables& tables, bool count,
                                                      bool inline_values) {
     const auto index = parse_and_intern(tables.aggregates, AggregateKind::LengthMath, text, count);
     if (!index ||
-        (property != PropertyId::FontSize &&
+        (!takes_percent(property) &&
          std::get_if<LengthMathValue>(&tables.aggregates.at(*index).value)->has_percent())) {
         return std::nullopt;
     }

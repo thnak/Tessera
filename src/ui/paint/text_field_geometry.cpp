@@ -8,6 +8,7 @@
 // both the editable field and the static label, so the two can never disagree about where a glyph
 // was painted; `scrolling` is the one difference, kept explicit at the call site.
 
+#include "paint_content.hpp"
 #include "paint_properties.hpp"
 #include "paint_text_flex.hpp"
 #include "paint_text_runs.hpp"
@@ -56,10 +57,7 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
         geometry.style.font_weight = data->text_style().font_weight;
     }
     const detail::ParsedPaintStyle& parsed = detail::parsed_paint_style(style);
-    const float left = parsed.padding_left;
-    const float right = parsed.padding_right;
-    const float top = parsed.padding_top;
-    const float bottom = parsed.padding_bottom;
+    const auto [left, top, right, bottom] = detail::used_padding(node, parsed);
     float width = std::max(0.0f, rect.width - left - right);
     float height = std::max(0.0f, rect.height - top - bottom);
     float y = rect.y + top;

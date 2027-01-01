@@ -34,7 +34,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     if (!responsive && !PaintData::image_source_storable(payload.asset)) {
         return;
     }
-    const std::optional<rhi::Rect> rect = content_box(style, border_box);
+    const std::optional<rhi::Rect> rect = content_box(node, style, border_box);
     if (!rect.has_value()) {
         return;
     }

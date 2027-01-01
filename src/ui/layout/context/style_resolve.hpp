@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "calc_length.hpp"
 #include "context/context_types.hpp"
 #include "context/resolved_style.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -46,7 +47,7 @@ struct ResolvedTableFlags {
 // order: top, right, bottom, left, inline-start, inline-end.
 struct ContentsForwarding {
     struct MarginEdge {
-        enum class Kind : std::uint8_t { Undeclared, Points, Percent, Auto };
+        enum class Kind : std::uint8_t { Undeclared, Points, Percent, Calc, Auto };
         float value = 0.0f;
         Kind kind = Kind::Undeclared;
         [[nodiscard]] bool declared() const noexcept {
@@ -59,12 +60,20 @@ struct ContentsForwarding {
     float grow = 0.0f;
     bool has_shrink = false;
     float shrink = 0.0f;
+    // Keeps the `Calc` margins valid (calc_length.hpp).
+    CalcHold calc;
 
     [[nodiscard]] bool empty() const noexcept {
         return !has_grow && !has_shrink && !margin[0].declared() && !margin[1].declared() &&
                !margin[2].declared() && !margin[3].declared() && !margin[4].declared() &&
                !margin[5].declared();
     }
+};
+
+// A resolved style with what keeps its `Calc` lengths valid.
+struct HeldStyle {
+    ResolvedStyle style;
+    CalcHold calc;
 };
 
 // What a contents node's children inherit: the chain's effective factors and margins, overridden
@@ -76,9 +85,11 @@ struct ContentsForwarding {
 
 // Resolves one node's style against `element_viewport` (the base viewport with this element's
 // `font-size` and nearest container units). `inherited` carries what a `display: contents` ancestor
-// chain declared; it fills only edges/factors this node does not declare itself.
+// chain declared; it fills only edges/factors this node does not declare itself. `calc` receives
+// what keeps the result's `Calc` lengths valid; without it a math function that mixes a percentage
+// resolves as unset.
 [[nodiscard]] ResolvedStyle
 resolve_style(const style::ComputedStyle& computed, const LayoutViewport& element_viewport,
-              const ContentsForwarding& inherited = ContentsForwarding{});
+              const ContentsForwarding& inherited = ContentsForwarding{}, CalcHold* calc = nullptr);
 
 } // namespace tessera::ui::layout::ctx

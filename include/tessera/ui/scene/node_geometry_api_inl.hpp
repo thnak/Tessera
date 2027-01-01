@@ -62,5 +62,11 @@ inline float NodeGeometryApi::used_content_width() const {
 inline float NodeGeometryApi::used_content_height() const {
     return node().parts_->identity().used_content_height;
 }
+inline float NodeGeometryApi::used_content_left() const {
+    return node().parts_->identity().used_content_left;
+}
+inline float NodeGeometryApi::used_content_top() const {
+    return node().parts_->identity().used_content_top;
+}
 
 } // namespace tessera::ui

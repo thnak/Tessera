@@ -6,6 +6,7 @@
 #pragma once
 
 #include "context/layout_tree.hpp"
+#include "context/style_resolve.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cstdint>
@@ -26,7 +27,7 @@ struct SyncScope {
     // every declaration the resolved projection reads, the container context, the parent fill, the
     // forwarded contents values and the viewport), so a pass that resolves many nodes sharing one
     // computed style resolves the first and copies the rest - the cold frame's dominant cost.
-    std::unordered_map<std::uint64_t, ResolvedStyle>* style_memo = nullptr;
+    std::unordered_map<std::uint64_t, HeldStyle>* style_memo = nullptr;
     // Shared scratch for the child lists being reconciled: each level appends its children above
     // the entries of its ancestors and pops them after the reconcile. Null: a local list per node.
     std::vector<LayoutNode*>* children_scratch = nullptr;

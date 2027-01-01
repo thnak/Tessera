@@ -223,7 +223,7 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     }
     // Content box and tint are shared with the image payload; clipping is already active for the
     // node and children paint after this content.
-    const std::optional<rhi::Rect> rect = content_box(style, border_box);
+    const std::optional<rhi::Rect> rect = content_box(node, style, border_box);
     if (!rect.has_value()) {
         return;
     }

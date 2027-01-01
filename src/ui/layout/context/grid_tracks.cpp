@@ -210,7 +210,7 @@ float GridLayout::resolve_gap(const Length& gap, float percent_base) const {
         return gap.value;
     }
     if (gap.is_percent() && percent_base > 0.0f) {
-        return percent_base * gap.value / 100.0f;
+        return style_math::edge_resolved(gap, percent_base, 0.0f);
     }
     return 0.0f;
 }

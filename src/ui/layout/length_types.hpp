@@ -19,6 +19,9 @@ struct Length {
         Auto,
         Points,
         Percent,
+        // A math function that still needs the percentage basis; `value` is a handle
+        // (calc_length.hpp). It depends on the basis, so `is_percent()` is true for it.
+        Calc,
     };
 
     Kind kind = Kind::Invalid;
@@ -47,13 +50,13 @@ struct Length {
         return kind == Kind::Points;
     }
     [[nodiscard]] constexpr bool is_percent() const noexcept {
-        return kind == Kind::Percent;
+        return kind == Kind::Percent || kind == Kind::Calc;
     }
     [[nodiscard]] constexpr bool is_auto() const noexcept {
         return kind == Kind::Auto;
     }
     [[nodiscard]] constexpr bool is_defined() const noexcept {
-        return kind == Kind::Points || kind == Kind::Percent;
+        return kind == Kind::Points || is_percent();
     }
     friend constexpr bool operator==(const Length&, const Length&) = default;
 };

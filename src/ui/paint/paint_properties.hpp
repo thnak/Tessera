@@ -29,6 +29,11 @@ enum class BorderLineStyle : std::uint8_t { Solid, Dashed, Dotted };
 // unit (%, em, ...), or is not a finite number.
 std::optional<float> length_value(const style::ComputedStyle& style, style::PropertyRef property);
 
+inline constexpr std::uint8_t kPadLeft = 1;
+inline constexpr std::uint8_t kPadRight = 2;
+inline constexpr std::uint8_t kPadTop = 4;
+inline constexpr std::uint8_t kPadBottom = 8;
+
 // What the paint pass reads from a computed style, parsed once per shared style (the interner folds
 // thousands of nodes onto a handful) and kept with the style's storage. Lengths and colours are
 // style-pure: the rect-dependent clamps stay with each reader. See ComputedStyle::derived.
@@ -53,6 +58,9 @@ struct ParsedPaintStyle {
     float padding_right = 0.0f;
     float padding_top = 0.0f;
     float padding_bottom = 0.0f;
+    // Sides whose padding the style alone cannot resolve (`kPadLeft` and friends): paint takes
+    // those from the box layout made (`used_padding`, paint_content.hpp).
+    std::uint8_t relative_padding = 0;
     bool clips_children = false;
     // Answers to "does this style have one at all", which is the common question per node and was
     // a by-name lookup (delta search, then the registry default) for each of 12 000 nodes. False
