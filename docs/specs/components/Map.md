@@ -86,14 +86,14 @@ Same surface-box pattern as [Chart](../../design/chart-options-api.md). Fetchers
 | FR4, FR5 | `map_view` | idle, tween, reduced motion | redraw or fetch while idle |
 | FR6, AV1 | `map_tile_math` (validate) | empty attribution | accepted source |
 | AR1 to AR5 | `map_view`, `library_map` | keys, live text, lowering | wrong text, class without rule |
-| Hosted behavior | Evidence gap: surface host pending (see `packages/tessera-ui/_registration/Map.txt`); the gallery Marks page shows the frame and its zoom controls over a placeholder | all | n/a |
+| Hosted behavior | `map_surface_host`, `codegen_map_runtime`; the gallery Marks page still shows the frame over a placeholder | drag, wheel, keys, idle, rebuilt node | a blank box, redraw while idle |
 
 ## 9. Current state
 
-Engine and frame are complete and tested offline on gcc (Linux). Not yet done: surface host (texture upload, input mapping, a11y publication), `application` role token, polylines.
+Engine, frame and surface host (`MapSurfaceHost`, [design section 13](../../design/map-component.md)) are tested offline on gcc (Linux), with offline land tiles for real geography. Not yet done: pinch routing, `application` role token, polylines.
 
 ## 10. Decisions and open questions
 
 - **DEC1:** Raster first; vector tiles later ([ADR-101](../../../decisions/ADR-101-raster-map-component.md)).
 - **DEC2:** Markers and source are C++ because props are scalar.
-- **Open:** one-slot marker children once the subset can carry typed child records; a `tessera_map_host` target.
+- **Open:** one-slot marker children once the subset can carry typed child records.
