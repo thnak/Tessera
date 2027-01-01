@@ -55,6 +55,9 @@ using tessera::ui::style::compile_stylesheet;
 
 constexpr std::uint32_t kMaxIterations = 300;
 constexpr std::uint32_t kSteadyFrames = 6;
+// The oversized swapchain floor (vulkan_present_scaling.hpp): images at least this wide under a
+// 320 px window mean the driver took that path, where adaptive render scale does not apply.
+constexpr std::uint32_t kOversizedFloorWidth = 1920;
 // Only the samples a test injects may move adaptive quality: real frames are slow on a loaded
 // machine, so the budget is set where no wall-clock frame can miss it.
 constexpr double kInjectedBudgetMs = 1e9;
@@ -260,6 +263,7 @@ int main() {
     std::uint32_t target_width = 0;
     std::uint32_t target_height = 0;
     std::uint8_t retention = 0;
+    bool oversized = false;
     std::uint32_t damage_copies = 0;
     std::uint32_t probes_after_verdict = 0;
     {
@@ -326,6 +330,7 @@ int main() {
         downgraded_presented = pump_until_presented(host, stats.presented, label, iteration);
         downgraded_target_delta = stats.frame_target_frames - target_at_downgrade;
         downgraded_scaled_delta = stats.scaled_frames - scaled_at_downgrade;
+        oversized = stats.present_extent.width >= kOversizedFloorWidth;
 
         // 3. Recovery returns to full quality and to the frame target.
         for (std::uint32_t hit = 0; hit < 30; ++hit) {
@@ -399,11 +404,17 @@ int main() {
                 "every steady full-quality frame went through the frame target") &&
          ok;
     ok = expect(downgraded_presented, "a frame presented after the forced downgrade") && ok;
-    ok =
-        expect(downgraded_scaled_delta >= 1, "the downgraded frame used the scaled resample") && ok;
-    ok = expect(downgraded_target_delta == 0,
-                "the downgraded frame did not also go through the frame target") &&
-         ok;
+    if (oversized) {
+        // Oversized swapchain images (Windows) take no adaptive render scale.
+        ok = expect(downgraded_scaled_delta == 0, "an oversized swapchain never resamples") && ok;
+    } else {
+        ok =
+            expect(downgraded_scaled_delta >= 1, "the downgraded frame used the scaled resample") &&
+            ok;
+        ok = expect(downgraded_target_delta == 0,
+                    "the downgraded frame did not also go through the frame target") &&
+             ok;
+    }
     ok = expect(restored_presented, "a frame presented after the recovery") && ok;
     ok = expect(restored_target_delta >= 1, "the restored frame used the frame target again") && ok;
     ok = expect(fallbacks == 0, "the backend accepted the frame target") && ok;

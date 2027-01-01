@@ -54,6 +54,9 @@ using tessera::ui::style::compile_stylesheet;
 constexpr float kFirstDowngradeScale = 0.875f;
 // Bounded pump budget: a busy GPU costs skipped iterations, never an unbounded wait.
 constexpr std::uint32_t kMaxIterations = 300;
+// The oversized swapchain floor (vulkan_present_scaling.hpp): images at least this wide under a
+// 320 px window mean the driver took that path, where adaptive render scale does not apply.
+constexpr std::uint32_t kOversizedFloorWidth = 1920;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -219,19 +222,23 @@ int main() {
     ok = expect(downgraded_scale == kFirstDowngradeScale,
                 "the forced downgrade landed on the first ladder step") &&
          ok;
+    // Oversized images (Windows) take no adaptive render scale: the controller still steps down,
+    // the target stays the presented image.
+    const bool oversized = present_extent.width >= kOversizedFloorWidth;
+    const float target_scale = oversized ? 1.0f : kFirstDowngradeScale;
     ok = expect(downgraded_extent.width ==
-                    adaptive_extent_pixels(present_extent.width, kFirstDowngradeScale),
+                    adaptive_extent_pixels(present_extent.width, target_scale),
                 "the downgraded target width is floor(presented * renderScale)") &&
          ok;
     ok = expect(downgraded_extent.height ==
-                    adaptive_extent_pixels(present_extent.height, kFirstDowngradeScale),
+                    adaptive_extent_pixels(present_extent.height, target_scale),
                 "the downgraded target height is floor(presented * renderScale)") &&
          ok;
-    ok = expect(downgraded_extent.width < present_extent.width &&
-                    downgraded_extent.height < present_extent.height,
+    ok = expect(oversized || (downgraded_extent.width < present_extent.width &&
+                              downgraded_extent.height < present_extent.height),
                 "the downgraded target is smaller than the window") &&
          ok;
-    ok = expect(scaled_frames > scaled_before_downgrade,
+    ok = expect(oversized || scaled_frames > scaled_before_downgrade,
                 "the downgrade presented through the resample") &&
          ok;
 

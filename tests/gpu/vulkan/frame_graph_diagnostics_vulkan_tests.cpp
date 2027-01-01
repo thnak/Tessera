@@ -150,12 +150,16 @@ int main() {
                     timings[0].cpu_ms >= 0.0 && timings[1].cpu_ms >= 0.0,
                 "per-pass CPU timings are in compiled pass order") &&
          ok;
-    for (std::uint32_t pass = 0; pass < 2; ++pass) {
-        double gpu_ms = 0.0;
-        ok = expect(commands->gpu_pass_time_ms(pass, gpu_ms) && gpu_ms > 0.0,
-                    "every pass produced a nonzero GPU interval") &&
-             ok;
-    }
+    double gpu_ms = 0.0;
+    ok = expect(commands->gpu_pass_time_ms(0, gpu_ms) && gpu_ms > 0.0,
+                "the clearing pass produced a nonzero GPU interval") &&
+         ok;
+    // The second pass records no GPU work, so a fast GPU may stamp both ends with the same tick,
+    // which is reported as no sample (rhi::timestamp_interval_ms).
+    gpu_ms = 0.0;
+    ok = expect(!commands->gpu_pass_time_ms(1, gpu_ms) || gpu_ms > 0.0,
+                "the empty pass reports a nonzero interval or no sample") &&
+         ok;
     double out_of_range = 0.0;
     ok = expect(!commands->gpu_pass_time_ms(2, out_of_range),
                 "a pass beyond the armed count reports no sample") &&
