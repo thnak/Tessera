@@ -29,7 +29,7 @@ appfw::Storage& AppRuntime::open_storage(const appfw::StorageConfig& config) {
         files_ = hal::create_native_file_system();
     }
     // A failure shows as the store's own I/O error on first use.
-    (void)files_->create_directory(config.root);
+    [[maybe_unused]] const auto created = files_->create_directory(config.root);
     stores_.push_back(std::make_unique<appfw::Storage>(config, io_, *files_));
     return *stores_.back();
 }
