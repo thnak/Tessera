@@ -26,6 +26,9 @@ struct WindowRunState {
     std::uint32_t max_frames = 0;
     double wait_seconds = std::numeric_limits<double>::infinity();
     double service_retry_wait = 0.0;
+    // Non-zero when the last iteration ran a host frame that drew nothing and asked for another:
+    // the next one waits this long (idle_policy.hpp, unpresented_wait_seconds).
+    double unpresented_wait = 0.0;
     RecoveryPolicy recovery;
     FrameFailureGuard failures;
     BusyRetryBudget busy;

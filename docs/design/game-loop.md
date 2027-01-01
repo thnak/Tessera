@@ -428,7 +428,10 @@ for (int frame = 0; frame < frames; ++frame) {
   [`async.md`](async.md). The app window driver (`WindowHost`, `src/app/window.cpp`) implements
   that policy through `app/idle_policy.hpp`: it turns `FramePacer::ready(now)` into the platform
   wait, joining the runtime timer and prompt deadlines (caret flip as its exact transition,
-  in-flight text scale step as zero wait), never past the nearest deadline. When nothing is
+  in-flight text scale step as a 4 ms poll that asks for no frame), never past the nearest
+  deadline. A host frame that drew nothing but asked for another (a delayed animation, a late size
+  observation) waits one pacer interval (1/60 s without one): it never advanced the pacer, so the
+  loop would otherwise spin, or park with the request unanswered. When nothing is
   scheduled (uncapped settled pacer, no timer, no caret, no prompt work, no activity guard)
   `idle_wait_settled_seconds` returns `kNoDeadline` and the driver parks on one unbounded platform
   wait when `Platform::supports_infinite_wait()` is true (Win32 `MsgWait*INFINITE`, X11 `poll(-1)`,

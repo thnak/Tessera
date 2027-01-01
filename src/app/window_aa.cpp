@@ -36,15 +36,15 @@ void WindowHost::Impl::apply_aa_policy(const hal::WindowMetrics& metrics) {
 
 // Once per loop iteration, before the frame decision. The completion drain is bounded and the
 // renderer poll is a flag read, so nothing here waits. A landed step repaints (the glyphs changed
-// scale); a step still in flight keeps the loop ticking so it lands on the first tick after the
-// worker finishes instead of after the idle clamp.
+// scale). A step still in flight asks for no frame: the park is cut to kScaleStepPollSeconds
+// instead, so the loop does not spin host frames while the worker rasterizes.
 void WindowHost::Impl::tick_text_scale() {
     detail::TextStack* stack = text();
     if (stack == nullptr || stack->scale_executor == nullptr) {
         return;
     }
     bool pending = false;
-    if (stack->poll_scale_step(pending) || pending) {
+    if (stack->poll_scale_step(pending)) {
         loop->mark_render_dirty();
     }
 }

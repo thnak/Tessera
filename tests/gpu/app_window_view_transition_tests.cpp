@@ -212,15 +212,21 @@ bool check_circle_reveal_frames_and_zero_presents_after_finish() {
         return false;
     }
 
-    // The next tick finishes: no present, the completion resolves, and the loop stays idle.
+    root.set_inline_style(tessera::ui::style::PropertyId::BackgroundColor, "#00ff00");
     clock.advance(0.1);
-    const std::uint32_t presents_at_end = host.stats().presented;
+    const std::uint32_t presents_before_end = host.stats().presented;
     (void)host.pump_once();
+    const std::uint32_t presents_at_end = host.stats().presented;
+    const auto live = host.capture_frame_target();
+    if (!expect(presents_at_end == presents_before_end + 1 && live.has_value() &&
+                    center_pixel(host, *live) != mid_center,
+                "the finishing tick presents the live UI")) {
+        return false;
+    }
     const bool finished = handle.finished.resolved() &&
                           handle.finished.reason() == ViewTransitionSkipReason::None &&
                           handle.ready.resolved();
-    if (!expect(finished, "finished resolved normally at the tick after the last frame") ||
-        !expect(host.stats().presented == presents_at_end, "the finishing tick presents nothing")) {
+    if (!expect(finished, "finished resolved normally at the tick after the last frame")) {
         return false;
     }
     for (int frame = 0; frame < 3; ++frame) {

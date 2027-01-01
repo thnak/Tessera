@@ -22,6 +22,18 @@ inline constexpr double kMaxIdleWaitSeconds = 0.25;
 // retry is short and bounded; it is a retry yield, not the idle policy.
 inline constexpr double kFrameRetryWaitSeconds = 0.002;
 
+// Wait between host frames that drew nothing and asked for another, when the pacer has no cadence.
+inline constexpr double kUnpresentedFrameWaitSeconds = 1.0 / 60.0;
+
+// Poll cadence while a worker rasterizes the glyphs of a new text scale step.
+inline constexpr double kScaleStepPollSeconds = 0.004;
+
+// Such a frame never advances the pacer, so the pacer keeps answering "now"; without this wait the
+// loop would spin on it (`interval_seconds` is the pacer's cadence, 0 when it has none).
+[[nodiscard]] constexpr double unpresented_wait_seconds(double interval_seconds) noexcept {
+    return interval_seconds > 0.0 ? interval_seconds : kUnpresentedFrameWaitSeconds;
+}
+
 // Park ceiling while an `ActivityGuard` is held (app/activity_guard.hpp): capture/compute/export
 // work that asked not to be suspended ("do not suspend while this runs") re-checks at this
 // cadence instead of parking for the full idle clamp, so a suspend that lands on the long park

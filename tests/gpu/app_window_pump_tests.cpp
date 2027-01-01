@@ -226,7 +226,43 @@ int group_loop_checks() {
 
 } // namespace
 
+// A delayed animation asks for a frame on every tick and damages nothing. Such a frame never
+// advances the pacer, so the host must ask for a real wait: zero spun the loop (a running window
+// ran host frames back to back) and an endless one left the request unanswered.
+bool check_a_frame_with_nothing_to_show_is_paced() {
+    auto root = make_root();
+    WindowOptions options;
+    options.title = "Tessera unpresented pacing";
+    options.width = 320;
+    options.height = 200;
+    options.visible = false;
+    options.font_path = TESSERA_TEST_FONT;
+    options.blocking_font_load = true;
+    options.runtime.adaptive_quality = false;
+    WindowHost host(
+        *root,
+        compile_stylesheet("@keyframes fade { from { opacity: 0.5; } to { opacity: 1; } }\n"
+                           "Text { font-size: 16px; animation: fade 1s 60s; }"),
+        options);
+    if (!host.available()) {
+        return true;
+    }
+    if (!expect(pump_until_presented(host), "the delayed scene presents once")) {
+        return false;
+    }
+    for (int i = 0; i < 5; ++i) {
+        (void)host.run_once(0.0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const double wait = host.next_wait_seconds();
+    tessera::testing::out() << "app_window_pump: delayed animation wait " << wait << "\n";
+    return expect(wait > 0.005, "a frame that drew nothing is paced, not spun");
+}
+
 int main() {
+    if (!check_a_frame_with_nothing_to_show_is_paced()) {
+        return 1;
+    }
     ManualClock clock;
     // The queued completion must outlive the host: the host's destructor detaches it.
     CompletionQueue completions;

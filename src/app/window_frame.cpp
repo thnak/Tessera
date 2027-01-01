@@ -410,7 +410,10 @@ runtime::FrameTimeSample WindowHost::Impl::observe_frame_time(double cpu_frame_t
     } else if (observation.counted_fallback()) {
         ++stats.gpu_frame_time_fallbacks;
     }
-    host->observe_frame_time_sample(cpu_frame_time_ms, observation.gpu_frame_time_ms);
+    // A transition's frames (two captures, then composites) say nothing about the app's own cost.
+    if (view_transition == nullptr || !view_transition->composing()) {
+        host->observe_frame_time_sample(cpu_frame_time_ms, observation.gpu_frame_time_ms);
+    }
     return observation.sample;
 }
 

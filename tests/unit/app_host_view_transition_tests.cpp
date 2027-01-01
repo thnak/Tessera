@@ -183,10 +183,10 @@ void test_host_capture_update_and_live_scene() {
           "the transition finished normally");
     check(handle.finished.resolved(), "finished resolves when the transition ends");
     check(near(card.world_bounds().x, 60.0f), "the live scene remains on the new UI");
-    // Idle afterwards (ADR-019, element-transitions-v1 section 2 rule 4): the finishing tick
-    // and every following frame carry no damage and request no present.
-    check(!finish_frame.render.full_redraw && !finish_frame.frame_due,
-          "the finishing tick does not force another redraw");
+    // The window still shows the image captured at the start, so the finishing tick draws the live
+    // UI once; every later frame is idle (ADR-019, element-transitions-v1 section 2 rule 4).
+    check(finish_frame.render.full_redraw && finish_frame.frame_due,
+          "the finishing tick redraws the live UI");
     const tessera::app::HostFrame idle_frame = host.begin_frame(0.016);
     host.end_frame();
     check(!idle_frame.render.full_redraw && !idle_frame.frame_due &&

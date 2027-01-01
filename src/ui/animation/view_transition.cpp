@@ -406,6 +406,9 @@ void ViewTransitionController::tick(double now_seconds) {
         } else if (state_ == ViewTransitionState::Composing) {
             if (finishing_) {
                 end_active(ViewTransitionSkipReason::None, true);
+                // The window shows the new image captured at the start; the live UI may have
+                // moved on since (a measured size, a decoded picture), so draw it once.
+                full_damage_ = true;
             } else {
                 compose(now_seconds);
             }

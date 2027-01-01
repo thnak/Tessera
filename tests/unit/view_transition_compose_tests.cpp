@@ -239,11 +239,22 @@ bool check_covers_only_when_the_base_hides_the_window() {
                       p.old_layer.translate_x = 9.0f;
                   }),
                   "the clip pass writes every pixel") &&
+           expect(covers([](Plan& p) {
+                      p.old_layer.translate_x = -16.0f;
+                      p.new_layer.translate_x = 48.0f;
+                  }),
+                  "a slide's images meet") &&
+           expect(!covers([](Plan& p) {
+               p.old_layer.translate_x = -16.0f;
+               p.new_layer.translate_x = 49.0f;
+           }),
+                  "a slide may leave a gap") &&
            expect(!covers([](Plan& p) {
                p.old_layer.translate_x = -16.0f;
                p.new_layer.translate_x = 48.0f;
+               p.new_layer.opacity = 0.5f;
            }),
-                  "a slide may leave a gap") &&
+                  "a translucent half of a slide") &&
            expect(!covers([](Plan& p) { p.old_layer.inset_top = 1.0f; }), "a cut base") &&
            expect(!covers([](Plan& p) {
                p.old_layer.z_index = 3;

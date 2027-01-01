@@ -118,9 +118,12 @@ void lifecycle_and_progress() {
            "normal finish has no skip reason");
     expect(vt.last_outcome() == ViewTransitionOutcome::Finished, "outcome finished");
     expect(textures.live == 0, "textures released");
-    expect(!vt.full_damage() && !vt.needs_tick() && !vt.pseudo_tree().present,
-           "idle afterwards: no damage, no ticks");
+    expect(vt.full_damage(), "finishing redraws the live UI over the last composed image");
+    expect(!vt.needs_tick() && !vt.pseudo_tree().present, "idle afterwards: no ticks");
     expect(vt.composed_frames() == 3, "three composed frames");
+    clock.advance(0.016);
+    vt.tick(clock.now_seconds());
+    expect(!vt.full_damage(), "the redraw is one-shot");
 }
 
 void easing_default_is_ease_in_out() {

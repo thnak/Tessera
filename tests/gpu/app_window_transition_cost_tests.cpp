@@ -2,8 +2,7 @@
 //
 // What a window-wide transition costs on the real window path, in counters (never in time):
 //
-//  1. a frame whose root composite hides the window paints no UI node, and a slide, whose images
-//     can leave a gap, still paints them all;
+//  1. a frame whose root composite hides the window paints no UI node, a slide included;
 //  2. the renderer's vertex/clip ring, lengthened for the captures, is back to its normal length
 //     once the transition is over.
 //
@@ -76,7 +75,7 @@ bool filled(WindowHost& host) {
     return true;
 }
 
-bool check_effect(ViewTransitionEffect effect, const std::string& name, bool paints_ui) {
+bool check_effect(ViewTransitionEffect effect, const std::string& name) {
     Node root(1);
     root.set_element_kind("View");
     root.set_inline_style(PropertyId::BackgroundColor, "#ff0000");
@@ -140,10 +139,8 @@ bool check_effect(ViewTransitionEffect effect, const std::string& name, bool pai
             return false;
         }
         const std::uint32_t painted = host.stats().painted_nodes;
-        // A slide at progress 0 has not moved yet, so its old image still hides everything.
-        const std::uint32_t expected = paints_ui && frame > 0 ? full : 0;
-        if (!expect(painted == expected, name + ": frame " + std::to_string(frame) + " painted " +
-                                             std::to_string(painted) + " nodes") ||
+        if (!expect(painted == 0, name + ": frame " + std::to_string(frame) + " painted " +
+                                      std::to_string(painted) + " nodes") ||
             !expect(filled(host), name + ": the images fill the window")) {
             return false;
         }
@@ -160,11 +157,9 @@ bool check_effect(ViewTransitionEffect effect, const std::string& name, bool pai
                 name + ": the transition finished")) {
         return false;
     }
-    // The next ordinary frame paints the UI again.
-    root.set_inline_style(PropertyId::BackgroundColor, "#0000fe");
-    root.mark_dirty(tessera::ui::Dirty::Style | tessera::ui::Dirty::Paint);
-    return present_one(host) &&
-           expect(host.stats().painted_nodes > 0, name + ": a later frame paints the UI") &&
+    // The finishing tick drew the live UI over the captured image: the last frame painted it.
+    return expect(host.stats().painted_nodes >= kNodes,
+                  name + ": the finished transition repaints the live UI") &&
            expect(longest_ring > ring, name + ": the captures needed a longer ring than " +
                                            std::to_string(ring) + ", got " +
                                            std::to_string(longest_ring)) &&
@@ -175,10 +170,10 @@ bool check_effect(ViewTransitionEffect effect, const std::string& name, bool pai
 } // namespace
 
 int main() {
-    bool ok = check_effect(ViewTransitionEffect::Crossfade, "crossfade", false);
-    ok = check_effect(ViewTransitionEffect::CircleReveal, "circle-reveal", false) && ok;
-    ok = check_effect(ViewTransitionEffect::Wipe, "wipe", false) && ok;
-    ok = check_effect(ViewTransitionEffect::Slide, "slide", true) && ok;
+    bool ok = check_effect(ViewTransitionEffect::Crossfade, "crossfade");
+    ok = check_effect(ViewTransitionEffect::CircleReveal, "circle-reveal") && ok;
+    ok = check_effect(ViewTransitionEffect::Wipe, "wipe") && ok;
+    ok = check_effect(ViewTransitionEffect::Slide, "slide") && ok;
     if (!ok) {
         return 1;
     }
