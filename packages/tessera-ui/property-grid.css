@@ -5,159 +5,161 @@
    editors line up. `tpgr-input` is the class for a `TextInput` editor. Theme tokens only.
    `-open`/`-closed`/`-default` are state names with no rule. */
 
-PropertyGrid,
-PropertyGroup,
-PropertyRow {
-  display: contents;
-}
+@layer tessera-ui {
+  PropertyGrid,
+  PropertyGroup,
+  PropertyRow {
+    display: contents;
+  }
 
-.tpgr {
-  box-sizing: border-box;
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .tpgr {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tpgr-group {
-  display: flex;
-  flex-direction: column;
-}
+  .tpgr-group {
+    display: flex;
+    flex-direction: column;
+  }
 
-.tpgr-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-2);
-  background-color: var(--surface-sunken);
-  font-weight: 700;
-  cursor: pointer;
-}
+  .tpgr-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-2);
+    background-color: var(--surface-sunken);
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-.tpgr-head:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: -2px;
-}
+  .tpgr-head:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: -2px;
+  }
 
-.tpgr-twisty {
-  display: flex;
-  justify-content: center;
-  width: 20px;
-  color: var(--on-surface-muted);
-}
+  .tpgr-twisty {
+    display: flex;
+    justify-content: center;
+    width: 20px;
+    color: var(--on-surface-muted);
+  }
 
-.tpgr-title {
-  color: var(--on-surface);
-}
+  .tpgr-title {
+    color: var(--on-surface);
+  }
 
-.tpgr-body {
-  flex-direction: column;
-}
+  .tpgr-body {
+    flex-direction: column;
+  }
 
-.tpgr-row {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-  border-bottom-width: var(--border-width);
-  border-bottom-style: solid;
-  border-bottom-color: var(--border);
-  border-inline-start-width: 3px;
-  border-inline-start-style: solid;
-  border-inline-start-color: var(--surface);
-}
+  .tpgr-row {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border-bottom-width: var(--border-width);
+    border-bottom-style: solid;
+    border-bottom-color: var(--border);
+    border-inline-start-width: 3px;
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--surface);
+  }
 
-.tpgr-modified {
-  border-inline-start-color: var(--accent);
-}
+  .tpgr-modified {
+    border-inline-start-color: var(--accent);
+  }
 
-.tpgr-name {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  width: 35%;
-}
+  .tpgr-name {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 35%;
+  }
 
-.tpgr-label {
-  color: var(--on-surface);
-}
+  .tpgr-label {
+    color: var(--on-surface);
+  }
 
-.tpgr-desc {
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tpgr-desc {
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tpgr-editor {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0px;
-  min-width: 0px;
-}
+  .tpgr-editor {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0px;
+    min-width: 0px;
+  }
 
-.tpgr-input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
-  color: var(--on-surface);
-  font-size: var(--font-size-body);
-}
+  .tpgr-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-size: var(--font-size-body);
+  }
 
-.tpgr-input:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tpgr-input:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tpgr-tail {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  width: 56px;
-}
+  .tpgr-tail {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    width: 56px;
+  }
 
-.tpgr-reset {
-  padding: 0px var(--space-1);
-  border-radius: var(--radius-sm);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
+  .tpgr-reset {
+    padding: 0px var(--space-1);
+    border-radius: var(--radius-sm);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    cursor: pointer;
+  }
 
-.tpgr-reset:hover {
-  background-color: var(--surface-hover);
-  color: var(--on-surface);
-}
+  .tpgr-reset:hover {
+    background-color: var(--surface-hover);
+    color: var(--on-surface);
+  }
 
-.tpgr-reset:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  .tpgr-reset:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }

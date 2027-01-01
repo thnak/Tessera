@@ -170,7 +170,13 @@ build_callee_props(std::span<const CalleeFile> files, const TypeNameTable* types
                                         file.css_modules,
                                         source.analysis};
             configure_module_context(context, *source.module);
-            table["comp::" + item.name] = lower_callee_props(context);
+            // The file's own reference carries the id: a library component may compile renamed.
+            const auto own = std::find_if(
+                file.component_refs.begin(), file.component_refs.end(),
+                [&item](const ComponentRef& reference) { return reference.name == item.name; });
+            if (own != file.component_refs.end()) {
+                table[own->id] = lower_callee_props(context);
+            }
         }
     }
     return table;

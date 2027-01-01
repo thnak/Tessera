@@ -5,88 +5,90 @@
    Button's: theme tokens only, so every theme and density restyles it. `tibtn-disabled` replaces
    `tibtn-enabled` (no rule). */
 
-.tibtn {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--control-height);
-  height: var(--control-height);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .tibtn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tibtn-sm {
-  width: var(--control-height-compact);
-  height: var(--control-height-compact);
-}
+  .tibtn-sm {
+    width: var(--control-height-compact);
+    height: var(--control-height-compact);
+  }
 
-.tibtn-ghost {
-  background-color: var(--surface);
-  border-color: var(--surface);
-  color: var(--on-surface);
-}
+  .tibtn-ghost {
+    background-color: var(--surface);
+    border-color: var(--surface);
+    color: var(--on-surface);
+  }
 
-.tibtn-secondary {
-  background-color: var(--surface-raised);
-  border-color: var(--border-strong);
-  color: var(--on-surface);
-}
+  .tibtn-secondary {
+    background-color: var(--surface-raised);
+    border-color: var(--border-strong);
+    color: var(--on-surface);
+  }
 
-.tibtn-primary {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tibtn-primary {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tibtn-danger {
-  background-color: var(--danger);
-  border-color: var(--danger);
-  color: var(--on-danger);
-}
+  .tibtn-danger {
+    background-color: var(--danger);
+    border-color: var(--danger);
+    color: var(--on-danger);
+  }
 
-/* Hover and pressed use the derived role tokens (#618), not an opacity dip. */
-.tibtn-primary:hover:where(:not(.tibtn-disabled)) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
+  /* Hover and pressed use the derived role tokens (#618), not an opacity dip. */
+  .tibtn-primary:hover:where(:not(.tibtn-disabled)) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
 
-.tibtn-danger:hover:where(:not(.tibtn-disabled)) {
-  background-color: var(--danger-hover);
-  border-color: var(--danger-hover);
-}
+  .tibtn-danger:hover:where(:not(.tibtn-disabled)) {
+    background-color: var(--danger-hover);
+    border-color: var(--danger-hover);
+  }
 
-.tibtn-ghost:hover:where(:not(.tibtn-disabled)),
-.tibtn-secondary:hover:where(:not(.tibtn-disabled)) {
-  background-color: var(--surface-hover);
-}
+  .tibtn-ghost:hover:where(:not(.tibtn-disabled)),
+  .tibtn-secondary:hover:where(:not(.tibtn-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.tibtn-primary:active:where(:not(.tibtn-disabled)) {
-  background-color: var(--accent-pressed);
-  border-color: var(--accent-pressed);
-}
+  .tibtn-primary:active:where(:not(.tibtn-disabled)) {
+    background-color: var(--accent-pressed);
+    border-color: var(--accent-pressed);
+  }
 
-.tibtn-danger:active:where(:not(.tibtn-disabled)) {
-  background-color: var(--danger-pressed);
-  border-color: var(--danger-pressed);
-}
+  .tibtn-danger:active:where(:not(.tibtn-disabled)) {
+    background-color: var(--danger-pressed);
+    border-color: var(--danger-pressed);
+  }
 
-.tibtn-ghost:active:where(:not(.tibtn-disabled)),
-.tibtn-secondary:active:where(:not(.tibtn-disabled)) {
-  background-color: var(--surface-pressed);
-}
+  .tibtn-ghost:active:where(:not(.tibtn-disabled)),
+  .tibtn-secondary:active:where(:not(.tibtn-disabled)) {
+    background-color: var(--surface-pressed);
+  }
 
-.tibtn:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tibtn:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tibtn-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tibtn-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

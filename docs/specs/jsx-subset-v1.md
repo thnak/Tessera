@@ -156,7 +156,7 @@ Rules:
     keeps the intrinsic. Inside its own body a component's name stays the intrinsic, so a wrapper
     `function Button` can render `<Button>`.
   - A resolved package import follows the ordinary cross-file rules: the imported name must be
-    declared in the target file, component names stay unique project-wide, import cycles apply,
+    declared in the target file, component names stay unique project-wide (an application component may reuse a `tessera-ui` name: it wins, and the library's compiles renamed, [`css-isolation.md`](../design/css-isolation.md#names-shared-with-tessera-ui)), import cycles apply,
     and the package file is compiled by the same analyzer, rules and lowering pipeline.
   - `import "./file.css";` (side-effect import) registers a stylesheet with the build
     ([`stylesheet-v1.md`](stylesheet-v1.md)); the path must end in `.css`. Lowering resolves it

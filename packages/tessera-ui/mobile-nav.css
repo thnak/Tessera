@@ -5,91 +5,93 @@
    the component's subtree, so every drawer rule is on the node's own class. Widths are fixed logical
    sizes because the theme has no container-size tokens. Theme tokens only. */
 
-.tmnav {
-  display: flex;
-  flex-direction: row;
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tmnav {
+    display: flex;
+    flex-direction: row;
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-.tmnav-toggle,
-.tmnav-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: var(--control-height);
-  height: var(--control-height);
-  border-radius: var(--radius-md);
-  color: var(--on-surface);
-  cursor: pointer;
-}
+  .tmnav-toggle,
+  .tmnav-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: var(--radius-md);
+    color: var(--on-surface);
+    cursor: pointer;
+  }
 
-.tmnav-toggle:hover,
-.tmnav-close:hover {
-  background-color: var(--surface-hover);
-}
+  .tmnav-toggle:hover,
+  .tmnav-close:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tmnav-toggle:active,
-.tmnav-close:active {
-  background-color: var(--surface-pressed);
-}
+  .tmnav-toggle:active,
+  .tmnav-close:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tmnav-toggle:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tmnav-toggle:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tmnav-close:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tmnav-close:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tmnav-open .tmnav-toggle {
-  color: var(--accent);
-}
+  .tmnav-open .tmnav-toggle {
+    color: var(--accent);
+  }
 
-.tmnav-drawer {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: 320px;
-  height: 100vh;
-  padding: var(--space-3);
-  row-gap: var(--space-2);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  background-color: var(--surface-raised);
-  border-inline-end-width: var(--border-width);
-  border-inline-end-style: solid;
-  border-inline-end-color: var(--border);
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-}
+  .tmnav-drawer {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 320px;
+    height: 100vh;
+    padding: var(--space-3);
+    row-gap: var(--space-2);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    background-color: var(--surface-raised);
+    border-inline-end-width: var(--border-width);
+    border-inline-end-style: solid;
+    border-inline-end-color: var(--border);
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+  }
 
-.tmnav-header {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: var(--space-3);
-}
+  .tmnav-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: var(--space-3);
+  }
 
-.tmnav-title {
-  flex-grow: 1;
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-  font-weight: var(--font-weight-semibold);
-}
+  .tmnav-title {
+    flex-grow: 1;
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    font-weight: var(--font-weight-semibold);
+  }
 
-.tmnav-content {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  row-gap: var(--space-1);
+  .tmnav-content {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    row-gap: var(--space-1);
+  }
 }

@@ -4,57 +4,59 @@
    number badge, the source label and a trailing arrow. Focus uses the shared focus ring token. Theme
    tokens only. */
 
-.tcit {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  box-sizing: border-box;
-  min-height: 24px;
-  padding-inline: var(--space-2);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-sunken);
-  color: var(--accent);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+@layer tessera-ui {
+  .tcit {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    min-height: 24px;
+    padding-inline: var(--space-2);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-sunken);
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tcit:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcit:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcit-disabled {
-  color: var(--on-surface-muted);
-}
+  .tcit-disabled {
+    color: var(--on-surface-muted);
+  }
 
-.tcit-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  border-radius: 9px;
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tcit-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 9px;
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tcit-number-text {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tcit-number-text {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tcit-label {
-  white-space: nowrap;
-}
+  .tcit-label {
+    white-space: nowrap;
+  }
 
-.tcit-icon {
-  color: var(--on-surface-muted);
+  .tcit-icon {
+    color: var(--on-surface-muted);
+  }
 }

@@ -2,80 +2,82 @@
 
 /* The Heading, Spacer and Stack looks (issues #1063 and #1083): theme tokens only. */
 
-.thd {
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-  font-weight: 600;
-}
+@layer tessera-ui {
+  .thd {
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+    font-weight: 600;
+  }
 
-.thd-1 {
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-}
+  .thd-1 {
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+  }
 
-.thd-2 {
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .thd-2 {
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.thd-3 {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .thd-3 {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-/* The component host box sizes to its content, so a flex-grow on .tspc alone never reaches the
+  /* The component host box sizes to its content, so a flex-grow on .tspc alone never reaches the
    Stack: the host is the flex item. The author type selector matches the host by component name. */
-Spacer,
-Stack {
-  display: contents;
-}
+  Spacer,
+  Stack {
+    display: contents;
+  }
 
-.tspc {
-  flex-grow: 1;
-}
+  .tspc {
+    flex-grow: 1;
+  }
 
-.tstk {
-  display: flex;
-  /* A stack keeps its natural height in a definite-height column: contents hosts (ADR-136)
+  .tstk {
+    display: flex;
+    /* A stack keeps its natural height in a definite-height column: contents hosts (ADR-136)
      splice the stack root into the parent, so the parent's squeeze would otherwise reach
      inside the stack and collapse its shrinkable children (a heading to zero) instead of
      stopping at the host box as it did when the host was boxed. */
-  flex-shrink: 0;
-}
+    flex-shrink: 0;
+  }
 
-.tstk-column {
-  flex-direction: column;
-}
+  .tstk-column {
+    flex-direction: column;
+  }
 
-.tstk-row {
-  flex-direction: row;
-}
+  .tstk-row {
+    flex-direction: row;
+  }
 
-.tstk-gap-none {
-  gap: 0;
-}
+  .tstk-gap-none {
+    gap: 0;
+  }
 
-.tstk-gap-sm {
-  gap: var(--space-1);
-}
+  .tstk-gap-sm {
+    gap: var(--space-1);
+  }
 
-.tstk-gap-md {
-  gap: var(--space-2);
-}
+  .tstk-gap-md {
+    gap: var(--space-2);
+  }
 
-.tstk-gap-lg {
-  gap: var(--space-4);
-}
+  .tstk-gap-lg {
+    gap: var(--space-4);
+  }
 
-.tstk-align-start {
-  align-items: flex-start;
-}
+  .tstk-align-start {
+    align-items: flex-start;
+  }
 
-.tstk-align-center {
-  align-items: center;
-}
+  .tstk-align-center {
+    align-items: center;
+  }
 
-.tstk-align-stretch {
-  align-items: stretch;
+  .tstk-align-stretch {
+    align-items: stretch;
+  }
 }

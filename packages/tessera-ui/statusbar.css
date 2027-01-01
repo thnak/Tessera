@@ -3,96 +3,98 @@
 /* The StatusBar look (docs/specs/components/StatusBar.md): a thin raised row with a hairline above,
    the message at the start and the items at the trailing edge. Theme tokens only. */
 
-.tstatusbar {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-3);
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-2);
-  background-color: var(--surface-raised);
-  border-top-width: var(--border-width);
-  border-top-style: solid;
-  border-top-color: var(--border);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+@layer tessera-ui {
+  .tstatusbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-3);
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-2);
+    background-color: var(--surface-raised);
+    border-top-width: var(--border-width);
+    border-top-style: solid;
+    border-top-color: var(--border);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tstatusbar-message {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  min-width: 0px;
-  overflow: hidden;
-}
+  .tstatusbar-message {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    min-width: 0px;
+    overflow: hidden;
+  }
 
-.tstatusbar-text {
-  white-space: nowrap;
-}
+  .tstatusbar-text {
+    white-space: nowrap;
+  }
 
-.tstatusbar-end {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-1);
-}
+  .tstatusbar-end {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-1);
+  }
 
-StatusBarItem,
-.tstatusbar-slot {
-  display: contents;
-}
+  StatusBarItem,
+  .tstatusbar-slot {
+    display: contents;
+  }
 
-.tstatusbar-item {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0px var(--space-2);
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-}
+  .tstatusbar-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0px var(--space-2);
+    border-radius: var(--radius-sm);
+    white-space: nowrap;
+  }
 
-.tstatusbar-pressable {
-  cursor: pointer;
-}
+  .tstatusbar-pressable {
+    cursor: pointer;
+  }
 
-.tstatusbar-pressable:hover {
-  background-color: var(--surface-hover);
-  color: var(--on-surface);
-}
+  .tstatusbar-pressable:hover {
+    background-color: var(--surface-hover);
+    color: var(--on-surface);
+  }
 
-.tstatusbar-pressable:active {
-  background-color: var(--surface-pressed);
-}
+  .tstatusbar-pressable:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tstatusbar-pressable:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tstatusbar-pressable:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tstatusbar-tone-info {
-  color: var(--accent);
-}
+  .tstatusbar-tone-info {
+    color: var(--accent);
+  }
 
-.tstatusbar-tone-success {
-  color: var(--success);
-}
+  .tstatusbar-tone-success {
+    color: var(--success);
+  }
 
-.tstatusbar-tone-warning {
-  color: var(--warning);
-}
+  .tstatusbar-tone-warning {
+    color: var(--warning);
+  }
 
-.tstatusbar-tone-danger {
-  color: var(--danger);
-}
+  .tstatusbar-tone-danger {
+    color: var(--danger);
+  }
 
-.tstatusbar-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tstatusbar-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

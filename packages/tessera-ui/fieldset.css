@@ -4,37 +4,39 @@
    top, the controls stacked in the body. Theme tokens only. `tfs-disabled` replaces `tfs-enabled` (no
    rule). Part names `tfs`, `tfs-legend`, `tfs-description` and `tfs-body` are public API. */
 
-.tfs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tfs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tfs-legend {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface);
-}
+  .tfs-legend {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface);
+  }
 
-.tfs-description {
-  color: var(--on-surface-muted);
-}
+  .tfs-description {
+    color: var(--on-surface-muted);
+  }
 
-.tfs-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+  .tfs-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
 
-.tfs-disabled {
-  opacity: var(--opacity-disabled);
+  .tfs-disabled {
+    opacity: var(--opacity-disabled);
+  }
 }

@@ -5,79 +5,81 @@
    `tpg-on`/`tpg-off` carry the page state, `tpg-disabled` replaces `tpg-enabled` (no rule). A row,
    so it mirrors in RTL (the arrow glyphs do not). */
 
-.tpg {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tpg {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tpg-btn {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--control-height-compact);
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .tpg-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height-compact);
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tpg-off {
-  background-color: var(--surface-raised);
-  border-color: var(--border);
-  color: var(--on-surface);
-}
+  .tpg-off {
+    background-color: var(--surface-raised);
+    border-color: var(--border);
+    color: var(--on-surface);
+  }
 
-.tpg-nav {
-  background-color: var(--surface-raised);
-  border-color: var(--border);
-  color: var(--on-surface);
-}
+  .tpg-nav {
+    background-color: var(--surface-raised);
+    border-color: var(--border);
+    color: var(--on-surface);
+  }
 
-.tpg-on {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tpg-on {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tpg-off:hover,
-.tpg-nav:hover {
-  background-color: var(--surface-hover);
-}
+  .tpg-off:hover,
+  .tpg-nav:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tpg-off:active,
-.tpg-nav:active {
-  background-color: var(--surface-pressed);
-}
+  .tpg-off:active,
+  .tpg-nav:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tpg-on:active {
-  background-color: var(--accent-pressed);
-  border-color: var(--accent-pressed);
-}
+  .tpg-on:active {
+    background-color: var(--accent-pressed);
+    border-color: var(--accent-pressed);
+  }
 
-.tpg-btn:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tpg-btn:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tpg-gap {
-  min-width: var(--control-height-compact);
-  text-align: center;
-  color: var(--on-surface-muted);
-}
+  .tpg-gap {
+    min-width: var(--control-height-compact);
+    text-align: center;
+    color: var(--on-surface-muted);
+  }
 
-.tpg-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tpg-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

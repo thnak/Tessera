@@ -120,7 +120,7 @@ void test_field_trees() {
            "TextField: label, input and the help line, no wrapper: " + classes(container(0)));
     expect(classes(container(1)) == "ttf-label|ttf-area|ttf-error",
            "TextAreaField: label, area and the error line: " + classes(container(1)));
-    expect(container(2).class_name() == "field" && classes(container(2)) == "-|-|-|widget",
+    expect(container(2).class_name() == "field tfield" && classes(container(2)) == "-|-|-|widget",
            "Field: label, value, error, then the widget: " + classes(container(2)));
     std::string error;
     const std::string texts = test::join(test::texts(test::snapshot_of(scene, error)));

@@ -5,22 +5,24 @@
    `field-status`, reached through the component selector `Field::part()`; an empty status line has no
    height. Theme tokens only. */
 
-.field {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tfield {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-Field::part(field-label) {
-  margin-bottom: var(--space-1);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  Field::part(field-label) {
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-Field::part(field-status) {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
+  Field::part(field-status) {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 }

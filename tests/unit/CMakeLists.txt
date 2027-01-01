@@ -5904,6 +5904,13 @@ target_link_libraries(library_content_tests PRIVATE tessera_lowering tessera_cod
 target_compile_definitions(library_content_tests PRIVATE
     TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_content COMMAND library_content_tests)
+# Gap V-38: an app's own component or class with a `tessera-ui` name is neither replaced nor restyled.
+add_executable(library_shadowing_tests library_shadowing_tests.cpp)
+target_link_libraries(library_shadowing_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids
+    tessera_style_stylesheet)
+target_compile_definitions(library_shadowing_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_shadowing COMMAND library_shadowing_tests)
 # ADR-064 tier 1 (docs/specs/components/{ChartSwatch,ChartErrorBar,ChartCandlestick}.md): the chart marks
 # lower, get identity and validate; chart-marks.css styles their parts.
 add_executable(library_dataviz_marks_tests library_dataviz_marks_tests.cpp)

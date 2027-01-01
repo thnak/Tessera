@@ -4,74 +4,76 @@
    the selected row raised with an accent edge. Theme tokens only. `-open`/`-closed`/`-off`/
    `-enabled` are state names with no rule. */
 
-.ttree {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .ttree {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.ttree-node {
-  display: flex;
-  flex-direction: column;
-}
+  .ttree-node {
+    display: flex;
+    flex-direction: column;
+  }
 
-.ttree-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-2);
-  gap: var(--space-1);
-  border-inline-start-width: 3px;
-  border-inline-start-style: solid;
-  border-inline-start-color: var(--surface);
-  cursor: pointer;
-}
+  .ttree-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-2);
+    gap: var(--space-1);
+    border-inline-start-width: 3px;
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--surface);
+    cursor: pointer;
+  }
 
-.ttree-row:hover:where(:not(.ttree-disabled)) {
-  background-color: var(--surface-hover);
-}
+  .ttree-row:hover:where(:not(.ttree-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.ttree-row:active {
-  background-color: var(--surface-pressed);
-}
+  .ttree-row:active {
+    background-color: var(--surface-pressed);
+  }
 
-.ttree-row:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .ttree-row:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.ttree-row-on {
-  background-color: var(--surface-raised);
-  border-inline-start-color: var(--accent);
-}
+  .ttree-row-on {
+    background-color: var(--surface-raised);
+    border-inline-start-color: var(--accent);
+  }
 
-.ttree-twisty {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  color: var(--on-surface-muted);
-}
+  .ttree-twisty {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    color: var(--on-surface-muted);
+  }
 
-.ttree-label {
-  color: var(--on-surface);
-}
+  .ttree-label {
+    color: var(--on-surface);
+  }
 
-.ttree-group {
-  flex-direction: column;
-  padding-inline-start: var(--space-4);
-}
+  .ttree-group {
+    flex-direction: column;
+    padding-inline-start: var(--space-4);
+  }
 
-.ttree-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .ttree-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

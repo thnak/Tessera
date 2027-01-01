@@ -4,91 +4,93 @@
    when on, theme tokens only. `tchip-on`/`tchip-off` carry the state, `tchip-disabled` replaces
    `tchip-enabled` (no rule). */
 
-.tchip {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x);
-  gap: var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-lg);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .tchip {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x);
+    gap: var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-lg);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    cursor: pointer;
+  }
 
-.tchip-off {
-  background-color: var(--surface-raised);
-  border-color: var(--border-strong);
-  color: var(--on-surface);
-}
+  .tchip-off {
+    background-color: var(--surface-raised);
+    border-color: var(--border-strong);
+    color: var(--on-surface);
+  }
 
-.tchip-on {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tchip-on {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tchip-main {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  align-self: stretch;
-  cursor: pointer;
-}
+  .tchip-main {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    cursor: pointer;
+  }
 
-/* The trailing remove target: transparent, so it takes the pill's fill and text color. */
-.tchip-remove {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-}
+  /* The trailing remove target: transparent, so it takes the pill's fill and text color. */
+  .tchip-remove {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+  }
 
-/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
-.tchip-off:hover:where(:not(.tchip-disabled)) {
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+  .tchip-off:hover:where(:not(.tchip-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.tchip-on:hover:where(:not(.tchip-disabled)) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
+  .tchip-on:hover:where(:not(.tchip-disabled)) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
 
-.tchip-off:active:where(:not(.tchip-disabled)) {
-  background-color: var(--surface-pressed);
-}
+  .tchip-off:active:where(:not(.tchip-disabled)) {
+    background-color: var(--surface-pressed);
+  }
 
-.tchip-on:active:where(:not(.tchip-disabled)) {
-  background-color: var(--accent-pressed);
-  border-color: var(--accent-pressed);
-}
+  .tchip-on:active:where(:not(.tchip-disabled)) {
+    background-color: var(--accent-pressed);
+    border-color: var(--accent-pressed);
+  }
 
-.tchip:where(:not(.tchip-disabled)) .tchip-remove:hover {
-  background-color: var(--surface-pressed);
-}
+  .tchip:where(:not(.tchip-disabled)) .tchip-remove:hover {
+    background-color: var(--surface-pressed);
+  }
 
-.tchip-on:where(:not(.tchip-disabled)) .tchip-remove:hover {
-  background-color: var(--accent-pressed);
-}
+  .tchip-on:where(:not(.tchip-disabled)) .tchip-remove:hover {
+    background-color: var(--accent-pressed);
+  }
 
-.tchip-main:focus-visible,
-.tchip-remove:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tchip-main:focus-visible,
+  .tchip-remove:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tchip-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tchip-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

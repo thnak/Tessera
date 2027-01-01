@@ -4,70 +4,72 @@
    width by flex-grow, sized by `--size-slider-thumb` and `--size-slider-track`, with a thumb between
    them. Theme tokens only. */
 
-.trng {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  width: 240px;
-  min-height: var(--control-height-compact);
-  margin-bottom: var(--space-2);
-  cursor: pointer;
-  /* Right-to-left mirrors the whole slider, the pointer with it: `e.x` is read through the
+@layer tessera-ui {
+  .trng {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 240px;
+    min-height: var(--control-height-compact);
+    margin-bottom: var(--space-2);
+    cursor: pointer;
+    /* Right-to-left mirrors the whole slider, the pointer with it: `e.x` is read through the
      transform, so it still counts from the minimum. */
-  transform: scaleX(var(--tessera-dir-sign, 1));
-}
+    transform: scaleX(var(--tessera-dir-sign, 1));
+  }
 
-/* Laid out left to right, so the transform above is the only mirroring. */
-.trng-track {
-  direction: ltr;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-grow: 1;
-  height: var(--size-slider-thumb);
-}
+  /* Laid out left to right, so the transform above is the only mirroring. */
+  .trng-track {
+    direction: ltr;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    height: var(--size-slider-thumb);
+  }
 
-.trng-fill {
-  height: var(--size-slider-track);
-  border-radius: 2px;
-  background-color: var(--tessera-accent-color, var(--accent));
-}
+  .trng-fill {
+    height: var(--size-slider-track);
+    border-radius: 2px;
+    background-color: var(--tessera-accent-color, var(--accent));
+  }
 
-.trng-rest {
-  height: var(--size-slider-track);
-  border-radius: 2px;
-  background-color: var(--border-strong);
-}
+  .trng-rest {
+    height: var(--size-slider-track);
+    border-radius: 2px;
+    background-color: var(--border-strong);
+  }
 
-.trng-thumb {
-  width: var(--size-slider-thumb);
-  height: var(--size-slider-thumb);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--tessera-accent-color, var(--accent));
-  border-radius: 8px;
-  background-color: var(--surface-raised);
-}
+  .trng-thumb {
+    width: var(--size-slider-thumb);
+    height: var(--size-slider-thumb);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--tessera-accent-color, var(--accent));
+    border-radius: 8px;
+    background-color: var(--surface-raised);
+  }
 
-.tsl-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tsl-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
-.trng:hover:where(:not(.tsl-disabled)) .trng-thumb {
-  border-color: var(--accent-hover);
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+  .trng:hover:where(:not(.tsl-disabled)) .trng-thumb {
+    border-color: var(--accent-hover);
+    background-color: var(--surface-hover);
+  }
 
-.trng:active:where(:not(.tsl-disabled)) .trng-thumb {
-  border-color: var(--accent-pressed);
-  background-color: var(--surface-pressed);
-}
+  .trng:active:where(:not(.tsl-disabled)) .trng-thumb {
+    border-color: var(--accent-pressed);
+    background-color: var(--surface-pressed);
+  }
 
-.trng:focus-visible .trng-thumb {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  .trng:focus-visible .trng-thumb {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }

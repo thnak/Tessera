@@ -4,18 +4,20 @@
    the content taking the free width. Theme tokens only; the look of the active item belongs
    to outline.css. */
 
-.tspy {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: var(--space-6);
-}
+@layer tessera-ui {
+  .tspy {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-6);
+  }
 
-.tspy-nav {
-  flex: none;
-}
+  .tspy-nav {
+    flex: none;
+  }
 
-.tspy-view {
-  flex: 1 1 auto;
-  min-width: 0;
+  .tspy-view {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }

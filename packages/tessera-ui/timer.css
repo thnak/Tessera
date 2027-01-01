@@ -4,26 +4,28 @@
    ticking value does not shift the layout) in a row with colon separators; a paused timer is muted.
    Theme tokens only. */
 
-.ttmr {
-  display: inline-flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .ttmr {
+    display: inline-flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.ttmr-text {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
+  .ttmr-text {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
 
-.ttmr-paused {
-  color: var(--on-surface-muted);
-}
+  .ttmr-paused {
+    color: var(--on-surface-muted);
+  }
 
-.ttmr-sep {
-  color: var(--on-surface-muted);
+  .ttmr-sep {
+    color: var(--on-surface-muted);
+  }
 }

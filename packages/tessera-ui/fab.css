@@ -4,101 +4,103 @@
    accent control pinned to a bottom corner of its positioned ancestor, or a pill when extended.
    Theme tokens only. */
 
-FloatingActionButton {
-  display: contents;
-}
+@layer tessera-ui {
+  FloatingActionButton {
+    display: contents;
+  }
 
-.tfab {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  min-width: var(--space-10);
-  min-height: var(--space-10);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: transparent;
-  border-radius: 9999px;
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
+  .tfab {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-width: var(--space-10);
+    min-height: var(--space-10);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: transparent;
+    border-radius: 9999px;
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
 
-.tfab-sm {
-  min-width: var(--control-height);
-  min-height: var(--control-height);
-}
+  .tfab-sm {
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+  }
 
-.tfab-lg {
-  min-width: 56px;
-  min-height: 56px;
-}
+  .tfab-lg {
+    min-width: 56px;
+    min-height: 56px;
+  }
 
-.tfab-extended {
-  padding: 0px var(--space-4);
-}
+  .tfab-extended {
+    padding: 0px var(--space-4);
+  }
 
-.tfab-primary {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tfab-primary {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tfab-primary:hover {
-  background-color: var(--accent-hover);
-}
+  .tfab-primary:hover {
+    background-color: var(--accent-hover);
+  }
 
-.tfab-primary:active {
-  background-color: var(--accent-pressed);
-}
+  .tfab-primary:active {
+    background-color: var(--accent-pressed);
+  }
 
-.tfab-secondary {
-  background-color: var(--surface-raised);
-  border-color: var(--border-strong);
-  color: var(--on-surface);
-}
+  .tfab-secondary {
+    background-color: var(--surface-raised);
+    border-color: var(--border-strong);
+    color: var(--on-surface);
+  }
 
-.tfab-secondary:hover {
-  background-color: var(--surface-hover);
-}
+  .tfab-secondary:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tfab-secondary:active {
-  background-color: var(--surface-pressed);
-}
+  .tfab-secondary:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tfab:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tfab:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tfab-bottom-end,
-.tfab-bottom-start,
-.tfab-bottom-center {
-  position: absolute;
-  bottom: var(--space-4);
-}
+  .tfab-bottom-end,
+  .tfab-bottom-start,
+  .tfab-bottom-center {
+    position: absolute;
+    bottom: var(--space-4);
+  }
 
-.tfab-bottom-end {
-  inset-inline-end: var(--space-4);
-}
+  .tfab-bottom-end {
+    inset-inline-end: var(--space-4);
+  }
 
-.tfab-bottom-start {
-  inset-inline-start: var(--space-4);
-}
+  .tfab-bottom-start {
+    inset-inline-start: var(--space-4);
+  }
 
-.tfab-bottom-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
+  .tfab-bottom-center {
+    left: 50%;
+    transform: translateX(-50%);
+  }
 
-.tfab-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tfab-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

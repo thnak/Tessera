@@ -6,96 +6,98 @@
    .tbnc-stage-a and .tbnc-stage-b, two classes with two animation names, so the animation restarts every
    month; reduced motion turns both off. Theme tokens only; the slide is vertical so it is direction-neutral (RTL-safe), padding uses logical properties. */
 
-.tbnc {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-raised);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
-
-.tbnc-stage {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  height: calc(var(--control-height) * 3);
-  overflow: hidden;
-  background-color: var(--surface-sunken);
-}
-
-.tbnc-stage-a {
-  animation: tbnc-in-a var(--motion-slow) var(--motion-easing-decelerate);
-}
-
-.tbnc-stage-b {
-  animation: tbnc-in-b var(--motion-slow) var(--motion-easing-decelerate);
-}
-
-.tbnc-slide {
-  flex-direction: column;
-  flex-grow: 1;
-  flex-basis: 0px;
-  min-height: 0px;
-}
-
-/* The owner's picture has no size of its own in layout, so the slide gives it one: all of the
-   stage above the caption, cropped rather than stretched. */
-.tbnc-slide > * {
-  flex-grow: 1;
-  width: 100%;
-  min-height: 0px;
-  object-fit: cover;
-}
-
-.tbnc-caption {
-  padding-block: var(--space-1);
-  padding-inline: var(--space-3);
-  background-color: var(--surface);
-  color: var(--on-surface);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  font-weight: var(--font-weight-semibold);
-}
-
-.tbnc-body {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-3);
-}
-
-@keyframes tbnc-in-a {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-2));
+@layer tessera-ui {
+  .tbnc {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0px);
-  }
-}
 
-@keyframes tbnc-in-b {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-2));
+  .tbnc-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: calc(var(--control-height) * 3);
+    overflow: hidden;
+    background-color: var(--surface-sunken);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0px);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .tbnc-stage-a,
+  .tbnc-stage-a {
+    animation: tbnc-in-a var(--motion-slow) var(--motion-easing-decelerate);
+  }
+
   .tbnc-stage-b {
-    animation: none;
+    animation: tbnc-in-b var(--motion-slow) var(--motion-easing-decelerate);
+  }
+
+  .tbnc-slide {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-basis: 0px;
+    min-height: 0px;
+  }
+
+  /* The owner's picture has no size of its own in layout, so the slide gives it one: all of the
+   stage above the caption, cropped rather than stretched. */
+  .tbnc-slide > * {
+    flex-grow: 1;
+    width: 100%;
+    min-height: 0px;
+    object-fit: cover;
+  }
+
+  .tbnc-caption {
+    padding-block: var(--space-1);
+    padding-inline: var(--space-3);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .tbnc-body {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-3);
+  }
+
+  @keyframes tbnc-in-a {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+  }
+
+  @keyframes tbnc-in-b {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tbnc-stage-a,
+    .tbnc-stage-b {
+      animation: none;
+    }
   }
 }

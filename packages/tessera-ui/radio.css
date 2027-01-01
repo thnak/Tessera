@@ -3,93 +3,95 @@
 /* The RadioGroup and Radio look (issue #240, ADR-047 item 5): a `--size-checkbox` border-box ring
    (22 px) with a 10 px dot when selected, in a column. Theme tokens only. */
 
-.trg {
-  display: flex;
-  flex-direction: column;
-}
+@layer tessera-ui {
+  .trg {
+    display: flex;
+    flex-direction: column;
+  }
 
-.trg > * {
-  margin-bottom: var(--space-3);
-}
+  .trg > * {
+    margin-bottom: var(--space-3);
+  }
 
-.trad {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  /* The full control height, like the Switch row: options in a settings list need the label's
+  .trad {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    /* The full control height, like the Switch row: options in a settings list need the label's
      line box clear of the neighbouring rows, not the compact 24 px toolbar height. */
-  min-height: var(--control-height);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  cursor: pointer;
-}
+    min-height: var(--control-height);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    cursor: pointer;
+  }
 
-.trad-dot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: var(--size-checkbox);
-  height: var(--size-checkbox);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: 11px;
-  background-color: var(--surface-raised);
-}
+  .trad-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: var(--size-checkbox);
+    height: var(--size-checkbox);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: 11px;
+    background-color: var(--surface-raised);
+  }
 
-.trad-on .trad-dot {
-  border-color: var(--tessera-accent-color, var(--accent));
-}
+  .trad-on .trad-dot {
+    border-color: var(--tessera-accent-color, var(--accent));
+  }
 
-.trad-mark {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
-  background-color: var(--tessera-accent-color, var(--accent));
-}
+  .trad-mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--tessera-accent-color, var(--accent));
+  }
 
-.trad-label {
-  margin-inline-start: var(--space-2);
-}
+  .trad-label {
+    margin-inline-start: var(--space-2);
+  }
 
-/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
-.trad:hover:where(:not(.trad-disabled)) .trad-dot {
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+  .trad:hover:where(:not(.trad-disabled)) .trad-dot {
+    background-color: var(--surface-hover);
+  }
 
-.trad:active:where(:not(.trad-disabled)) .trad-dot {
-  background-color: var(--surface-pressed);
-}
+  .trad:active:where(:not(.trad-disabled)) .trad-dot {
+    background-color: var(--surface-pressed);
+  }
 
-.trad-on:hover:where(:not(.trad-disabled)) .trad-dot {
-  border-color: var(--accent-hover);
-}
+  .trad-on:hover:where(:not(.trad-disabled)) .trad-dot {
+    border-color: var(--accent-hover);
+  }
 
-.trad-on:hover:where(:not(.trad-disabled)) .trad-mark {
-  background-color: var(--accent-hover);
-}
+  .trad-on:hover:where(:not(.trad-disabled)) .trad-mark {
+    background-color: var(--accent-hover);
+  }
 
-.trad-on:active:where(:not(.trad-disabled)) .trad-dot {
-  border-color: var(--accent-pressed);
-}
+  .trad-on:active:where(:not(.trad-disabled)) .trad-dot {
+    border-color: var(--accent-pressed);
+  }
 
-.trad-on:active:where(:not(.trad-disabled)) .trad-mark {
-  background-color: var(--accent-pressed);
-}
+  .trad-on:active:where(:not(.trad-disabled)) .trad-mark {
+    background-color: var(--accent-pressed);
+  }
 
-.trad:focus-visible .trad-dot {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .trad:focus-visible .trad-dot {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.trad-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .trad-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

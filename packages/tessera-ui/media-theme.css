@@ -4,28 +4,30 @@
    derives them from the page tokens; `light` and `dark` pin them, because chrome over a frame must not
    follow the page. Part name `tmt` is public API. */
 
-.tmt {
-  display: flex;
-  flex-direction: column;
-}
+@layer tessera-ui {
+  .tmt {
+    display: flex;
+    flex-direction: column;
+  }
 
-.tmt-auto {
-  --media-scrim: var(--surface-sunken);
-  --media-on-scrim: var(--on-surface);
-  --media-control-surface: var(--surface);
-  --media-control-on: var(--on-surface);
-}
+  .tmt-auto {
+    --media-scrim: var(--surface-sunken);
+    --media-on-scrim: var(--on-surface);
+    --media-control-surface: var(--surface);
+    --media-control-on: var(--on-surface);
+  }
 
-.tmt-dark {
-  --media-scrim: rgba(0, 0, 0, 0.6);
-  --media-on-scrim: #ffffff;
-  --media-control-surface: rgba(24, 24, 27, 0.85);
-  --media-control-on: #ffffff;
-}
+  .tmt-dark {
+    --media-scrim: rgba(0, 0, 0, 0.6);
+    --media-on-scrim: #ffffff;
+    --media-control-surface: rgba(24, 24, 27, 0.85);
+    --media-control-on: #ffffff;
+  }
 
-.tmt-light {
-  --media-scrim: rgba(255, 255, 255, 0.7);
-  --media-on-scrim: #18181b;
-  --media-control-surface: rgba(255, 255, 255, 0.9);
-  --media-control-on: #18181b;
+  .tmt-light {
+    --media-scrim: rgba(255, 255, 255, 0.7);
+    --media-on-scrim: #18181b;
+    --media-control-surface: rgba(255, 255, 255, 0.9);
+    --media-control-on: #18181b;
+  }
 }

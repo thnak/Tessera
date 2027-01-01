@@ -68,7 +68,7 @@ export function Field({
   children,
 }: FieldProps) {
   return (
-    <View className="field">
+    <View className="field tfield">
       <FieldLabel label={label} />
       <FieldStatus help={value} error={error} />
       {children}

@@ -4,45 +4,47 @@
    hover card, in the text color: a date is not a link) and an optional copy button after it. Theme
    tokens only. */
 
-.tts {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tts {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tts-filled .thc-trigger {
-  color: var(--on-surface);
-}
+  .tts-filled .thc-trigger {
+    color: var(--on-surface);
+  }
 
-.tts-empty .thc-trigger {
-  color: var(--on-surface-muted);
-}
+  .tts-empty .thc-trigger {
+    color: var(--on-surface-muted);
+  }
 
-.tts-copy {
-  display: flex;
-  align-items: center;
-}
+  .tts-copy {
+    display: flex;
+    align-items: center;
+  }
 
-/* The hover card body (HoverCard): label and value rows, the label muted. */
-.tts-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  /* The hover card body (HoverCard): label and value rows, the label muted. */
+  .tts-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 
-.tts-card-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
+  .tts-card-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
 
-.tts-card-label {
-  color: var(--on-surface-muted);
+  .tts-card-label {
+    color: var(--on-surface-muted);
+  }
 }

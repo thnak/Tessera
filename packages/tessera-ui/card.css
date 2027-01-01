@@ -3,33 +3,35 @@
 /* The Card look (issue #240, ADR-047 item 5): a padded, bordered surface with an optional title.
    Theme tokens only. */
 
-.tcard {
-  display: flex;
-  flex-shrink: 0; /* a card keeps its natural height; a page taller than its window crops/scrolls (ADR-136: no host box absorbs the squeeze) */
-  flex-direction: column;
-  padding: var(--space-4);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-lg);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  background-color: var(--surface-raised);
-}
+@layer tessera-ui {
+  .tcard {
+    display: flex;
+    flex-shrink: 0; /* a card keeps its natural height; a page taller than its window crops/scrolls (ADR-136: no host box absorbs the squeeze) */
+    flex-direction: column;
+    padding: var(--space-4);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    background-color: var(--surface-raised);
+  }
 
-.tcard-flat {
-  background-color: var(--surface);
-}
+  .tcard-flat {
+    background-color: var(--surface);
+  }
 
-.tcard-title {
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-}
+  .tcard-title {
+    margin-bottom: var(--space-2);
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+  }
 
-.tcard-body {
-  display: flex;
-  flex-direction: column;
+  .tcard-body {
+    display: flex;
+    flex-direction: column;
+  }
 }

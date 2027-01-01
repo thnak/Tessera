@@ -5,230 +5,232 @@
    one label line above its bottom, where the bar labels sit, so gridlines and ticks align. The four
    series colors are theme tokens only. */
 
-.tchart-s1 {
-  background-color: var(--accent);
-}
+@layer tessera-ui {
+  .tchart-s1 {
+    background-color: var(--accent);
+  }
 
-.tchart-s2 {
-  background-color: var(--success);
-}
+  .tchart-s2 {
+    background-color: var(--success);
+  }
 
-.tchart-s3 {
-  background-color: var(--warning);
-}
+  .tchart-s3 {
+    background-color: var(--warning);
+  }
 
-.tchart-s4 {
-  background-color: var(--danger);
-}
+  .tchart-s4 {
+    background-color: var(--danger);
+  }
 
-.tbarchart {
-  display: flex;
-  flex-direction: column;
-  width: 360px;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tbarchart {
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tchart-body {
-  display: flex;
-  flex-direction: row;
-  height: 160px;
-}
+  .tchart-body {
+    display: flex;
+    flex-direction: row;
+    height: 160px;
+  }
 
-.tchart-axis-y {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  width: 32px;
-  margin-right: var(--space-2);
-  margin-top: -8px;
-  margin-bottom: 8px;
-}
+  .tchart-axis-y {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 32px;
+    margin-right: var(--space-2);
+    margin-top: -8px;
+    margin-bottom: 8px;
+  }
 
-.tchart-tick {
-  height: var(--line-height-label);
-}
+  .tchart-tick {
+    height: var(--line-height-label);
+  }
 
-.tchart-plot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
+  .tchart-plot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
 
-.tchart-grid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: var(--line-height-label);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
+  .tchart-grid {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--line-height-label);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
 
-.tchart-gridline {
-  height: var(--border-width);
-  background-color: var(--border);
-}
+  .tchart-gridline {
+    height: var(--border-width);
+    background-color: var(--border);
+  }
 
-.tbarchart-bars {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-}
+  .tbarchart-bars {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+  }
 
-/* Each Bar is a component host box around `.tbar`, and the host is the flex item of the row, so
+  /* Each Bar is a component host box around `.tbar`, and the host is the flex item of the row, so
    the host takes the share and `.tbar` fills it. */
-.tbarchart-bars > * {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-basis: 0;
-}
+  .tbarchart-bars > * {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-basis: 0;
+  }
 
-.tbar {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  margin-inline: var(--space-1);
-}
+  .tbar {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    margin-inline: var(--space-1);
+  }
 
-.tbar-column {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
+  .tbar-column {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
 
-.tbar-rest {
-  flex-basis: 0;
-}
+  .tbar-rest {
+    flex-basis: 0;
+  }
 
-.tbar-fill {
-  flex-basis: 0;
-  border-radius: var(--radius-sm);
-}
+  .tbar-fill {
+    flex-basis: 0;
+    border-radius: var(--radius-sm);
+  }
 
-.tbar-label {
-  height: var(--line-height-label);
-  text-align: center;
-}
+  .tbar-label {
+    height: var(--line-height-label);
+    text-align: center;
+  }
 
-.tchart-axis-x {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  width: 320px;
-  margin-inline-start: 40px;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tchart-axis-x {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 320px;
+    margin-inline-start: 40px;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tchart-xlabel {
-  height: var(--line-height-label);
-}
+  .tchart-xlabel {
+    height: var(--line-height-label);
+  }
 
-.tchart-legend {
-  display: flex;
-  flex-direction: row;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface);
-}
+  .tchart-legend {
+    display: flex;
+    flex-direction: row;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface);
+  }
 
-.tchart-legend-item {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-inline-end: var(--space-4);
-}
+  .tchart-legend-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-inline-end: var(--space-4);
+  }
 
-.tchart-swatch {
-  width: 10px;
-  height: 10px;
-  margin-inline-end: var(--space-1);
-  border-radius: var(--radius-sm);
-}
+  .tchart-swatch {
+    width: 10px;
+    height: 10px;
+    margin-inline-end: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
 
-/* LineChart and Sparkline (issues #1087, #1097): the surface box is where a ChartSurface paints; the
+  /* LineChart and Sparkline (issues #1087, #1097): the surface box is where a ChartSurface paints; the
    host fills it, so the box only reserves space. */
-.tlinechart,
-.tareachart {
-  display: flex;
-  flex-direction: column;
-  width: 360px;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tlinechart,
+  .tareachart {
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-/* The plot body is 160 px tall (`.tchart-body` above) and the surface fills it above the label
+  /* The plot body is 160 px tall (`.tchart-body` above) and the surface fills it above the label
    line. The reserved surface height is explicit (the label line at the default size is 16 px, so
    144 px fills the body); a caller sizes its raster to it (the gallery seeds 320 by 144).
    Without it the surface box collapses and the raster paints past the plot into the next block. */
-.tchart-surface {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 144px;
-}
+  .tchart-surface {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 144px;
+  }
 
-/* Chart (options-object chart): a box an options ChartSurface paints into. */
-.tchartx {
-  position: relative;
-  width: 360px;
-  height: 220px;
-}
+  /* Chart (options-object chart): a box an options ChartSurface paints into. */
+  .tchartx {
+    position: relative;
+    width: 360px;
+    height: 220px;
+  }
 
-.tchartx-surface {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-}
+  .tchartx-surface {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+  }
 
-/* SankeyChart (issue #1614): a box a Sankey ChartSurface paints into; the surface box fills it. */
-.tsankey {
-  position: relative;
-  width: 360px;
-  height: 240px;
-}
+  /* SankeyChart (issue #1614): a box a Sankey ChartSurface paints into; the surface box fills it. */
+  .tsankey {
+    position: relative;
+    width: 360px;
+    height: 240px;
+  }
 
-.tsankey-surface {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-}
+  .tsankey-surface {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+  }
 
-/* PieChart and DonutChart (issue #1076): a square box a pie ChartSurface paints into. */
-.tpiechart,
-.tdonutchart {
-  position: relative;
-  width: 160px;
-  height: 160px;
-}
+  /* PieChart and DonutChart (issue #1076): a square box a pie ChartSurface paints into. */
+  .tpiechart,
+  .tdonutchart {
+    position: relative;
+    width: 160px;
+    height: 160px;
+  }
 
-.tpie-surface {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-}
+  .tpie-surface {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+  }
 
-.tspark {
-  width: 120px;
-  height: 32px;
+  .tspark {
+    width: 120px;
+    height: 32px;
+  }
 }

@@ -4,67 +4,69 @@
    wide glyph, the right one shifted left by 12 px, so the left and right half color independently
    (a half star is the left half on, the right half off). Theme tokens only. */
 
-.trt {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  margin-bottom: var(--space-2);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .trt {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    margin-bottom: var(--space-2);
+    cursor: pointer;
+  }
 
-.trt-star {
-  display: flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-}
+  .trt-star {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+  }
 
-.trt-half {
-  display: flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  width: 12px;
-  height: 24px;
-  overflow: hidden;
-}
+  .trt-half {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    width: 12px;
+    height: 24px;
+    overflow: hidden;
+  }
 
-.trt-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-}
+  .trt-glyph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+  }
 
-.trt-glyph-r {
-  margin-left: -12px;
-}
+  .trt-glyph-r {
+    margin-left: -12px;
+  }
 
-.trt-on {
-  color: var(--accent);
-}
+  .trt-on {
+    color: var(--accent);
+  }
 
-.trt-off {
-  color: var(--border-strong);
-}
+  .trt-off {
+    color: var(--border-strong);
+  }
 
-.trt-readonly,
-.trt-readonly .trt-half {
-  cursor: default;
-}
+  .trt-readonly,
+  .trt-readonly .trt-half {
+    cursor: default;
+  }
 
-.trt-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .trt-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.trt:focus-visible {
-  border-radius: var(--radius-md);
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  .trt:focus-visible {
+    border-radius: var(--radius-md);
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }

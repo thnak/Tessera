@@ -5,80 +5,82 @@
    `tcb-failed` with the danger token. Theme tokens only. `tcb-disabled` replaces `tcb-enabled`,
    `tcb-idle`/`tcb-ok` carry no rule. Part names `tcb`, `tcb-label` and `tcb-status` are public API. */
 
-.tcb-root {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-}
+@layer tessera-ui {
+  .tcb-root {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
 
-.tcb {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-md);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  cursor: pointer;
-}
+  .tcb {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    cursor: pointer;
+  }
 
-.tcb-sm {
-  min-height: var(--control-height-compact);
-}
+  .tcb-sm {
+    min-height: var(--control-height-compact);
+  }
 
-.tcb-ghost {
-  background-color: var(--surface);
-  border-color: var(--surface);
-  color: var(--on-surface);
-}
+  .tcb-ghost {
+    background-color: var(--surface);
+    border-color: var(--surface);
+    color: var(--on-surface);
+  }
 
-.tcb-secondary {
-  background-color: var(--surface-raised);
-  border-color: var(--border-strong);
-  color: var(--on-surface);
-}
+  .tcb-secondary {
+    background-color: var(--surface-raised);
+    border-color: var(--border-strong);
+    color: var(--on-surface);
+  }
 
-.tcb-copied {
-  color: var(--success);
-}
+  .tcb-copied {
+    color: var(--success);
+  }
 
-.tcb-failed {
-  color: var(--danger);
-}
+  .tcb-failed {
+    color: var(--danger);
+  }
 
-/* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
-.tcb-ghost:hover:where(:not(.tcb-disabled)),
-.tcb-secondary:hover:where(:not(.tcb-disabled)) {
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
+  .tcb-ghost:hover:where(:not(.tcb-disabled)),
+  .tcb-secondary:hover:where(:not(.tcb-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.tcb-ghost:active:where(:not(.tcb-disabled)),
-.tcb-secondary:active:where(:not(.tcb-disabled)) {
-  background-color: var(--surface-pressed);
-}
+  .tcb-ghost:active:where(:not(.tcb-disabled)),
+  .tcb-secondary:active:where(:not(.tcb-disabled)) {
+    background-color: var(--surface-pressed);
+  }
 
-.tcb:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcb:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcb-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tcb-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-/* The live region is empty text for the eye: its name is what a screen reader announces. */
-.tcb-status {
-  width: 0px;
-  height: 0px;
+  /* The live region is empty text for the eye: its name is what a screen reader announces. */
+  .tcb-status {
+    width: 0px;
+    height: 0px;
+  }
 }

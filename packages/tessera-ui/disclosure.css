@@ -4,48 +4,50 @@
    open state tints it with the accent and the content is indented under it. Pseudo-element markers
    are not painted, so the open state is carried by color. Theme tokens only. */
 
-.tdet {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  margin-bottom: var(--space-2);
-}
+@layer tessera-ui {
+  .tdet {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    margin-bottom: var(--space-2);
+  }
 
-.tdet-summary {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  padding-inline-start: var(--space-2);
-  border-width: 0px;
-  border-inline-start-width: 3px;
-  border-style: solid;
-  border-color: var(--border-strong);
-  font-weight: 700;
-  cursor: pointer;
-}
+  .tdet-summary {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    padding-inline-start: var(--space-2);
+    border-width: 0px;
+    border-inline-start-width: 3px;
+    border-style: solid;
+    border-color: var(--border-strong);
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-.tdet-open .tdet-summary {
-  border-color: var(--accent);
-  color: var(--accent);
-}
+  .tdet-open .tdet-summary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 
-.tdet-summary:hover {
-  background-color: var(--surface-hover);
-}
+  .tdet-summary:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tdet-summary:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tdet-summary:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tdet-body {
-  flex-direction: column;
-  padding-inline-start: var(--space-4);
-  padding-top: var(--space-2);
+  .tdet-body {
+    flex-direction: column;
+    padding-inline-start: var(--space-4);
+    padding-top: var(--space-2);
+  }
 }

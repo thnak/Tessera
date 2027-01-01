@@ -4,38 +4,40 @@
    The underline sits on the label so it follows the text, not the focus ring. `tlnk-disabled`
    replaces `tlnk-enabled` (no rule). */
 
-.tlnk {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--accent);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .tlnk {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--accent);
+    cursor: pointer;
+  }
 
-.tlnk-label {
-  text-decoration-line: underline;
-}
+  .tlnk-label {
+    text-decoration-line: underline;
+  }
 
-.tlnk:hover:where(:not(.tlnk-disabled)) {
-  color: var(--accent-hover);
-}
+  .tlnk:hover:where(:not(.tlnk-disabled)) {
+    color: var(--accent-hover);
+  }
 
-.tlnk:active:where(:not(.tlnk-disabled)) {
-  color: var(--accent-pressed);
-}
+  .tlnk:active:where(:not(.tlnk-disabled)) {
+    color: var(--accent-pressed);
+  }
 
-.tlnk:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tlnk:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tlnk-disabled {
-  color: var(--on-surface-muted);
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tlnk-disabled {
+    color: var(--on-surface-muted);
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "component_shadowing.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 
 #include <span>
@@ -13,8 +14,10 @@
 namespace tessera::compiler::lowering::internal {
 
 // `references` holds each project file's component references. A referenced library component is
-// appended once unless a component of the same name is already declared in `components`.
+// appended once (renamed when the application has a component of its name) unless a component of
+// the same name is already declared in `components`.
 void add_referenced_library_components(std::span<const std::span<const ComponentRef>> references,
+                                       const ComponentShadowing& shadowing,
                                        std::vector<ir::Component>& components);
 
 // Issue #1140 item 1: when a lowered tree names `comp::Field` without an import (the synthesized

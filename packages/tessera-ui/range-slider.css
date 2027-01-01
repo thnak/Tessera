@@ -4,67 +4,69 @@
    `--size-slider-thumb` thumbs) with a second thumb. The rest, fill and rest bars share the width
    by flex-grow; the fill between the thumbs is the accent. Theme tokens only. */
 
-.trs {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  width: 240px;
-  min-height: var(--control-height-compact);
-  margin-bottom: var(--space-2);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .trs {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 240px;
+    min-height: var(--control-height-compact);
+    margin-bottom: var(--space-2);
+    cursor: pointer;
+  }
 
-/* The row follows `direction`, so it mirrors in a right-to-left page; the component mirrors the
+  /* The row follows `direction`, so it mirrors in a right-to-left page; the component mirrors the
    pointer position to match. */
-.trs-track {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-grow: 1;
-  height: var(--size-slider-thumb);
-}
+  .trs-track {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    height: var(--size-slider-thumb);
+  }
 
-.trs-fill {
-  height: var(--size-slider-track);
-  background-color: var(--accent);
-}
+  .trs-fill {
+    height: var(--size-slider-track);
+    background-color: var(--accent);
+  }
 
-.trs-rest {
-  height: var(--size-slider-track);
-  border-radius: 2px;
-  background-color: var(--border-strong);
-}
+  .trs-rest {
+    height: var(--size-slider-track);
+    border-radius: 2px;
+    background-color: var(--border-strong);
+  }
 
-.trs-thumb {
-  flex-shrink: 0;
-  width: var(--size-slider-thumb);
-  height: var(--size-slider-thumb);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--accent);
-  border-radius: 8px;
-  background-color: var(--surface-raised);
-}
+  .trs-thumb {
+    flex-shrink: 0;
+    width: var(--size-slider-thumb);
+    height: var(--size-slider-thumb);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--accent);
+    border-radius: 8px;
+    background-color: var(--surface-raised);
+  }
 
-.trs-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .trs-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
-.trs:where(:not(.trs-disabled)) .trs-thumb:hover {
-  border-color: var(--accent-hover);
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+  .trs:where(:not(.trs-disabled)) .trs-thumb:hover {
+    border-color: var(--accent-hover);
+    background-color: var(--surface-hover);
+  }
 
-.trs:where(:not(.trs-disabled)) .trs-thumb:active {
-  border-color: var(--accent-pressed);
-  background-color: var(--surface-pressed);
-}
+  .trs:where(:not(.trs-disabled)) .trs-thumb:active {
+    border-color: var(--accent-pressed);
+    background-color: var(--surface-pressed);
+  }
 
-.trs-thumb:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  .trs-thumb:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }

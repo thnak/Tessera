@@ -5,70 +5,72 @@
    OverlayHost and is not styled here. Sizes are shares of the window because the theme has no
    container-size tokens; `auto` sizes to the content. Theme tokens only. */
 
-.tbsh-root {
-  display: flex;
-}
+@layer tessera-ui {
+  .tbsh-root {
+    display: flex;
+  }
 
-.tbsh {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-2);
-  box-sizing: border-box;
-  width: 100vw;
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-4);
-  padding-inline-start: var(--space-5);
-  padding-inline-end: var(--space-5);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  background-color: var(--surface-raised);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-top-left-radius: var(--radius-xl);
-  border-top-right-radius: var(--radius-xl);
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-}
+  .tbsh {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100vw;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-4);
+    padding-inline-start: var(--space-5);
+    padding-inline-end: var(--space-5);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    background-color: var(--surface-raised);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+  }
 
-.tbsh-half {
-  height: 50vh;
-}
+  .tbsh-half {
+    height: 50vh;
+  }
 
-.tbsh-tall {
-  height: 85vh;
-}
+  .tbsh-tall {
+    height: 85vh;
+  }
 
-.tbsh-handle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-compact);
-  cursor: pointer;
-}
+  .tbsh-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height-compact);
+    cursor: pointer;
+  }
 
-.tbsh-handle:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tbsh-handle:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tbsh-handle-bar {
-  width: 36px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background-color: var(--border);
-}
+  .tbsh-handle-bar {
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background-color: var(--border);
+  }
 
-.tbsh-handle:hover .tbsh-handle-bar {
-  background-color: var(--on-surface-muted);
-}
+  .tbsh-handle:hover .tbsh-handle-bar {
+    background-color: var(--on-surface-muted);
+  }
 
-.tbsh-content {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  row-gap: var(--space-2);
+  .tbsh-content {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    row-gap: var(--space-2);
+  }
 }

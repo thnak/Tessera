@@ -4,87 +4,89 @@
    marked by an accent underline, theme tokens only. The strip is a row, so it mirrors in RTL.
    `ttab-on`/`ttab-off` carry the state, `ttab-disabled` replaces `ttab-enabled` (no rule). */
 
-.ttabs {
-  display: flex;
-  flex-direction: row;
-  border-bottom-width: var(--border-width);
-  border-bottom-style: solid;
-  border-bottom-color: var(--border);
-}
+@layer tessera-ui {
+  .ttabs {
+    display: flex;
+    flex-direction: row;
+    border-bottom-width: var(--border-width);
+    border-bottom-style: solid;
+    border-bottom-color: var(--border);
+  }
 
-.ttabs-horizontal {
-  flex-direction: row;
-}
+  .ttabs-horizontal {
+    flex-direction: row;
+  }
 
-/* Vertical tabs (issue #1077): the strip stacks and the selected marker moves to the inline-start
+  /* Vertical tabs (issue #1077): the strip stacks and the selected marker moves to the inline-start
    edge, so it mirrors in RTL like the row does. */
-.ttabs-vertical {
-  flex-direction: column;
-  border-bottom-width: 0px;
-  border-inline-start-width: var(--border-width);
-  border-inline-start-style: solid;
-  border-inline-start-color: var(--border);
-}
+  .ttabs-vertical {
+    flex-direction: column;
+    border-bottom-width: 0px;
+    border-inline-start-width: var(--border-width);
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--border);
+  }
 
-.ttabs-vertical .ttab {
-  border-bottom-width: 0px;
-  border-inline-start-width: 2px;
-  border-inline-start-style: solid;
-  border-inline-start-color: var(--surface);
-}
+  .ttabs-vertical .ttab {
+    border-bottom-width: 0px;
+    border-inline-start-width: 2px;
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--surface);
+  }
 
-.ttabs-vertical .ttab-on {
-  border-inline-start-color: var(--accent);
-}
+  .ttabs-vertical .ttab-on {
+    border-inline-start-color: var(--accent);
+  }
 
-.ttab {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x);
-  border-bottom-width: 2px;
-  border-bottom-style: solid;
-  border-bottom-color: var(--surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface-muted);
-  cursor: pointer;
-}
+  .ttab {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x);
+    border-bottom-width: 2px;
+    border-bottom-style: solid;
+    border-bottom-color: var(--surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface-muted);
+    cursor: pointer;
+  }
 
-.ttab-on {
-  border-bottom-color: var(--accent);
-  color: var(--on-surface);
-}
+  .ttab-on {
+    border-bottom-color: var(--accent);
+    color: var(--on-surface);
+  }
 
-/* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
-.ttab:hover:where(:not(.ttab-disabled)) {
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface tokens (#618), not an opacity dip. */
+  .ttab:hover:where(:not(.ttab-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.ttab:active:where(:not(.ttab-disabled)) {
-  background-color: var(--surface-pressed);
-}
+  .ttab:active:where(:not(.ttab-disabled)) {
+    background-color: var(--surface-pressed);
+  }
 
-.ttab:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .ttab:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.ttab-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .ttab-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.ttabs-panel {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
+  .ttabs-panel {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 }
