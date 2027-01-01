@@ -25,6 +25,9 @@ struct include/tessera/app/activity_guard.hpp tessera::app::detail::ActivityCore
 
 header include/tessera/app/app_runtime.hpp
 class include/tessera/app/app_runtime.hpp tessera::app::AppRuntime
+class include/tessera/app/app_runtime.hpp tessera::appfw::Storage
+class include/tessera/app/app_runtime.hpp tessera::hal::FileSystem
+struct include/tessera/app/app_runtime.hpp tessera::appfw::StorageConfig
 
 header include/tessera/app/back_dispatch.hpp
 enum include/tessera/app/back_dispatch.hpp tessera::app::BackDispatch

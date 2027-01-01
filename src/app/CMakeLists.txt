@@ -342,9 +342,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_view_transition_host)
     # Network images (#1300): the device's lazy `NetImageHost` and the platform transport.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_net_image)
-    # ADR-145 (issue #1860): the data-side pipeline cache store and the pre-warm scheduler. The
-    # dependency stays private: no public window header names either type.
-    target_link_libraries(tessera_app_window PRIVATE tessera_appfw_storage)
+    # ADR-145 (issue #1860): the data-side pipeline cache store and the pre-warm scheduler. Public
+    # since `AppRuntime::open_storage` hands an app a `Storage`, over the native file system.
+    target_link_libraries(tessera_app_window PUBLIC tessera_appfw_storage)
+    target_link_libraries(tessera_app_window PRIVATE tessera_hal_filesystem)
     # The launcher-side updater module only (no network code): the health report writes its state.
     target_link_libraries(tessera_app_window PRIVATE tessera_appfw_update_launch)
     # `useFileDialog` (issue #1905): the shell module and this platform's dialog back end.

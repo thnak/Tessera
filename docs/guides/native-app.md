@@ -66,7 +66,17 @@ runtime.shutdown();                                    // before anything an I/O
 ```
 
 `tessera new` writes this shape. Services that need file or network work take `runtime.io()` and
-`runtime.completions()`.
+`runtime.completions()`. Persistence needs no wiring of its own: `runtime.open_storage` returns a
+`Storage` (`tessera/appfw/storage.hpp`) that the runtime owns, on the native file system, with
+the root directory created. Call it at start-up:
+
+```cpp
+tessera::appfw::StorageConfig config;
+config.root = "my-data";
+tessera::appfw::Storage& storage = runtime.open_storage(config);
+```
+
+A deterministic test or a different file system still builds `Storage` itself.
 
 Two things need no call at all. The host drives the `NavController` built over its scheduler: it
 pushes the table's initial route at the first frame (unless the app pushed one, a deep link for
