@@ -160,13 +160,15 @@ bool check_full_lifecycle_then_zero_work() {
         return false;
     }
     rig.tick(0.1); // progress 1: the last composed frame
-    const std::uint32_t frames_at_end = rig.frames;
     const auto done = rig.tick(0.11);
     const bool finished =
         handle.finished.resolved() && handle.finished.reason() == ViewTransitionSkipReason::None;
-    rig.tick(0.2);
+    const std::uint32_t frames_at_end = rig.frames;
+    const auto after = rig.tick(0.2);
     rig.tick(0.3);
-    return expect(done.kind == ViewTransitionFrameKind::Idle, "Finished asks for no frame") &&
+    return expect(done.kind == ViewTransitionFrameKind::Direct,
+                  "Finished draws the live UI once") &&
+           expect(after.kind == ViewTransitionFrameKind::Idle, "then asks for no frame") &&
            expect(finished && !rig.controller.needs_tick(), "finished resolved, loop may sleep") &&
            expect(!rig.images.held(), "images released at Finished") &&
            expect(rig.frames == frames_at_end,

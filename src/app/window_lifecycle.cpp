@@ -256,13 +256,10 @@ bool WindowHost::Impl::sync_display_topology() {
     return true;
 }
 
-// Step 3 of the design order: the controller's decided present cap reaches the pacer through the
-// pacer's existing rate-change path. `update()` resyncs the next deadline to one new interval after
-// `now_seconds`, so the change lands at the next frame boundary - no burst of catch-up frames, no
-// stall at the old cadence, no blocking wait and no swapchain recreation. A cap that did not move
-// skips the update() (the running deadline stays untouched) but still refreshes the report.
+// A view transition runs at the configured rate: a cap left by earlier slow frames would halve it.
 void WindowHost::Impl::apply_present_cap(double now_seconds) {
-    const double decided = host->adaptive_quality().present_cap_hz;
+    const bool transition = view_transition != nullptr && view_transition->composing();
+    const double decided = transition ? options.max_fps : host->adaptive_quality().present_cap_hz;
     if (decided != applied_present_cap_hz) {
         applied_present_cap_hz = decided;
         pacer->update(runtime::FramePacerConfig{decided, options.refresh_hz, false}, now_seconds);
@@ -363,6 +360,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         return false;
     }
     stats.available = true;
+    run_state.unpresented_wait = 0.0;
     if (stats.device_state == WindowDeviceState::Unavailable) {
         stats.device_state = WindowDeviceState::Ready;
     }
@@ -452,6 +450,8 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
         // case only the layer presents (a layer-only frame: no UI target was painted or presented).
         host->end_frame();
         loop->clear_render_dirty();
+        run_state.unpresented_wait =
+            loop->should_render() ? unpresented_wait_seconds(pacer->interval_seconds()) : 0.0;
         if (view_transition != nullptr && view_transition->needs_frames()) {
             loop->mark_render_dirty();
         }

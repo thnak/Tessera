@@ -14,6 +14,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "window_impl.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace tessera::app {
@@ -148,12 +149,19 @@ double WindowDevice::next_wait_seconds() {
     // A dirty visible OS-compositor layer is its own frame cause (ADR-146 landing 5 follow-up):
     // without it a settled group would park past the layer's pending present.
     bool layers_dirty = false;
+    double unpresented = 0.0; // a window still paced after a frame that drew nothing
     for (std::size_t index = 0; index < window_list_size_; ++index) {
         const WindowHost* const window = windows_[index];
         if (window == nullptr) {
             continue;
         }
-        const double behavior_wait = window->behavior_wait_seconds();
+        double behavior_wait = window->behavior_wait_seconds();
+        if (window->impl_ != nullptr) {
+            if (window->impl_->scale_step_pending()) {
+                behavior_wait = std::min(behavior_wait, kScaleStepPollSeconds);
+            }
+            unpresented = std::max(unpresented, window->impl_->run_state.unpresented_wait);
+        }
         if (behavior_wait < timer_or_behavior_wait) {
             timer_or_behavior_wait = behavior_wait;
         }
@@ -176,6 +184,10 @@ double WindowDevice::next_wait_seconds() {
         // asks for 0 even when settled - its callback may re-arm frame work.
         const bool window_wants_frame =
             !holding && (loop_ == nullptr || loop_->should_render() || layers_dirty);
+        if (window_wants_frame && unpresented > 0.0) {
+            // Nothing was drawn, so the pacer did not move: wait one interval, not zero.
+            return std::min(unpresented, timer_or_behavior_wait);
+        }
         if (timer_or_behavior_wait <= 0.0 || window_wants_frame) {
             return 0.0;
         }

@@ -149,6 +149,10 @@ void settled_join_cases() {
 } // namespace
 
 int main() {
+    // A host frame that drew nothing and asked for another waits one interval, never zero.
+    static_assert(tessera::app::unpresented_wait_seconds(0.01) == 0.01);
+    static_assert(tessera::app::unpresented_wait_seconds(0.0) ==
+                  tessera::app::kUnpresentedFrameWaitSeconds);
     // --- 1. Uncapped pacing: a present is due immediately, so a present iteration idles nothing,
     //        while a settled scene still parks for the clamp instead of polling. ----------------
     {

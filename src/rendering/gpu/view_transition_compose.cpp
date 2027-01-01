@@ -94,8 +94,24 @@ bool ViewTransitionCompositor::covers(const ViewTransitionComposePlan& plan, rhi
         return false;
     }
     const rhi::Scissor region = layer_region(base, extent, {});
-    return round_px(base.translate_x) == 0 && round_px(base.translate_y) == 0 &&
-           region.width == extent.width && region.height == extent.height && region.width != 0;
+    if (round_px(base.translate_x) == 0 && round_px(base.translate_y) == 0 &&
+        region.width == extent.width && region.height == extent.height && region.width != 0) {
+        return true;
+    }
+    // A slide moves the base out as the other image moves in: two opaque full-height regions that
+    // meet hide the window just as well.
+    const ViewTransitionLayer& top = &base == &plan.old_layer ? plan.new_layer : plan.old_layer;
+    const rhi::Scissor other = layer_region(top, extent, {});
+    if (!(top.opacity >= 1.0f) || extent.width == 0 || region.height != extent.height ||
+        other.height != extent.height) {
+        return false;
+    }
+    const bool base_left = region.x <= other.x;
+    const rhi::Scissor& left = base_left ? region : other;
+    const rhi::Scissor& right = base_left ? other : region;
+    return left.x == 0 && right.x <= static_cast<std::int32_t>(left.width) &&
+           right.x + static_cast<std::int32_t>(right.width) ==
+               static_cast<std::int32_t>(extent.width);
 }
 
 void ViewTransitionCompositor::begin_frame(std::uint64_t frame_index) {

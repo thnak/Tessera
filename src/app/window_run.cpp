@@ -165,6 +165,7 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         return false;
     }
     run_state.wait_seconds = runtime::kNoDeadline;
+    run_state.unpresented_wait = 0.0;
     std::array<hal::WindowEvent, detail::kMaxWindowEvents> events{};
     const std::size_t event_count = window->poll_events(events);
     bool closed = false;
@@ -258,7 +259,8 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         ++stats.idle_waits;
         trim_idle_offscreen(hal::steady_now_seconds());
         trim_idle_heap(hal::steady_now_seconds());
-        const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+        const double scale_wait =
+            scale_step_pending() ? kScaleStepPollSeconds : runtime::kNoDeadline;
         const double caret_wait = caret_wait_seconds();
         double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
         const double behavior_wait = behavior_wait_seconds(caret_now_seconds());
@@ -312,6 +314,9 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
     if (!should_present(frame.frame_due, has_damage, run_state.force_frames)) {
         host->end_frame();
         loop->clear_render_dirty();
+        if (loop->should_render()) {
+            run_state.unpresented_wait = unpresented_wait_seconds(pacer->interval_seconds());
+        }
         if (view_transition != nullptr && view_transition->needs_frames()) {
             loop->mark_render_dirty();
         }
@@ -325,7 +330,8 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
             return true;
         }
         ++stats.idle_waits;
-        const double scale_wait = scale_step_pending() ? 0.0 : runtime::kNoDeadline;
+        const double scale_wait =
+            scale_step_pending() ? kScaleStepPollSeconds : runtime::kNoDeadline;
         const double caret_wait = caret_wait_seconds();
         double prompt_wait = scale_wait < caret_wait ? scale_wait : caret_wait;
         const double behavior_wait = behavior_wait_seconds(caret_now_seconds());
@@ -335,6 +341,11 @@ bool WindowHost::Impl::run_tick(const runtime::RuntimeTick& tick, bool advance_p
         run_state.wait_seconds = idle_wait_settled_seconds(
             pacer->ready(hal::steady_now_seconds()), loop->next_timer_wait_seconds(), prompt_wait,
             group->activity_registry().has_active());
+        // A frame already asked for again (a delayed animation, a late size observation) is paced:
+        // without a wait it would spin, and with an endless park it would stay undrawn.
+        if (run_state.unpresented_wait > 0.0) {
+            run_state.wait_seconds = std::min(run_state.wait_seconds, run_state.unpresented_wait);
+        }
         return false;
     }
 

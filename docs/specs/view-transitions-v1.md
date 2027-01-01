@@ -171,7 +171,10 @@ Idle -> Capturing -> Updating -> Composing -> Finished -> Idle
    effect at `progress = easing(clamp((now - start) / duration, 0, 1))`, where `now` is the
    simulation clock. Progress is computed before style, layout and paint, as for other animations.
 4. **Finished**: release `A` and `B` (section 9), return to direct rendering, and stop requesting
-   frames. The last composed tick has full-window damage; after it, nothing remains scheduled.
+   frames. The last composed tick has full-window damage; the next tick draws the live UI once
+   (it may have changed under the captured image, for example a measured size or a decoded
+   picture), and after it nothing remains scheduled. Composing frames run at the configured present
+   rate, not the adaptive cap, and do not count as adaptive-quality evidence.
 
 During Composing, the old image has `pointer-events: none` and has no accessibility node. The
 transition never changes layout or automation IDs.
