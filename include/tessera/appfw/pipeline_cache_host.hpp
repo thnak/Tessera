@@ -44,6 +44,7 @@ struct PipelineCacheCounters {
     std::uint64_t write_scheduled = 0;
     std::uint64_t write_stored = 0;
     std::uint64_t write_refused = 0;
+    std::uint64_t write_unchanged = 0;
 };
 
 class PipelineCacheHost {
@@ -60,10 +61,12 @@ public:
     // was already started or nothing was scheduled (the caller then has no blob to wait for).
     [[nodiscard]] bool start_load();
 
-    // Serializes the current device blob and posts it. False when the device has no cache data or
-    // the store refused the put; a successful scheduling is counted once and never repeated
-    // unless `write_back()` is called again after the previous write completed (only teardown
-    // does, and it is a no-op then).
+    // Serializes the current device blob and posts it, unless it equals the blob the load applied
+    // (then `write_unchanged` counts it and nothing is posted). False when nothing was posted:
+    // unchanged, the
+    // device has no cache data or the store refused the put. A successful scheduling is counted
+    // once and never repeated unless `write_back()` is called again after the previous write
+    // completed (only teardown does, and it is a no-op then).
     [[nodiscard]] bool write_back();
 
     // Teardown: cancels a pending read (the HAL read observes the token) and schedules the final
@@ -107,6 +110,7 @@ private:
     CacheStore* store_ = nullptr;
     tessera::rendering::rhi::Device* device_ = nullptr;
     PipelineCacheContext context_;
+    PipelineCacheFingerprint on_disk_;
     std::function<void()> load_finished_callback_;
     runtime::CancellationSource load_cancel_;
     runtime::CancellationSource write_cancel_;

@@ -964,11 +964,14 @@ struct include/tessera/appfw/pipeline_cache_host.hpp tessera::appfw::PipelineCac
 
 header include/tessera/appfw/pipeline_cache_store.hpp
 struct include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheContext
+struct include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheFingerprint
 enum include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheLoadOutcome
+enum include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::PipelineCacheStoreResult
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_key
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_kind_config
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_load
 function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_store
+function include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::pipeline_cache_store_if_changed
 constant include/tessera/appfw/pipeline_cache_store.hpp tessera::appfw::kPipelineCacheKind
 
 header include/tessera/appfw/pipeline_prewarm.hpp

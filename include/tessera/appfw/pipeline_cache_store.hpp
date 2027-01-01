@@ -14,6 +14,7 @@
 #include "tessera/rendering/rhi/device.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -52,14 +53,26 @@ enum class PipelineCacheLoadOutcome : std::uint8_t {
     Failed = 4,         // the store reported an I/O/other failure
 };
 
+// Size and FNV-1a hash of a serialized blob: enough to tell that teardown would rewrite the bytes
+// already on disk, without keeping a copy of them. The empty value matches no blob.
+struct PipelineCacheFingerprint {
+    std::size_t size = 0;
+    std::uint64_t hash = 0;
+
+    friend bool operator==(const PipelineCacheFingerprint&,
+                           const PipelineCacheFingerprint&) = default;
+};
+
 // Loads the persisted blob for `device` asynchronously and calls `device.load_pipeline_cache()`
 // on the completion thread when an entry was found, reporting the outcome. `store` and `device`
+// (and `loaded`, which receives the blob's fingerprint on a `Hit` before `completion` runs)
 // are borrowed and must outlive the operation. Returns false (and never calls `completion`) when
 // nothing was scheduled; the cold path then runs immediately.
 [[nodiscard]] bool
 pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
                     const PipelineCacheContext& context, runtime::CancellationToken token,
-                    std::function<void(PipelineCacheLoadOutcome outcome)> completion);
+                    std::function<void(PipelineCacheLoadOutcome outcome)> completion,
+                    PipelineCacheFingerprint* loaded = nullptr);
 
 // Boolean convenience for callers that only need "did a blob load". Delegates to the outcome form.
 [[nodiscard]] bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
@@ -76,5 +89,19 @@ pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
                                         const PipelineCacheContext& context,
                                         runtime::CancellationToken token = {},
                                         std::function<void(bool stored)> completion = {});
+
+enum class PipelineCacheStoreResult : std::uint8_t {
+    Scheduled = 0, // the write was posted; `completion` runs once
+    Unchanged = 1, // the blob equals `on_disk`: nothing to write
+    Refused = 2,   // no cache data, or the store refused the put
+};
+
+// `pipeline_cache_store` that posts nothing when the serialized blob matches `on_disk`, so a
+// warm launch leaves the entry alone and teardown has no write to drain. `completion` runs only
+// for `Scheduled`.
+[[nodiscard]] PipelineCacheStoreResult pipeline_cache_store_if_changed(
+    CacheStore& store, const tessera::rendering::rhi::Device& device,
+    const PipelineCacheContext& context, const PipelineCacheFingerprint& on_disk,
+    runtime::CancellationToken token = {}, std::function<void(bool stored)> completion = {});
 
 } // namespace tessera::appfw

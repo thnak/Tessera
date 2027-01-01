@@ -190,6 +190,36 @@ int main() {
     }
 
     {
+        // A warm launch whose blob did not change writes nothing at teardown, so there is nothing
+        // to drain.
+        FakeFileSystem files;
+        Launch first(files, true);
+        (void)first.host->write_back();
+        drain(first.executor);
+
+        Launch warm(files, false);
+        (void)warm.host->start_load();
+        drain(warm.executor);
+        warm.host->shutdown();
+        expect(warm.executor.pending_work() == 0 && warm.host->pending() == 0,
+               "an unchanged blob posts no write");
+        expect(warm.host->counters().write_unchanged == 1 &&
+                   warm.host->counters().write_scheduled == 0 &&
+                   warm.host->counters().write_refused == 0,
+               "the skipped write is counted as unchanged");
+
+        // Any other size or hash is written: the skip never keeps a stale entry.
+        std::size_t stored = 0;
+        const auto result = tessera::appfw::pipeline_cache_store_if_changed(
+            warm.store, *warm.device, kContext, tessera::appfw::PipelineCacheFingerprint{1, 2}, {},
+            [&](bool ok) { stored += ok ? 1U : 0U; });
+        expect(result == tessera::appfw::PipelineCacheStoreResult::Scheduled,
+               "a changed blob is scheduled");
+        drain(warm.executor);
+        expect(stored == 1, "a changed blob is written");
+    }
+
+    {
         // A different app version is a different key: the read misses and the cold path runs.
         FakeFileSystem files;
         Launch first(files, true);

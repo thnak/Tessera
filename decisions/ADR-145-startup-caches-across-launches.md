@@ -40,7 +40,9 @@
   blob read to finish, because applying a blob replaces the driver cache object a build uses. 2026-12-28 (owner, #1272): the
   optional glass set is no longer built at presentation setup; each pipeline is built synchronously
   by the first frame that needs it, which saves their memory in apps that never mask or blend at the
-  price of one delayed frame when one first appears mid-session.
+  price of one delayed frame when one first appears mid-session. 2027-01-01 (#1942): teardown writes the
+  blob only when its size or hash differs from the entry this launch loaded, so an unchanged warm
+  launch has no write to drain.
 
 ## Context
 

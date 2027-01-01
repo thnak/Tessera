@@ -45,6 +45,12 @@ void hash_string(std::uint64_t& hash, std::string_view text) {
     return text;
 }
 
+[[nodiscard]] PipelineCacheFingerprint fingerprint_of(const void* data, std::size_t size) {
+    std::uint64_t hash = kFnvOffset;
+    hash_bytes(hash, data, size);
+    return PipelineCacheFingerprint{size, hash};
+}
+
 } // namespace
 
 CacheKindConfig pipeline_cache_kind_config(std::size_t max_bytes, std::size_t max_entries,
@@ -72,10 +78,11 @@ std::string pipeline_cache_key(const tessera::rendering::rhi::DeviceIdentity& id
 
 bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& device,
                          const PipelineCacheContext& context, runtime::CancellationToken token,
-                         std::function<void(PipelineCacheLoadOutcome outcome)> completion) {
+                         std::function<void(PipelineCacheLoadOutcome outcome)> completion,
+                         PipelineCacheFingerprint* loaded) {
     const std::string name = pipeline_cache_key(device.device_identity(), context);
     return store.get(std::string(kPipelineCacheKind), name, token,
-                     [&device, &store, name, completion = std::move(completion)](
+                     [&device, &store, name, loaded, completion = std::move(completion)](
                          std::expected<StoredValue, StorageError> result) mutable {
                          PipelineCacheLoadOutcome outcome = PipelineCacheLoadOutcome::Failed;
                          if (result.has_value()) {
@@ -84,6 +91,9 @@ bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& dev
                                  result->data.size());
                              if (device.load_pipeline_cache(bytes)) {
                                  outcome = PipelineCacheLoadOutcome::Hit;
+                                 if (loaded != nullptr) {
+                                     *loaded = fingerprint_of(bytes.data(), bytes.size());
+                                 }
                              } else {
                                  outcome = PipelineCacheLoadOutcome::DeviceRejected;
                                  // The store checksum matched but the device rejected the driver
@@ -119,19 +129,32 @@ bool pipeline_cache_load(CacheStore& store, tessera::rendering::rhi::Device& dev
 bool pipeline_cache_store(CacheStore& store, const tessera::rendering::rhi::Device& device,
                           const PipelineCacheContext& context, runtime::CancellationToken token,
                           std::function<void(bool stored)> completion) {
+    return pipeline_cache_store_if_changed(store, device, context, {}, std::move(token),
+                                           std::move(completion)) ==
+           PipelineCacheStoreResult::Scheduled;
+}
+
+PipelineCacheStoreResult pipeline_cache_store_if_changed(
+    CacheStore& store, const tessera::rendering::rhi::Device& device,
+    const PipelineCacheContext& context, const PipelineCacheFingerprint& on_disk,
+    runtime::CancellationToken token, std::function<void(bool stored)> completion) {
     const std::vector<std::uint8_t> blob = device.pipeline_cache_data();
     if (blob.empty()) {
-        return false;
+        return PipelineCacheStoreResult::Refused;
+    }
+    if (fingerprint_of(blob.data(), blob.size()) == on_disk) {
+        return PipelineCacheStoreResult::Unchanged;
     }
     const std::string name = pipeline_cache_key(device.device_identity(), context);
     std::string payload(blob.begin(), blob.end());
-    return store.put(
+    const bool scheduled = store.put(
         std::string(kPipelineCacheKind), name, std::move(payload), token,
         [completion = std::move(completion)](std::expected<void, StorageError> result) mutable {
             if (completion) {
                 completion(result.has_value());
             }
         });
+    return scheduled ? PipelineCacheStoreResult::Scheduled : PipelineCacheStoreResult::Refused;
 }
 
 } // namespace tessera::appfw

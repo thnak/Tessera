@@ -25,9 +25,9 @@ bool PipelineCacheHost::start_load() {
     // get share the background FIFO, so the scan always runs first. A refused scan is harmless:
     // `get` reads by name whether or not the index knows the entry yet.
     (void)store_->scan(load_cancel_.token(), {});
-    const bool scheduled =
-        pipeline_cache_load(*store_, *device_, context_, load_cancel_.token(),
-                            [this](PipelineCacheLoadOutcome outcome) { on_load(outcome); });
+    const bool scheduled = pipeline_cache_load(
+        *store_, *device_, context_, load_cancel_.token(),
+        [this](PipelineCacheLoadOutcome outcome) { on_load(outcome); }, &on_disk_);
     if (!scheduled) {
         // Nothing was posted (the executor refused or the token was already cancelled): report the
         // cold path now instead of leaving a completion that will never run.
@@ -76,24 +76,25 @@ bool PipelineCacheHost::write_back() {
         return false;
     }
     write_state_ = WriteState::Pending;
-    const bool scheduled = pipeline_cache_store(*store_, *device_, context_, write_cancel_.token(),
-                                                [this](bool stored) {
-                                                    write_state_ = WriteState::Done;
-                                                    if (stored) {
-                                                        ++counters_.write_stored;
-                                                    } else {
-                                                        ++counters_.write_refused;
-                                                    }
-                                                });
-    if (!scheduled) {
-        // No serialized blob (a fresh cold cache, or a backend without one) or the store refused
-        // the put: the write is done with nothing to persist.
-        write_state_ = WriteState::Done;
-        ++counters_.write_refused;
-        return false;
+    const PipelineCacheStoreResult result = pipeline_cache_store_if_changed(
+        *store_, *device_, context_, on_disk_, write_cancel_.token(), [this](bool stored) {
+            write_state_ = WriteState::Done;
+            if (stored) {
+                ++counters_.write_stored;
+            } else {
+                ++counters_.write_refused;
+            }
+        });
+    if (result == PipelineCacheStoreResult::Scheduled) {
+        ++counters_.write_scheduled;
+        return true;
     }
-    ++counters_.write_scheduled;
-    return true;
+    // Nothing to persist: the entry on disk already holds these bytes, there is no serialized blob
+    // (a fresh cold cache, or a backend without one) or the store refused the put.
+    write_state_ = WriteState::Done;
+    ++(result == PipelineCacheStoreResult::Unchanged ? counters_.write_unchanged
+                                                     : counters_.write_refused);
+    return false;
 }
 
 void PipelineCacheHost::cancel_load() {
