@@ -24,6 +24,7 @@
 #endif
 
 #include "window_display_win.hpp"
+#include "window_refresh_win.hpp"
 
 #include <ShellScalingApi.h>
 #include <algorithm>
@@ -147,8 +148,8 @@ bool fill_monitor(HMONITOR monitor, bool primary, DisplayInfo& display) noexcept
         // DEVMODE documents 0 ("hardware default") and 1 ("default") as sentinels, never a rate;
         // the pure sanitizer accepts 1 Hz, so both are rejected here.
         if (mode.dmDisplayFrequency > 1) {
-            const double refresh_hz =
-                sanitize_display_refresh_hz(static_cast<double>(mode.dmDisplayFrequency));
+            const double refresh_hz = sanitize_display_refresh_hz(
+                query_win32_refresh_hz(wide, static_cast<double>(mode.dmDisplayFrequency)));
             if (refresh_hz > 0.0) {
                 display.refresh_hz = static_cast<float>(refresh_hz);
                 display.refresh_hz_assumed = false;

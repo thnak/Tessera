@@ -124,6 +124,7 @@ if (WIN32)
         # Display capabilities (ADR-023): the per-monitor reads, the DPI/create-size arithmetic and
         # the display/settings message classification, in separate TUs so none exceeds its budget.
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_display_win.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/windows/window_refresh_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_display_messages_win.cpp
         ${PROJECT_SOURCE_DIR}/src/platform/windows/window_dpi_win.cpp
         # The live-frame timer and drag state, outside window.cpp's size budget.

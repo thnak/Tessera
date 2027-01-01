@@ -1132,6 +1132,14 @@ if (WIN32)
 
     add_test(NAME win32_ime COMMAND win32_ime_tests)
 
+    # Dynamic Refresh Rate: the signal rate replaces the virtualized one, HWND-free.
+    add_executable(win32_refresh_tests
+        win32_refresh_tests.cpp)
+    target_link_libraries(win32_refresh_tests PRIVATE tessera_hal_window)
+    target_include_directories(win32_refresh_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/windows)
+    add_test(NAME win32_refresh COMMAND win32_refresh_tests)
+
     # The TSF text store's document/selection/composition model (issue #1894), HWND-free.
     add_executable(win32_text_store_model_tests
         win32_text_store_model_tests.cpp)
