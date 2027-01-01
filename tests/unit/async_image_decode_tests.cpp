@@ -21,6 +21,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace {
@@ -239,9 +240,34 @@ void sink_draws_a_smaller_decode_while_the_wanted_one_is_pending() {
     expect(h.sink->image_stats().decode_pending == 1, "and the wanted size is still asked for");
 }
 
+void bytes_in_an_immutable_region_are_hashed_once() {
+    image::ImageDecodeCache cache;
+    std::vector<std::uint8_t> blob = tiny_png();
+    const std::span<const std::uint8_t> all(blob);
+    const std::uint64_t original = image::image_content_hash(all);
+    expect(cache.content_hash(all) == original, "the hash is the content hash");
+
+    cache.set_immutable_region(all);
+    expect(cache.content_hash(all) == original, "a span of the region has the same hash");
+    // Breaking the promise on purpose shows whether the bytes are read again.
+    blob.back() ^= 0xFFU;
+    expect(cache.content_hash(all) == original, "and it is not read a second time");
+    expect(cache.content_hash(all.first(all.size() - 1)) ==
+               image::image_content_hash(all.first(all.size() - 1)),
+           "a shorter span at the same start is its own content");
+
+    const std::vector<std::uint8_t> outside = tiny_png();
+    expect(cache.content_hash(outside) == image::image_content_hash(outside),
+           "bytes outside the region are hashed");
+    cache.set_immutable_region({});
+    expect(cache.content_hash(all) == image::image_content_hash(all),
+           "without a region nothing is remembered");
+}
+
 } // namespace
 
 int main() {
+    bytes_in_an_immutable_region_are_hashed_once();
     request_is_non_blocking_and_deduplicates();
     completion_stores_in_the_cache_and_wakes_one_frame();
     deterministic_failure_is_remembered();

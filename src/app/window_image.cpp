@@ -5,8 +5,10 @@
 #include "tessera/runtime/worker_io_executor.hpp"
 #include "window_image.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <span>
 #include <utility>
 
 namespace tessera::app::detail {
@@ -42,6 +44,12 @@ ImageStack::ImageStack(rhi::Device& device, rhi::TextureFormat format,
         decode_config.max_bytes = kMaxDecodeBytes;
         decoded_ = std::make_unique<rendering::image::ImageDecodeCache>(decode_config);
         textures_ = std::make_unique<rendering::image::ImageTextureCache>(device, config);
+        if (assets_ != nullptr) {
+            // The bundle is static data, so each picture is hashed once and not on every paint.
+            const std::span<const std::byte> blob = assets_->data();
+            decoded_->set_immutable_region(
+                {reinterpret_cast<const std::uint8_t*>(blob.data()), blob.size()});
+        }
         if (async_completions != nullptr) {
             // Only the background lane is used (decode is deferred work); keep the unused
             // interactive lane at its smallest allowed pool. The completion lands on the shared

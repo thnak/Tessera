@@ -3,6 +3,8 @@
 #include "tessera/rendering/image/image_decode_cache.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <functional>
 #include <list>
 #include <unordered_map>
 #include <utility>
@@ -81,12 +83,51 @@ struct ImageDecodeCache::Impl {
     Stats stats;
     // Borrowed optional second tier (ADR-145). Only mutated on this cache's thread.
     DecodeDiskTier* disk_tier = nullptr;
+
+    // Hashes of spans inside `immutable`, keyed by their start; see `content_hash()`.
+    struct Remembered {
+        std::size_t size = 0;
+        std::uint64_t hash = 0;
+    };
+    std::span<const std::uint8_t> immutable;
+    mutable std::unordered_map<const std::uint8_t*, Remembered> hashes;
+
+    [[nodiscard]] bool inside_immutable(std::span<const std::uint8_t> bytes) const noexcept {
+        // std::less: a total order over unrelated pointers, which `<` does not give.
+        const std::less<const std::uint8_t*> before;
+        return !bytes.empty() && !before(bytes.data(), immutable.data()) &&
+               !before(immutable.data() + immutable.size(), bytes.data() + bytes.size());
+    }
 };
 
 ImageDecodeCache::ImageDecodeCache(ImageDecodeCacheConfig config)
     : impl_(std::make_unique<Impl>(config)) {}
 
 ImageDecodeCache::~ImageDecodeCache() = default;
+
+void ImageDecodeCache::set_immutable_region(std::span<const std::uint8_t> region) noexcept {
+    impl_->immutable = region;
+    impl_->hashes.clear();
+}
+
+std::uint64_t ImageDecodeCache::content_hash(std::span<const std::uint8_t> bytes) const {
+    if (!impl_->inside_immutable(bytes)) {
+        return image_content_hash(bytes);
+    }
+    // A bundle has a few hundred assets; the bound only stops a caller slicing one at every offset.
+    constexpr std::size_t kMaxRemembered = 4096;
+    const auto found = impl_->hashes.find(bytes.data());
+    if (found != impl_->hashes.end() && found->second.size == bytes.size()) {
+        return found->second.hash;
+    }
+    const std::uint64_t hash = image_content_hash(bytes);
+    if (found != impl_->hashes.end()) {
+        found->second = {bytes.size(), hash};
+    } else if (impl_->hashes.size() < kMaxRemembered) {
+        impl_->hashes.emplace(bytes.data(), Impl::Remembered{bytes.size(), hash});
+    }
+    return hash;
+}
 
 std::expected<std::shared_ptr<const DecodedImage>, ImageError>
 ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limits,
@@ -109,7 +150,7 @@ ImageDecodeCache::acquire(std::span<const std::uint8_t> bytes, ImageLimits limit
         return std::unexpected(decoded.error());
     }
     ++impl_->stats.decodes;
-    decoded->content_hash = image_content_hash(bytes);
+    decoded->content_hash = content_hash(bytes);
     auto shared = std::make_shared<const DecodedImage>(std::move(*decoded));
     store(shared, target, limits, policy);
     return shared;
@@ -125,7 +166,7 @@ void ImageDecodeCache::prefetch(std::span<const std::uint8_t> bytes, ImageLimits
 
 DecodeLookup ImageDecodeCache::lookup(std::span<const std::uint8_t> bytes, ImageLimits limits,
                                       DecodeTarget target) {
-    const std::uint64_t hash = image_content_hash(bytes);
+    const std::uint64_t hash = content_hash(bytes);
     // The key is the target as asked; a target that turns out not to shrink the image decodes at
     // source size and is stored under the original key (see `store`).
     const Impl::Key key{hash, target.original() ? 0U : target.width,
@@ -172,7 +213,7 @@ std::shared_ptr<const DecodedImage> ImageDecodeCache::largest(std::span<const st
     if (bytes.empty() || bytes.size() > limits.max_input_bytes) {
         return nullptr;
     }
-    const std::uint64_t hash = image_content_hash(bytes);
+    const std::uint64_t hash = content_hash(bytes);
     std::shared_ptr<const DecodedImage> best;
     for (const Impl::Entry& entry : impl_->entries) {
         const DecodedImage& image = *entry.image;
