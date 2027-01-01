@@ -596,8 +596,8 @@ target_link_libraries(tessera_appfw_capture
 
 # ADR-050 layer 1 module: `tessera_appfw_notification` (issue #452, docs/specs/notifications-v1.md).
 # Policy (consent, channels, deduplication, cold/hot activation) over a `NotificationBackend` seam;
-# no platform back end ships, the fake is the in-tree one. It sits on the permission and navigation
-# modules because consent and activation routing are theirs.
+# the fake is in this library, the platform back ends are the two below it. It sits on the permission
+# and navigation modules because consent and activation routing are theirs.
 add_library(tessera_appfw_notification STATIC
     notification_fake.cpp
     notification_service.cpp)
@@ -609,6 +609,31 @@ target_compile_features(tessera_appfw_notification PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_appfw_notification
     PUBLIC tessera_appfw_permission tessera_appfw_navigation)
+
+# Issue #1036: the OS back ends, one library each so an app links only what it posts through. The
+# freedesktop one names only the D-Bus transport seam, so it builds and is tested off Linux too; it
+# owns a thread, which is why the Wasm build leaves it out.
+if (NOT EMSCRIPTEN)
+    find_package(Threads REQUIRED)
+    add_library(tessera_appfw_notification_freedesktop STATIC
+        notification_freedesktop.cpp
+        notification_freedesktop_bus.cpp)
+    target_include_directories(tessera_appfw_notification_freedesktop PUBLIC
+        ${PROJECT_SOURCE_DIR}/include)
+    target_compile_features(tessera_appfw_notification_freedesktop PUBLIC cxx_std_23)
+    target_link_libraries(tessera_appfw_notification_freedesktop
+        PUBLIC tessera_appfw_notification tessera_dbus tessera_runtime
+        PRIVATE Threads::Threads)
+endif()
+if (WIN32)
+    add_library(tessera_appfw_notification_win32 STATIC notification_win32.cpp)
+    target_include_directories(tessera_appfw_notification_win32 PUBLIC
+        ${PROJECT_SOURCE_DIR}/include)
+    target_compile_features(tessera_appfw_notification_win32 PUBLIC cxx_std_23)
+    target_link_libraries(tessera_appfw_notification_win32
+        PUBLIC tessera_appfw_notification
+        PRIVATE shell32 user32)
+endif()
 
 # ADR-078 (Proposed) spike: the secret store seam, its async front end and the in-memory test double.
 # No platform back end is built here; the ADR decides which ones ship and when. It needs only the
@@ -1167,6 +1192,42 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_notification_tests PRIVATE
         tessera_appfw_notification tessera_scene tessera_runtime)
     add_test(NAME appfw_notification COMMAND appfw_notification_tests)
+
+    # Issue #1036: the OS back ends. A scripted server (and a recording shell on Windows) stands in
+    # for the platform.
+    if (TARGET tessera_appfw_notification_freedesktop)
+        add_executable(appfw_notification_freedesktop_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_freedesktop_tests.cpp)
+        target_include_directories(appfw_notification_freedesktop_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/tests/unit)
+        target_link_libraries(appfw_notification_freedesktop_tests PRIVATE
+            tessera_appfw_notification_freedesktop)
+        add_test(NAME appfw_notification_freedesktop
+            COMMAND appfw_notification_freedesktop_tests)
+    endif()
+    if (UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+        add_executable(appfw_notification_freedesktop_bus_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_freedesktop_bus_tests.cpp)
+        target_link_libraries(appfw_notification_freedesktop_bus_tests PRIVATE
+            tessera_appfw_notification_freedesktop)
+        find_program(TESSERA_DBUS_RUN_SESSION dbus-run-session)
+        if (TESSERA_DBUS_RUN_SESSION)
+            add_test(NAME appfw_notification_freedesktop_bus
+                COMMAND ${TESSERA_DBUS_RUN_SESSION} --
+                    $<TARGET_FILE:appfw_notification_freedesktop_bus_tests>)
+        else()
+            add_test(NAME appfw_notification_freedesktop_bus
+                COMMAND appfw_notification_freedesktop_bus_tests)
+        endif()
+        set_tests_properties(appfw_notification_freedesktop_bus PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
+    if (TARGET tessera_appfw_notification_win32)
+        add_executable(appfw_notification_win32_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_notification_win32_tests.cpp)
+        target_link_libraries(appfw_notification_win32_tests PRIVATE
+            tessera_appfw_notification_win32)
+        add_test(NAME appfw_notification_win32 COMMAND appfw_notification_win32_tests)
+    endif()
 
     # The sensor contract suite (docs/specs/sensors-v1.md): the bounded sample ring and the
     # scripted fake back end. Deterministic end to end - `ManualClock` for every stamp, a

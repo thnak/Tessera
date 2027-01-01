@@ -879,11 +879,22 @@ function include/tessera/appfw/notification.hpp tessera::appfw::push_event_kind_
 header include/tessera/appfw/notification_fake.hpp
 class include/tessera/appfw/notification_fake.hpp tessera::appfw::FakeNotificationBackend
 
+header include/tessera/appfw/notification_freedesktop.hpp
+class include/tessera/appfw/notification_freedesktop.hpp tessera::appfw::FreedesktopNotificationBackend
+struct include/tessera/appfw/notification_freedesktop.hpp tessera::appfw::FreedesktopNotificationConfig
+
 header include/tessera/appfw/notification_service.hpp
 class include/tessera/appfw/notification_service.hpp tessera::appfw::NotificationService
 struct include/tessera/appfw/notification_service.hpp tessera::appfw::NotificationConfig
 struct include/tessera/appfw/notification_service.hpp tessera::appfw::NotificationScheduleResult
 function include/tessera/appfw/notification_service.hpp tessera::appfw::route_notification_activation
+
+header include/tessera/appfw/notification_win32.hpp
+class include/tessera/appfw/notification_win32.hpp tessera::appfw::Win32NotificationBackend
+struct include/tessera/appfw/notification_win32.hpp tessera::appfw::TrayCommand
+struct include/tessera/appfw/notification_win32.hpp tessera::appfw::Win32NotificationConfig
+enum include/tessera/appfw/notification_win32.hpp tessera::appfw::TrayEvent
+enum include/tessera/appfw/notification_win32.hpp tessera::appfw::TrayOperation
 
 header include/tessera/appfw/observable.hpp
 class include/tessera/appfw/observable.hpp tessera::appfw::Observable
