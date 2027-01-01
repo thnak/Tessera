@@ -109,3 +109,8 @@ The cell-level work, reorder, pinning, editing and the fixed header landed. Choi
 10. **`aria-sort` is in the accessibility snapshot** (`A11yNode::sort`) and reaches UIA (`ItemStatus` and the `sort=` aria property)
     and AT-SPI (object attribute `sort`). The head cell states it; its sort button keeps the state in its name because focus lands
     on the button. Android, which has no column sort property, is not mapped.
+11. **Pinned columns stay in view by horizontal `position: sticky`** in the engine (`left`/`right` in px, resolved against the
+    nearest horizontally scrolling ancestor; `scroll-and-gestures-v1` section 6), not by a grid-only mechanism or by splitting
+    each row into zones (which would need synchronized scrollers per row). The scroller is an opt-in part,
+    `DataGridScroll`, so a grid that does not use it is unchanged. The offset is a prop (`pinOffset`, computed by
+    `pin_offset`) because CSS sticky has no "after the previous pinned column" value. Vertical sticky stays out of scope.

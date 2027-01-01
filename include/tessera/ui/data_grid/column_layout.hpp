@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "tessera/ui/data_grid/column_sizing.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -61,5 +63,13 @@ private:
     std::size_t start_count_ = 0;
     std::size_t end_count_ = 0;
 };
+
+// The `pinOffset` of a pinned column: how far from its edge it is held, the summed widths of the
+// pinned columns of its zone outside it (start: those before it; end: those after it) plus `lead`
+// (the select column's width for the start zone). `shown` is the ids rendered, left to right
+// (`layout.order()`, or `ColumnVisibility::visible_order`). 0 for an unpinned or unlisted column.
+[[nodiscard]] int pin_offset(const ColumnLayout& layout, const ColumnSizing& sizing,
+                             std::span<const std::uint32_t> shown, std::uint32_t id,
+                             int lead = 0) noexcept;
 
 } // namespace tessera::ui::data_grid

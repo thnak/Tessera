@@ -15,7 +15,8 @@ DataGridHeadCell,
 DataGridRow,
 DataGridCell,
 DataGridNavRow,
-DataGridNavCell {
+DataGridNavCell,
+DataGridScroll {
   display: contents;
 }
 
@@ -326,4 +327,62 @@ DataGridNavCell {
   background-color: var(--surface);
   color: var(--on-surface);
   font-size: var(--font-size-body);
+}
+
+/* Sideways scrolling (`DataGridScroll`): the header and the body share one scroller, rows are as
+   wide as their columns, and the select column and the pinned cells are sticky, opaque over the
+   cells that slide under them. A pinned cell's offset from its edge is its inline `left`/`right`. */
+.tdg-hscroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.tdg-scroll .tdg-hscroll {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-height: 0px;
+}
+
+/* Rows as wide as their columns (at least the frame), so a pinned cell has room to travel: a
+   sticky box never leaves its row. */
+.tdg-hscroll .tdg-row,
+.tdg-hscroll .tdg-body {
+  width: max-content;
+  min-width: 100%;
+}
+
+.tdg-hscroll .tdg-checkcell {
+  position: sticky;
+  left: 0px;
+}
+
+.tdg-hscroll .tdg-pin-start,
+.tdg-hscroll .tdg-pin-end {
+  position: sticky;
+}
+
+.tdg-hscroll .tdg-checkcell,
+.tdg-hscroll .tdg-pin-start,
+.tdg-hscroll .tdg-pin-end {
+  align-self: stretch;
+  background-color: var(--surface);
+}
+
+.tdg-hscroll .tdg-head .tdg-checkcell,
+.tdg-hscroll .tdg-head .tdg-pin-start,
+.tdg-hscroll .tdg-head .tdg-pin-end {
+  background-color: var(--surface-sunken);
+}
+
+.tdg-hscroll .tdg-body-row:hover .tdg-checkcell,
+.tdg-hscroll .tdg-body-row:hover .tdg-pin-start,
+.tdg-hscroll .tdg-body-row:hover .tdg-pin-end {
+  background-color: var(--surface-hover);
+}
+
+.tdg-hscroll .tdg-row-on .tdg-checkcell,
+.tdg-hscroll .tdg-row-on .tdg-pin-start,
+.tdg-hscroll .tdg-row-on .tdg-pin-end {
+  background-color: var(--surface-raised);
 }

@@ -4,12 +4,12 @@ The tier-4 data grid of [ADR-109](../../../decisions/ADR-109-data-grid.md) (issu
 [template](_template.md). It supersedes [Table](Table.md) for any list that sorts, selects, pages or scrolls.
 
 ```text
-component: DataGrid (DataGridHeader, DataGridHeadCell, DataGridRow, DataGridCell, DataGridNavRow, DataGridNavCell) and the tessera_data_grid models
+component: DataGrid (DataGridHeader, DataGridHeadCell, DataGridRow, DataGridCell, DataGridNavRow, DataGridNavCell, DataGridScroll) and the tessera_data_grid models
 family: Table and List
 tier: 4
 status: current
 implementation: partial (packages/tessera-ui/DataGrid*.tsx, datagrid.css; include/tessera/ui/data_grid, src/ui/data_grid)
-verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_model, data_grid_column_sizing, data_grid_row_cursor, data_grid_cell_cursor, data_grid_column_layout, data_grid_column_visibility, data_grid_cell_edit, data_grid_large, focus_scope, library_data_grid, gallery_datagrid_runtime, gallery_golden_datagrid_light, gallery_golden_datagrid_dark]
+verified_by: [data_grid_page_model, data_grid_sort_state, data_grid_selection_model, data_grid_column_sizing, data_grid_row_cursor, data_grid_cell_cursor, data_grid_column_layout, data_grid_column_visibility, data_grid_cell_edit, data_grid_large, focus_scope, scene_sticky, library_data_grid, library_behaviour_grid, gallery_datagrid_runtime, gallery_golden_datagrid_light, gallery_golden_datagrid_dark]
 ```
 
 ## 1. Contract at a glance
@@ -56,7 +56,9 @@ loading or empty.
 | `DataGridNavRow.rowId`, `index`, `label`, `selectable`, `selected`, `onSelect` | as `DataGridRow` | as `DataGridRow` | A row that takes no focus; its cells are the stops of a `focusGroup="grid"` body; a check cell is a stop | as `DataGridRow` |
 | `DataGridCell.width`, `align` | int px, align | 0, `"start"` | Must match the column's header `width` | none |
 | `DataGridNavCell.width`, `align`, `pin`, `colIndex`, `label`, `onActivate` | as `DataGridCell`, text, `() => void` | as `DataGridCell`, "", unset | A grid stop (`tabIndex` 0); Enter or F2 calls `onActivate` (start editing) | unset is skipped |
-| `DataGridCell.pin`, `DataGridHeadCell.pin` | `"none"`, `"start"`, `"end"` | `"none"` | The column's zone from `ColumnLayout`; draws the zone edge | anything else is none |
+| `DataGridCell.pin`, `DataGridHeadCell.pin`, `DataGridNavCell.pin` | `"none"`, `"start"`, `"end"` | `"none"` | The column's zone from `ColumnLayout`; draws the zone edge, and in a `DataGridScroll` keeps the cell in view | anything else is none |
+| `pinOffset` on the same three cells | int px | 0 | How far from its edge a pinned cell is held (`data_grid::pin_offset`; a start offset includes the 36 px select column) | outside a `DataGridScroll` leave it 0 |
+| `DataGridScroll` | wraps the header and the body | n/a | The sideways scroller of a wide grid | n/a |
 | `DataGridCell.colIndex`, `DataGridHeadCell.colIndex` | int, 1-based | 0 | `aria-colindex` (0 = not stated; set it when columns move or pin) | none |
 | `DataGridHeadCell.reorderable`, `moveLabel`, `onMove` | bool, text, `(delta: int) => void` | false, "Move column", unset | Move handle; Left, Right or a pointer drag across columns report the delta | none |
 
@@ -79,6 +81,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | FR8 | With `pageSize` above 0 the footer MUST show "first-last of total" and a `Pagination` of `ceil(total / pageSize)` pages; `onPageChange(page)` is the only output. | Client paging slices the caller's list; server paging fetches. |
 | FR9 | A virtualized body MUST realize only the window of rows (virtualization-v1); selection and focus targets in unrealized rows belong to the models. | O(window) nodes. |
 | FR10 | With `scroll` the header MUST stay outside the scroll container, so it does not move while the body scrolls. | The sticky header, without a `position: sticky` engine feature. |
+| FR13 | Inside a `DataGridScroll` the header and the body MUST scroll sideways together, and the select column and every pinned cell MUST stay in view over the cells scrolled under them, painted and hit above them. A pinned cell never leaves its row. | Pinned columns, by horizontal `position: sticky`. |
 | FR11 | A reorder MUST be the caller applying `onMove(delta)` with `ColumnLayout::move_by`; a column MUST NOT cross a pin edge; the head cell and the body cells of a column MUST be rendered in the same order. | One order state. |
 | FR12 | Inline editing MUST be one cell at a time named by row id and column (`EditSession`); Enter MUST commit, Escape MUST cancel, and the editor MUST keep its own arrow keys. | An edit survives a sort under it. |
 | AV1 | A theme may change colors, spacing, glyphs and the two row heights; it may not change roles or the controlled contract. | Behavior is layout. |
@@ -101,7 +104,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | `column_sizing.hpp` | `ColumnSizing`: clamped widths, `resize_by`, `drag_width` (start width plus delta, no accumulated rounding), `total_width`. |
 | `row_cursor.hpp` | `move_row_cursor`: Up, Down, Home, End, PageUp, PageDown over the whole result, no wrap. |
 | `cell_cursor.hpp` | `move_cell_cursor`: the same over rows by columns (Left, Right, row Home and End, Ctrl+Home and Ctrl+End), no wrap. |
-| `column_layout.hpp` | `ColumnLayout`: stable column ids, `order()`, `move_by` and `move_to` inside a zone, `set_pin` (start, end, none; a pinned column joins the inner edge of its zone). |
+| `column_layout.hpp` | `ColumnLayout`: stable column ids, `order()`, `move_by` and `move_to` inside a zone, `set_pin` (start, end, none; a pinned column joins the inner edge of its zone); `pin_offset` (a pinned column's `pinOffset` from the shown ids, the widths and a lead). |
 | `column_visibility.hpp` | `ColumnVisibility`: show or hide a column by stable id (the last visible column cannot be hidden), `visible_order(layout, out)` (the visible ids in layout order) and `aria_col_index(layout, id)` (the 1-based `aria-colindex` among the visible columns, 0 when hidden). A hidden column keeps its id, order and pin, so showing it returns it to its place. The caller renders only the cells `visible_order` lists and states each `colIndex` from `aria_col_index`; no TSX prop is added. |
 | `cell_edit.hpp` | `EditSession`: `begin` (one cell, by row id and column), `set_draft`, `commit(valid)` (Committed or Rejected), `cancel`. |
 
@@ -130,7 +133,7 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | `tdg-cell`, `tdg-hcell`, `tdg-align-<align>` | target | Cells |
 | `tdg-sortbtn`, `tdg-sorticon`, `tdg-grip` | target | Header controls |
 | `tdg-checkcell`, `tdg-check` | target | Selection column |
-| `tdg-scroll`, `tdg-pin-start`, `tdg-pin-end`, `tdg-cell-nav`, `tdg-mover`, `tdg-editor` | target | Scrolling frame, pinned zone edge, focusable cell ring, move handle, the editor text box look |
+| `tdg-scroll`, `tdg-hscroll`, `tdg-pin-start`, `tdg-pin-end`, `tdg-cell-nav`, `tdg-mover`, `tdg-editor` | target | Scrolling frame, pinned zone edge, focusable cell ring, move handle, the editor text box look |
 | `tdg-overlay` (+ `-loading`, `-empty`), `tdg-foot`, `tdg-summary` | target | Overlays and footer |
 
 - **Attributes:** `role`, `aria-label`, `aria-rowcount`, `aria-colcount`, `aria-rowindex`, `aria-multiselectable`, `aria-busy`, `aria-selected`, `aria-checked`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`.
@@ -154,6 +157,7 @@ The models are for a developer-owned class or service; they feed the props.
 | FR9 at scale | `data_grid_large` (one million rows) | page, range select, capacity, 200k sort | wrong window or ids |
 | FR7, FR8, FR9, AR1 to AR6 | `gallery_datagrid_runtime` | page 1 and 3, sorted, selected, empty, loading, virtual window | wrong role, name, count or rows |
 | compile | `library_data_grid` | lower, validate, generate | diagnostic |
+| FR13, AR1, AR2 | `library_behaviour_grid` (real layout and CSS), `scene_sticky`, `data_grid_column_layout` (`pin_offset`), `a11y_table`, the UIA and AT-SPI suites | unscrolled, scrolled, fully scrolled, unpinned | a pinned cell moves or is covered |
 | look | `gallery_golden_datagrid_light`, `gallery_golden_datagrid_dark` (lavapipe) | all five grids | pixel diff |
 
 ## 9. Current state
@@ -164,8 +168,9 @@ column reorder, pinned zones (order and edge), inline editing and a one-million-
 
 Not done: platform mapping of `aria-rowcount`, `aria-colcount`, `aria-rowindex` and `aria-colindex` (the attributes are stored on the
 node; a bridge reports the counts of the rows actually built); Android does not report `aria-sort`; a `VirtualList` takes no `focusGroup`, so a virtualized body keeps tab stops and
-`move_cell_cursor` is the model for it; pinned columns do not stay in view under horizontal scrolling (the engine has no sticky
-positioning, so a pinned zone is an ordering and an edge, and the grid does not scroll sideways); pointer drag of a handle is wired
+`move_cell_cursor` is the model for it; in a `DataGridScroll` a virtualized body is as wide as its rows only if the caller gives it that width, its vertical
+scrollbar sits at the far end of the content, focusing a cell hidden behind a pinned column does not scroll it clear, and
+right-to-left pinning is not covered (`pin` maps to physical left and right); pointer drag of a handle is wired
 but only the key path is tested headless; a typed row adapter once
 record props exist.
 

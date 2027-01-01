@@ -36,6 +36,7 @@ export type DataGridHeadCellProps = {
   resizeLabel?: string;
   onResize?: (width: int) => void;
   pin?: string;
+  pinOffset?: int;
   colIndex?: int;
   reorderable?: boolean;
   moveLabel?: string;
@@ -55,6 +56,7 @@ export function DataGridHeadCell({
   resizeLabel = "Resize",
   onResize,
   pin = "none",
+  pinOffset = 0,
   colIndex = 0,
   reorderable = false,
   moveLabel = "Move column",
@@ -71,7 +73,11 @@ export function DataGridHeadCell({
       aria-sort={sort}
       aria-colindex={colIndex}
       className={`tdg-cell tdg-hcell ${width > 0 ? "tdg-fixed" : "tdg-flex"} tdg-align-${align} tdg-pin-${pin}`}
-      style={{ width: width > 0 ? `${width}px` : "auto" }}
+      style={{
+        width: width > 0 ? `${width}px` : "auto",
+        left: pin === "start" ? `${pinOffset}px` : "auto",
+        right: pin === "end" ? `${pinOffset}px` : "auto",
+      }}
     >
       {reorderable && (
         <View

@@ -6187,6 +6187,7 @@ enum include/tessera/ui/data_grid/cell_edit.hpp tessera::ui::data_grid::EditOutc
 header include/tessera/ui/data_grid/column_layout.hpp
 class include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::ColumnLayout
 enum include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::Pin
+function include/tessera/ui/data_grid/column_layout.hpp tessera::ui::data_grid::pin_offset
 
 header include/tessera/ui/data_grid/column_sizing.hpp
 class include/tessera/ui/data_grid/column_sizing.hpp tessera::ui::data_grid::ColumnSizing
@@ -9411,6 +9412,7 @@ prop packages/tessera-ui/DataGridCell.tsx DataGridCell.align
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.children
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.colIndex
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.pin
+prop packages/tessera-ui/DataGridCell.tsx DataGridCell.pinOffset
 prop packages/tessera-ui/DataGridCell.tsx DataGridCell.width
 
 component packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell
@@ -9424,6 +9426,7 @@ prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onMove
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onResize
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.onSort
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.pin
+prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.pinOffset
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.reorderable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizable
 prop packages/tessera-ui/DataGridHeadCell.tsx DataGridHeadCell.resizeLabel
@@ -9445,6 +9448,7 @@ prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.colIndex
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.label
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.onActivate
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.pin
+prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.pinOffset
 prop packages/tessera-ui/DataGridNavCell.tsx DataGridNavCell.width
 
 component packages/tessera-ui/DataGridNavRow.tsx DataGridNavRow
@@ -9466,6 +9470,8 @@ prop packages/tessera-ui/DataGridRow.tsx DataGridRow.rowId
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selectable
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selected
 
+component packages/tessera-ui/DataGridScroll.tsx DataGridScroll
+prop packages/tessera-ui/DataGridScroll.tsx DataGridScroll.children
 
 component packages/tessera-ui/DatePicker.tsx DatePicker
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearLabel
