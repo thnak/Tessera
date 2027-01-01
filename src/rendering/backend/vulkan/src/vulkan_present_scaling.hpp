@@ -14,6 +14,7 @@
 
 #include "vulkan_internal.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -62,28 +63,17 @@ inline constexpr std::uint32_t kOversizedLimit = 16384;
     defined(VK_KHR_get_surface_capabilities2)
 #define TESSERA_VULKAN_HAS_PRESENT_SCALING 1
 
-[[nodiscard]] inline bool instance_has_extension(const char* name) {
-    std::uint32_t count = 0;
-    if (vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr) != VK_SUCCESS) {
-        return false;
-    }
-    std::vector<VkExtensionProperties> all(count);
-    if (vkEnumerateInstanceExtensionProperties(nullptr, &count, all.data()) != VK_SUCCESS) {
-        return false;
-    }
-    for (const VkExtensionProperties& ext : all) {
-        if (std::strcmp(ext.extensionName, name) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // Adds the instance extensions VK_KHR_swapchain_maintenance1 needs, when both exist.
 [[nodiscard]] inline bool
-add_surface_maintenance1_instance_extensions(std::vector<const char*>& extensions) {
-    const bool has_caps2 = instance_has_extension(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
-    const bool has_maint = instance_has_extension(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
+add_surface_maintenance1_instance_extensions(const std::vector<VkExtensionProperties>& available,
+                                             std::vector<const char*>& extensions) {
+    const auto offered = [&available](const char* name) {
+        return std::any_of(available.begin(), available.end(), [name](const auto& property) {
+            return std::strcmp(property.extensionName, name) == 0;
+        });
+    };
+    const bool has_caps2 = offered(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
+    const bool has_maint = offered(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
     if (!has_caps2 || !has_maint) {
         return false;
     }

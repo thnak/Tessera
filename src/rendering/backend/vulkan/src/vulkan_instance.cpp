@@ -28,16 +28,21 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(VkDebugUtilsMessageSeverityFlagBit
 }
 
 // `layer` selects extensions provided by an instance layer (e.g. VK_EXT_validation_features comes
-// from the validation layer, not the loader); nullptr queries the loader and drivers.
-bool has_instance_extension(const char* name, const char* layer = nullptr) {
+// from the validation layer, not the loader); nullptr queries the loader and drivers. One
+// enumeration can load every driver, so instance creation takes one list and searches it.
+std::vector<VkExtensionProperties> instance_extensions(const char* layer = nullptr) {
     std::uint32_t count = 0;
     if (vkEnumerateInstanceExtensionProperties(layer, &count, nullptr) != VK_SUCCESS) {
-        return false;
+        return {};
     }
     std::vector<VkExtensionProperties> properties(count);
     if (vkEnumerateInstanceExtensionProperties(layer, &count, properties.data()) != VK_SUCCESS) {
-        return false;
+        return {};
     }
+    return properties;
+}
+
+bool has_extension(const std::vector<VkExtensionProperties>& properties, const char* name) {
     for (const VkExtensionProperties& property : properties) {
         if (std::strcmp(property.extensionName, name) == 0) {
             return true;
@@ -97,8 +102,9 @@ void VulkanDevice::create_instance() {
     app_info.engineVersion = VK_MAKE_VERSION(0, 0, 1);
     app_info.apiVersion = VK_API_VERSION_1_3;
 
+    const std::vector<VkExtensionProperties> available = instance_extensions();
     const bool portability_available =
-        has_instance_extension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+        has_extension(available, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
 
     std::vector<const char*> extensions;
     if (portability_available) {
@@ -112,32 +118,32 @@ void VulkanDevice::create_instance() {
     // window creation and instance creation, and `create_swapchain` still accepts only the resolved
     // family (see has_present_support()). Single-family platforms behave exactly as before.
 #if defined(VK_USE_PLATFORM_WIN32_KHR)
-    if (has_instance_extension(VK_KHR_SURFACE_EXTENSION_NAME) &&
-        has_instance_extension(VK_KHR_WIN32_SURFACE_EXTENSION_NAME)) {
+    if (has_extension(available, VK_KHR_SURFACE_EXTENSION_NAME) &&
+        has_extension(available, VK_KHR_WIN32_SURFACE_EXTENSION_NAME)) {
         extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
         extensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
         surface_extensions_enabled_ = true;
     }
 #endif
 #if defined(VK_USE_PLATFORM_XLIB_KHR)
-    if (has_instance_extension(VK_KHR_SURFACE_EXTENSION_NAME) &&
-        has_instance_extension(VK_KHR_XLIB_SURFACE_EXTENSION_NAME)) {
+    if (has_extension(available, VK_KHR_SURFACE_EXTENSION_NAME) &&
+        has_extension(available, VK_KHR_XLIB_SURFACE_EXTENSION_NAME)) {
         extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
         extensions.push_back(VK_KHR_XLIB_SURFACE_EXTENSION_NAME);
         surface_extensions_enabled_ = true;
     }
 #endif
 #if defined(VK_USE_PLATFORM_WAYLAND_KHR)
-    if (has_instance_extension(VK_KHR_SURFACE_EXTENSION_NAME) &&
-        has_instance_extension(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME)) {
+    if (has_extension(available, VK_KHR_SURFACE_EXTENSION_NAME) &&
+        has_extension(available, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME)) {
         extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
         extensions.push_back(VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME);
         surface_extensions_enabled_ = true;
     }
 #endif
 #if defined(VK_USE_PLATFORM_ANDROID_KHR)
-    if (has_instance_extension(VK_KHR_SURFACE_EXTENSION_NAME) &&
-        has_instance_extension(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME)) {
+    if (has_extension(available, VK_KHR_SURFACE_EXTENSION_NAME) &&
+        has_extension(available, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME)) {
         extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
         extensions.push_back(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME);
         surface_extensions_enabled_ = true;
@@ -146,7 +152,8 @@ void VulkanDevice::create_instance() {
 
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE) && defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
     surface_maintenance1_enabled_ =
-        surface_extensions_enabled_ && add_surface_maintenance1_instance_extensions(extensions);
+        surface_extensions_enabled_ &&
+        add_surface_maintenance1_instance_extensions(available, extensions);
 #endif
 
     std::vector<const char*> layers;
@@ -167,10 +174,11 @@ void VulkanDevice::create_instance() {
     bool sync_validation = false;
     if (validation_enabled) {
         layers.push_back(kValidationLayer);
-        if (has_instance_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) {
+        if (has_extension(available, VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) {
             extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         }
-        if (has_instance_extension(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, kValidationLayer)) {
+        if (has_extension(instance_extensions(kValidationLayer),
+                          VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME)) {
             extensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
             sync_validation = true;
         }
