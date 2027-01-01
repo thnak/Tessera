@@ -1884,6 +1884,13 @@ target_include_directories(ua_stylesheet_tests PRIVATE ${PROJECT_SOURCE_DIR}/inc
 target_link_libraries(ua_stylesheet_tests PRIVATE tessera_style_stylesheet)
 add_test(NAME ua_stylesheet COMMAND ua_stylesheet_tests)
 
+# The committed typed table of the user-agent sheet matches its CSS text (issue #1942).
+tessera_add_test_executable(ua_stylesheet_table_tests TEST ua_stylesheet_table
+    SOURCES ua_stylesheet_table_tests.cpp
+    LIBS tessera_style_stylesheet)
+target_compile_definitions(ua_stylesheet_table_tests PRIVATE
+    TESSERA_UA_TABLE_PATH="${PROJECT_SOURCE_DIR}/src/ui/style/stylesheet/ua_stylesheet_table.inc")
+
 add_executable(scene_style_attributes_tests
     scene_style_attributes_tests.cpp)
 target_include_directories(scene_style_attributes_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/style/stylesheet/static_stylesheet.hpp"
 #include "tessera/ui/style/stylesheet/ua_stylesheet.hpp"
+
+#include <array>
+#include <cstdint>
 
 namespace tessera::ui::style {
 
@@ -144,8 +148,16 @@ std::string_view ua_stylesheet_text() noexcept {
            "border: 1px solid #767676; border-radius: 2px; }\n";
 }
 
+namespace {
+namespace ua_table {
+// The sheet's typed table (ADR-120), generated from the text above, so no launch parses it.
+#include "ua_stylesheet_table.inc"
+} // namespace ua_table
+} // namespace
+
 const PreparedStyleSheet& ua_prepared_stylesheet() {
-    static const PreparedStyleSheet prepared = prepare_stylesheet(ua_stylesheet_text());
+    static const PreparedStyleSheet prepared =
+        materialize_static_stylesheet(ua_table::kUaSheetView);
     return prepared;
 }
 
