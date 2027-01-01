@@ -108,7 +108,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
             if (node.sort() != Sort::None) {
                 array.begin_struct();
                 array.write_string("sort");
-                array.write_string(std::string(sort_token(node.sort())));
+                array.write_string(sort_token(node.sort()));
                 array.end_struct();
             }
         });

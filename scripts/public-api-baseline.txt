@@ -4222,6 +4222,7 @@ struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TablePo
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Action
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Live
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Role
+enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Sort
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::State
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yIndex
 alias include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPositionSource
@@ -4238,6 +4239,7 @@ function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::name_
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_amp
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::operator_pipe
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::role_from_string
+function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::sort_token
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::to_string
 function include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::value_of
 constant include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::kInvalidIndex
@@ -4454,6 +4456,7 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaInvokePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsEnabledPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaIsOffscreenPropertyId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaItemStatusPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaLevelPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaNamePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemIsSelectedPropertyId
@@ -7763,6 +7766,7 @@ enum include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionA
 function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_scope_root
 constant include/tessera/ui/scene/static_selection.hpp tessera::ui::kMaxStaticSelectionSegments
 
+
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap
 
@@ -9458,6 +9462,7 @@ prop packages/tessera-ui/DataGridRow.tsx DataGridRow.onSelect
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.rowId
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selectable
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selected
+
 
 component packages/tessera-ui/DatePicker.tsx DatePicker
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearLabel
