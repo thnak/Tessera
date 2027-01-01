@@ -45,6 +45,7 @@ TESSERA_STYLE_PROPERTY(AnimationFillMode, "animation-fill-mode", "", false)
 TESSERA_STYLE_PROPERTY(AnimationIterationCount, "animation-iteration-count", "", false)
 TESSERA_STYLE_PROPERTY(AnimationName, "animation-name", "", false)
 TESSERA_STYLE_PROPERTY(AnimationPlayState, "animation-play-state", "", false)
+TESSERA_STYLE_PROPERTY(AnimationRange, "animation-range", "", false)
 // Issue #1721 slice 2: the scroll-timeline longhand. Empty initial like its siblings, so it is
 // absent until declared and `parse_style_animations` keeps its longhands-win rule.
 TESSERA_STYLE_PROPERTY(AnimationTimeline, "animation-timeline", "", false)

@@ -38,8 +38,9 @@ void derive_scroll_elapsed(AnimationEntry& entry) noexcept {
     if (entry.timeline == nullptr) {
         return;
     }
-    entry.timeline_epoch_before = entry.timeline_epoch;
-    entry.timeline_progress = entry.timeline->progress();
+    const double progress = range_progress(*entry.timeline, entry.view_range, entry.range);
+    entry.timeline_moved = progress != entry.timeline_progress;
+    entry.timeline_progress = progress;
     entry.elapsed = scroll_elapsed(entry.timing, entry.timeline_progress);
     entry.timeline_epoch = entry.timeline->epoch();
 }

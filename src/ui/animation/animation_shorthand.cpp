@@ -316,10 +316,12 @@ bool parse_animation_timeline(std::string_view text, ScrollAxis& axis, bool& bou
     return parse_timeline_item(text, axis, bound, kind);
 }
 
-AnimationParseResult parse_animation_longhands(
-    std::string_view names, std::string_view durations, std::string_view timing_functions,
-    std::string_view delays, std::string_view iteration_counts, std::string_view directions,
-    std::string_view fill_modes, std::string_view play_states, std::string_view timelines) {
+AnimationParseResult
+parse_animation_longhands(std::string_view names, std::string_view durations,
+                          std::string_view timing_functions, std::string_view delays,
+                          std::string_view iteration_counts, std::string_view directions,
+                          std::string_view fill_modes, std::string_view play_states,
+                          std::string_view timelines, std::string_view ranges) {
     const auto fail = [] { return AnimationParseResult{{}, false}; };
 
     std::vector<std::string> name_values;
@@ -345,12 +347,11 @@ AnimationParseResult parse_animation_longhands(
     std::vector<std::string> direction_values;
     std::vector<std::string> fill_values;
     std::vector<std::string> play_values;
-    std::vector<std::string> timeline_values;
     if (!collect_list(durations, duration_values) ||
         !collect_list(timing_functions, timing_values) || !collect_list(delays, delay_values) ||
         !collect_list(iteration_counts, iteration_values) ||
         !collect_list(directions, direction_values) || !collect_list(fill_modes, fill_values) ||
-        !collect_list(play_states, play_values) || !collect_list(timelines, timeline_values)) {
+        !collect_list(play_states, play_values)) {
         return fail();
     }
 
@@ -427,17 +428,36 @@ AnimationParseResult parse_animation_longhands(
                 return fail();
             }
         }
-        if (!timeline_values.empty()) {
-            // The timeline list cycles over the names like every other longhand list (issue #1721).
-            if (!parse_timeline_item(timeline_values[i % timeline_values.size()],
-                                     spec.timeline_axis, spec.timeline_bound, spec.timeline_kind)) {
-                return fail();
-            }
-        }
         specs.push_back(std::move(spec));
     }
 
+    if (!apply_animation_timelines(specs, timelines, ranges)) {
+        return fail();
+    }
     return AnimationParseResult{std::move(specs), true};
+}
+
+bool apply_animation_timelines(std::vector<AnimationSpec>& animations, std::string_view timelines,
+                               std::string_view ranges) {
+    std::vector<std::string> timeline_values;
+    std::vector<std::string> range_values;
+    if (!collect_list(timelines, timeline_values) || !collect_list(ranges, range_values)) {
+        return false;
+    }
+    // Both lists cycle over the names like every other longhand list (issue #1721).
+    for (std::size_t i = 0; i < animations.size(); ++i) {
+        AnimationSpec& spec = animations[i];
+        if (!timeline_values.empty() &&
+            !parse_timeline_item(timeline_values[i % timeline_values.size()], spec.timeline_axis,
+                                 spec.timeline_bound, spec.timeline_kind)) {
+            return false;
+        }
+        if (!range_values.empty() &&
+            !parse_animation_range(range_values[i % range_values.size()], spec.range)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace tessera::ui::animation

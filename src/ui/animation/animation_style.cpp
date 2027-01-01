@@ -60,16 +60,22 @@ AnimationParseResult parse_animations_uncached(const style::ComputedStyle& style
             names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
             value(style, "animation-direction"), value(style, "animation-fill-mode"),
-            value(style, "animation-play-state"), value(style, "animation-timeline"));
+            value(style, "animation-play-state"), value(style, "animation-timeline"),
+            value(style, "animation-range"));
     } else {
         const std::string shorthand = value(style, "animation");
         if (shorthand.empty()) {
             return {};
         }
-        // The shorthand never carries a timeline (issue #1721 subset): CSS resets
-        // `animation-timeline` to `none` when the shorthand applies, and every spec the shorthand
-        // parser builds is unbound, so a longhand timeline beside a shorthand is ignored.
         result = parse_animation_list(shorthand);
+        // The shorthand carries no timeline or range, so the longhands apply on top: the usual CSS
+        // is `animation: …; animation-timeline: …`. Declaration order is not tracked here, so a
+        // longhand written before the shorthand also applies (CSS would reset it).
+        if (result.ok &&
+            !apply_animation_timelines(result.animations, value(style, "animation-timeline"),
+                                       value(style, "animation-range"))) {
+            result = AnimationParseResult{{}, false};
+        }
     }
     // `animation-composition` is not part of the shorthand parse; the list applies on top.
     const std::string composition = value(style, "animation-composition");
@@ -168,7 +174,8 @@ std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std:
                 }
             }
             const bool timeline_matches =
-                running != nullptr && running->timeline == expected_timeline;
+                running != nullptr && running->timeline == expected_timeline &&
+                (expected_timeline == nullptr || running->range == spec.range);
             if (running != nullptr && !timeline_matches) {
                 (void)runtime.stop(running->id);
             } else {

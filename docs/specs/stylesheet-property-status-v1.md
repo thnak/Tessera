@@ -301,7 +301,8 @@ and the baseline/retention trade-offs.
 | `animation-direction` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-fill-mode` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-play-state` | applied | `parse_style_animations` → `parse_animation_longhands`; `ensure_style_animations` pauses/resumes the matching entries (reached through `StyleBridge`); `animation_sync`, `transition_wiring` |
-| `animation-timeline` | applied (subset) | `parse_animation_longhands` accepts `none`, `scroll()`, `scroll(x)`, `scroll(y)` against the frame pipeline's root scroller and `view()`, `view(x)`, `view(y)`, `view(block)`, `view(inline)` (cover range, per-subject) against the nearest scrollport (animation-runtime/ section 18); named timelines, `timeline-scope`, `animation-range` and `scroll(block|inline)` reject the whole list; the `animation` shorthand resets it to `none`; `animation_longhand`, `scroll_css`, `view_timeline`, `view_css` |
+| `animation-range` | applied (subset) | `parse_animation_range`: `normal` or `<start> <end>?`, each `normal`, `<percentage>`, `<px>` or a phase (`cover`, `contain`, `entry`, `exit`, `entry-crossing`, `exit-crossing`) with an optional offset; other units, `calc()` and the `-start`/`-end` longhands are not accepted; `animation_range` |
+| `animation-timeline` | applied (subset) | `parse_animation_longhands` accepts `none`, `scroll()`, `scroll(x)`, `scroll(y)` against the frame pipeline's root scroller and `view()`, `view(x)`, `view(y)`, `view(block)`, `view(inline)` (cover range, per-subject) against the nearest scrollport (animation-runtime/ section 18); named timelines, `timeline-scope` and `scroll(block|inline)` reject the whole list; it applies on top of the `animation` shorthand, in either declaration order; `animation_longhand`, `scroll_css`, `view_timeline`, `view_css` |
 | `animation` | applied | `parse_style_animations` falls back to the shorthand when `animation-name` is absent (the shorthand never carries a timeline); `animation_shorthand`, `transition_wiring` |
 | `transition-property` | applied | `parse_style_transitions` reads it (falling back to the shorthand) and `FramePipeline::sync_style` calls `start_style_transitions` per node when the computed value changes; `transition_wiring` |
 | `transition-duration` | applied | `parse_style_transitions` → `parse_transition_longhands`; the diff starts an entry only for a non-zero duration; `transition_wiring` |
@@ -545,6 +546,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `animation-direction` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-fill-mode` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-play-state` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-range` | no | - | Not animatable in CSS either: it bounds the animation's time source | - |
 | `animation-timeline` | no | - | Not animatable in CSS either: it selects the animation's time source | - |
 | `animation` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-property` | no | - | Not animatable in CSS either: it configures the animation runtime | - |

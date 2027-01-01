@@ -141,16 +141,17 @@ bool held_sample(const FrameTick& tick, std::uint64_t target) {
     return false;
 }
 
-// Parser/registry slice: shorthand reset, timeline-only inertness, unsupported rejection.
+// Parser/registry slice: timeline beside the shorthand, timeline-only inertness, unsupported
+// rejection.
 bool style_parse_tests() {
     bool ok = true;
-    // The shorthand never carries a timeline: it resets to `none` beside a timeline longhand.
+    // The shorthand carries no timeline, so the longhand applies on top of it (the usual web form).
     const ComputedStyle shorthand =
         styled({{"animation", "scrub 1s linear"}, {"animation-timeline", "scroll()"}});
     const auto parsed_shorthand = parse_style_animations(shorthand);
     ok = expect(parsed_shorthand.ok && parsed_shorthand.animations.size() == 1 &&
-                    !parsed_shorthand.animations[0].timeline_bound,
-                "shorthand resets timeline to none") &&
+                    parsed_shorthand.animations[0].timeline_bound,
+                "timeline longhand applies beside the shorthand") &&
          ok;
 
     // `animation-timeline` without `animation-name` starts nothing (longhands inert alone).

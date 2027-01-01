@@ -180,8 +180,8 @@ Animating registered custom properties (#1307) and `will-change` (parse-only) sh
 The runtime's time source is no longer only the clock. An entry bound to a `ScrollTimeline`
 (`AnimationInput::timeline`, borrowed like `property_registrations`) derives its elapsed time from
 the timeline's progress on every tick; `dt` never advances it. Slice 2 wires `scroll()`; slice 3
-adds `view()` (per-subject cover) on the same machinery. Named timelines, `timeline-scope` and
-`animation-range` remain later slices.
+adds `view()` (per-subject cover) on the same machinery, and `animation-range` narrows either to a
+part of its timeline. Named timelines and `timeline-scope` remain later slices.
 
 `ScrollTimeline` is scene-free: an axis plus per-axis offset/viewport/content floats.
 `progress()` is `offset / max(0, content - viewport)` clamped to `[0, 1]` (unscrollable or
@@ -214,7 +214,10 @@ easing behave exactly as for a clock-driven entry.
 
 **Slice-2 wiring.** `parse_animation_longhands` accepts `none | scroll() | scroll(x) | scroll(y)`
 (list cycles over the names); named timelines and `scroll(block|inline)` reject the whole list,
-like any bad longhand. The `animation` shorthand never carries a timeline (it resets to `none`).
+like any bad longhand. The `animation` shorthand carries no timeline or range, so
+`animation-timeline` and `animation-range` apply on top of it, the usual web form. Declaration order
+is not tracked here: CSS would reset a longhand written before the shorthand. A bound animation with
+no duration (`animation: rise linear both`) spans its whole range, like CSS `duration: auto`.
 `AnimationSpec::{timeline_axis,timeline_bound}` carries the binding; `start_animation` resolves it
 through the borrowed `ScrollTimelinePair` (`timeline_for_axis`), so `scroll(x)` and `scroll(y)`
 scrub in one frame. The `FramePipeline` owns one timeline per axis (`frame_scroll_timeline.hpp`),
@@ -238,8 +241,19 @@ start first meets the scrollport's end (A), 1 when its end leaves the scrollport
 The pure phase algebra (`view_phase_progress`, CSS Scroll-Driven Animations 1) defines
 entry = A..B, contain = B..C, exit = C..D, entry-crossing = A..C, exit-crossing = B..D
 (B = subject end at scrollport end, C = subject start at scrollport start); an oversized subject
-collapses contain to a step at its B/C crossing, never NaN. Production binds Cover only:
-`animation-range` (needed to select entry/exit/contain ranges) stays a later slice.
+(larger than the scrollport) has C before B, so the phases read the earlier and later of the two:
+entry = A..min, contain = min..max, exit = max..D; contain collapses to a step only when the sizes
+are equal, never NaN.
+
+**`animation-range`** (`animation_range.hpp`). One item is `normal` or `<start> <end>?`; an edge is
+`normal`, a percentage, a `px` length, or a phase name with an optional offset, and a lone phase
+start ends at that phase's 100%. `range_progress` maps the timeline's stored distance (scroll offset,
+or travel from A) onto the range and clamps to `[0, 1]`, so outside the range the first or last
+frame holds. A percentage or `px` with no phase is measured on the whole timeline; phase names on a
+`scroll()` timeline read as the whole timeline. The runtime compares the ranged progress, not the
+timeline epoch, so scrolling outside the range neither wakes the loop nor dirties the node. The range
+is recomputed from stored floats on each tick and allocates nothing. A restyle that changes the range
+restarts the entry. Not accepted: other units, `calc()`, `animation-range-start`/`-end`.
 
 The `FramePipeline` owns one heap-stable ViewTimeline pair per animated node
 (`frame_view_timeline.hpp`, `unique_ptr`s so vector growth never moves a pair an entry borrows).

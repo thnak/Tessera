@@ -45,8 +45,9 @@ inline constexpr std::uint32_t kStylesheetBlobFormatVersion = 5;
 // are registered longhands (issue #1883 slice 5), so a blob carrying them now computes and paints
 // them instead of dropping them as unknown. 8: `@starting-style` rules are applied to the starting
 // style cascade (issue #1313), so a blob carrying them now animates entry transitions instead of
-// dropping them as unknown.
-inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 8;
+// dropping them as unknown. 9: `animation-range` is a registered longhand (issue #1721), so a blob
+// carrying it now narrows its scroll-driven animation to the range.
+inline constexpr std::uint32_t kStylesheetEngineSchemaVersion = 9;
 
 enum class BlobErrorCode : std::uint8_t {
     Truncated,

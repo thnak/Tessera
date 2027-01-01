@@ -254,8 +254,8 @@ hidden pass, or a memo eviction can never leave a stale or missing role behind.
   against the scroller's scrollport extent on the axis. Every caller shares the function, so all
   see the same result.
 - **Not yet:** a fling is not steered to a snap position while it flies, and `scroll-snap-stop`
-  only constrains the directional (wheel/key) settle. Scroll-driven animations
-  (`animation-timeline`) remain later.
+  only constrains the directional (wheel/key) settle. Scroll-driven animations: see
+  [`animation-runtime/`](../design/animation-runtime/interpolation-composition-scroll.md) section 18.
 
 Tests: `tests/unit/scroll_snap_tests.cpp` (target selection, directional settle, margins in
 scroll-into-view) and `tests/unit/key_scroll_tests.cpp` (the keyboard steps that feed it).

@@ -18,10 +18,11 @@ namespace tessera::ui::animation {
 [[nodiscard]] double scroll_elapsed(const KeyframeTiming& timing, double progress) noexcept;
 
 // Derives a timeline-driven entry's elapsed time from its bound timeline's current progress and
-// records the pre-derive epoch (`entry.timeline_epoch_before`), the sampled progress
-// (`entry.timeline_progress`) and the sampling epoch (`entry.timeline_epoch`), so the tick can
-// tell a moved scrub from a settled one. No-op for an unbound entry. The progress is read here,
-// once per tick per entry, never from a clock and never accumulated from `dt`.
+// records whether the progress changed (`entry.timeline_moved`), the sampled progress
+// (`entry.timeline_progress`, narrowed by the entry's range) and the sampling epoch
+// (`entry.timeline_epoch`), so the tick can tell a moved scrub from a settled one. No-op for an
+// unbound entry. The progress is read here, once per tick per entry, never from a clock and never
+// accumulated from `dt`.
 void derive_scroll_elapsed(AnimationEntry& entry) noexcept;
 
 } // namespace tessera::ui::animation

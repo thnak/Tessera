@@ -13,6 +13,7 @@
 #include "tessera/foundation/value/layer_geometry.hpp"
 #include "tessera/foundation/value/svg_paint_values.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
+#include "tessera/ui/animation/animation_range.hpp"
 #include "tessera/ui/style/color/color.hpp"
 #include "tessera/ui/style/computed/cursor_value.hpp"
 #include "tessera/ui/style/computed/text_decoration.hpp"
@@ -257,6 +258,21 @@ bool value_supported(std::string_view property, std::string_view value) {
     // `@supports (cursor: pointer)` is true and `@supports (cursor: url(x))` is false.
     if (property == "cursor") {
         return is_supported_cursor_value(normalized);
+    }
+    // `animation-range`: the longhand parser itself (header-only).
+    if (property == "animation-range") {
+        std::string_view rest = normalized;
+        tessera::ui::animation::AnimationRange range;
+        while (true) {
+            const std::size_t comma = rest.find(',');
+            if (!tessera::ui::animation::parse_animation_range(rest.substr(0, comma), range)) {
+                return false;
+            }
+            if (comma == std::string_view::npos) {
+                return true;
+            }
+            rest.remove_prefix(comma + 1);
+        }
     }
     // `animation-timeline` (issue #1721 subset): exactly the forms the longhand parser accepts —
     // `none`, `scroll()`/`scroll(x)`/`scroll(y)`, `view()`/`view(x)`/`view(y)` and the logical

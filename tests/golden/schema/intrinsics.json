@@ -7659,6 +7659,11 @@
     },
     {
       "kind": "list",
+      "name": "animation-range",
+      "note": "comma-separated normal or <start> <end>?; the grammar lives in src/ui/animation"
+    },
+    {
+      "kind": "list",
       "name": "animation-timeline",
       "note": "comma-separated none or scroll() / scroll(x) / scroll(y) or view() / view(x) / view(y) / view(block) / view(inline); the grammar lives in src/ui/animation"
     },

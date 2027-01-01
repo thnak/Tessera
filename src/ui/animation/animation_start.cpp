@@ -46,6 +46,8 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     timing.composition = spec.composition;
 
     AnimationInput input;
+    input.range = spec.range;
+    input.view_range = spec.timeline_kind == TimelineKind::View;
     input.target = target;
     input.keyframes = keyframes;
     input.timing = timing;
@@ -60,6 +62,12 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
         if (const ViewTimeline* view = view_for_axis(timelines.view, spec.timeline_axis)) {
             input.timeline = view->timeline();
         }
+    }
+    // A scrubbed animation with no duration spans its whole range (CSS `duration: auto`, the form
+    // `animation: name linear both`); the scrub maps progress onto the duration, so any non-zero
+    // value gives that.
+    if (input.timeline != nullptr && input.timing.duration == 0.0) {
+        input.timing.duration = 1.0;
     }
     if (spec.composition != Composition::Replace && underlying != nullptr) {
         // The underlying values at start: what an `add` or `accumulate` effect composes onto when

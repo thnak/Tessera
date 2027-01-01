@@ -5,6 +5,7 @@
 #include "tessera/foundation/value/property_id.hpp"
 #include "tessera/foundation/value/symbol.hpp"
 #include "tessera/foundation/value/transform_types.hpp"
+#include "tessera/ui/animation/animation_range.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
 #include "tessera/ui/dirty.hpp"
@@ -80,6 +81,10 @@ struct AnimationInput {
     // (the default) means clock-driven. There is deliberately no `AnimationSpec` carrier in this
     // slice; CSS `animation-timeline` parsing is a later slice.
     const ScrollTimeline* timeline = nullptr;
+    // The part of `timeline` the effect spans (`animation-range`); `view_range` says the timeline
+    // is a `view()` one, which gives the named phases their meaning.
+    AnimationRange range = {};
+    bool view_range = false;
     // Reports no life-cycle events: a transition the engine runs on a descendant that inherits the
     // animated value.
     bool silent = false;
@@ -148,9 +153,11 @@ struct AnimationEntry {
     // one; `timeline_progress` is the progress sampled with it (the wake comparison and tests).
     const ScrollTimeline* timeline = nullptr;
     std::uint64_t timeline_epoch = 0;
-    // The timeline epoch as it stood just before this tick's derive; the wake test compares the
-    // freshly derived epoch against it. Only meaningful on the tick that derived.
-    std::uint64_t timeline_epoch_before = 0;
+    // Whether the last derive changed the sampled progress; the wake test. A narrowed range can
+    // hold still while the timeline moves outside it. Only meaningful on the tick that derived.
+    bool timeline_moved = false;
+    AnimationRange range = {};
+    bool view_range = false;
     double timeline_progress = 0.0;
 };
 

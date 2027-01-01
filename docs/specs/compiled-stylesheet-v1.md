@@ -70,7 +70,7 @@ payload (every element takes at least one byte), so a hostile count cannot drive
 header (24 bytes)
   magic            4   "TSSB"
   format_version   u32 5
-  engine_schema    u32 8
+  engine_schema    u32 9
   source_hash      u64 FNV-1a 64 of the input CSS text (0 when prepared from a parsed tree)
   payload_size     u32 bytes after the header; must equal the remaining length exactly
 payload
@@ -141,7 +141,9 @@ Shared structures:
   body; it was **1** before that.
 - `engine_schema` changes when an engine change alters what prepared data means without changing the
   layout (new selector forms, different shorthand expansion, new supported at-rules). A mismatch is
-  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **8**
+  rejected (`EngineSchemaMismatch`). Every bump regenerates the committed blob goldens. It is **9**
+  since `animation-range` became a registered longhand (issue #1721): a blob carrying it now narrows
+  its scroll-driven animation to the range. It was **8**
   since `@starting-style` rules are prepared and applied to the starting style cascade (issue
   #1313): a blob carrying them now animates entry transitions instead of dropping them. It was **7**
   when ADR-085 slice 7 remainder appended the clip-path/mask/object-position aggregate kinds (it
