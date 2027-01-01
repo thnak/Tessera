@@ -336,7 +336,8 @@ void check_settings_template() {
     }
     check(!contains(tsx, "./"), "App.tsx has no relative copy of a library component");
     const std::string cmake = read_file(settings / "CMakeLists.txt");
-    check(contains(cmake, "file(COPY \"${TESSERA_PACKAGES_DIR}/tessera-ui\""),
+    check(contains(cmake, "tessera_sync_bundled_ui(\"${CMAKE_CURRENT_SOURCE_DIR}\"") &&
+              !contains(cmake, "file(COPY"),
           "CMakeLists.txt: the package is staged from the framework");
     check(contains(cmake, "${GENERATED_DIR}/Heading.cpp"),
           "CMakeLists.txt: library components compile into the app");

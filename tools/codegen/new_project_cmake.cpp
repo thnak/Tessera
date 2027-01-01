@@ -94,8 +94,13 @@ std::string cmake_lists(const Options& options, bool library) {
                 "-DTESSERA_SOURCE_DIR=<checkout> or "
                 "-DTESSERA_PACKAGES_DIR=<dir>\")\n";
         text += "endif ()\n";
-        text += "file(COPY \"${TESSERA_PACKAGES_DIR}/tessera-ui\" DESTINATION "
-                "\"${CMAKE_CURRENT_SOURCE_DIR}/packages\")\n";
+        // Not file(COPY): that would replace a library file the project edited. An SDK loads the
+        // function through find_package; a checkout includes it here.
+        text += "if (TESSERA_SOURCE_DIR)\n";
+        text += "    include(\"${TESSERA_SOURCE_DIR}/cmake/TesseraPackages.cmake\")\n";
+        text += "endif ()\n";
+        text += "tessera_sync_bundled_ui(\"${CMAKE_CURRENT_SOURCE_DIR}\" "
+                "\"${TESSERA_PACKAGES_DIR}\")\n";
         text += "\n";
     }
     text += "# The generated base lives in the build output directory, never in the source tree\n";
