@@ -132,4 +132,12 @@ load_source_files(const Options& options, const ProjectIdentity& identity,
     return sources;
 }
 
+void hint_unfollowed_import(jsx::Diagnostic& diagnostic, bool project_paths) {
+    if (!project_paths && diagnostic.code == "TESSERA_IR_UNRESOLVED" &&
+        diagnostic.message.starts_with("import `.")) {
+        diagnostic.suggestion = "imports are followed only in a project: add tessera.json with "
+                                "`app.namespace`, or name every file on the command line";
+    }
+}
+
 } // namespace tessera::compiler::codegen::cli::internal

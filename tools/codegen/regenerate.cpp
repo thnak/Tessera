@@ -311,7 +311,8 @@ Outcome run_impl(const Options& options) {
         } else {
             // The lowering names the project file a diagnostic belongs to; the entry's path is only
             // the fallback for the few errors that are about the whole project (#1223).
-            const jsx::Diagnostic& first = errors.front();
+            jsx::Diagnostic first = errors.front();
+            internal::hint_unfollowed_import(first, project_paths);
             report_diagnostic(outcome, first.file.empty() ? sources.front()->path : first.file,
                               first);
         }

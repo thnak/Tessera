@@ -26,4 +26,8 @@ load_source_files(const Options& options, const ProjectIdentity& identity,
                   const jsx::FrontEndOptions& front_end, const services::ServicesManifest* services,
                   Outcome& outcome);
 
+// Without an id salt or package roots a run compiles only the files it was given (issue #70), so a
+// relative import of a file that is on disk stays unresolved; says so on that diagnostic.
+void hint_unfollowed_import(jsx::Diagnostic& diagnostic, bool project_paths);
+
 } // namespace tessera::compiler::codegen::cli::internal

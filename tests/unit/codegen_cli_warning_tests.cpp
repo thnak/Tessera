@@ -126,6 +126,22 @@ int main(int argc, char** argv) {
         failed = true;
     }
     // An unknown --target is a usage error (exit 2), not silently treated as the baseline set.
+    // A relative import outside a project is not followed; the error says how to make it one.
+    const fs::path importer = work / "Importer.tsx";
+    {
+        std::ofstream out(importer, std::ios::binary | std::ios::trunc);
+        out << "import { W } from \"./W\";\nexport function Importer() { return <W />; }\n";
+    }
+    const fs::path import_log = work / "import.log";
+    const int import_status = run_cli(
+        cli, "--write --out \"" + (work / "out4").string() + "\" \"" + importer.string() + "\"",
+        import_log);
+    if (import_status != 1 ||
+        read_file(import_log).find("add tessera.json with `app.namespace`") == std::string::npos) {
+        tessera::testing::err() << "FAIL: an unfollowed import says how to follow it (exit "
+                                << import_status << "): " << read_file(import_log) << "\n";
+        failed = true;
+    }
     const fs::path bad_log = work / "bad-target.log";
     const int bad_status = run_cli(cli,
                                    "--write --target macos --out \"" + (work / "out4").string() +
