@@ -123,6 +123,38 @@ std::vector<JsxAttribute> svg_path_attributes(const SvgPaint& paint, const std::
     return out;
 }
 
+std::optional<JsxAttribute> svg_size_style(const JsxAttribute* width, const JsxAttribute* height,
+                                           Span span, DiagnosticSink& sink) {
+    auto style = std::make_unique<Expr>();
+    style->kind = ExprKind::Object;
+    style->span = span;
+    style->height = 2;
+    for (const auto& [name, attribute] :
+         {std::pair<const char*, const JsxAttribute*>{"width", width},
+          std::pair<const char*, const JsxAttribute*>{"height", height}}) {
+        if (attribute == nullptr) {
+            continue;
+        }
+        const std::optional<std::string> text = literal(*attribute);
+        double value = 0.0;
+        if (!text || !svg::parse_number(*text, value)) {
+            sink.error("TESSERA_JSX_SUBSET_SVG",
+                       "`" + std::string(name) + "` of `<svg>` must be a plain number",
+                       attribute->span, "write a number of dp, or size it with className");
+            return std::nullopt;
+        }
+        style->properties.push_back(
+            ObjectProperty{name, false, attribute->span, number_expr(value, span)});
+    }
+    JsxAttribute attribute;
+    attribute.name = "style";
+    attribute.name_span = span;
+    attribute.span = span;
+    attribute.kind = JsxAttrKind::Expression;
+    attribute.expr = std::move(style);
+    return attribute;
+}
+
 JsxAttribute svg_fill_style(Span span) {
     auto style = std::make_unique<Expr>();
     style->kind = ExprKind::Object;

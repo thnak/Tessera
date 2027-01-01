@@ -1641,6 +1641,7 @@ if (TESSERA_BUILD_TESTS)
                 include(${CMAKE_CURRENT_LIST_DIR}/late_mount_tests.cmake)
                 include(${CMAKE_CURRENT_LIST_DIR}/media_query_tests.cmake)
                 include(${CMAKE_CURRENT_LIST_DIR}/nested_list_tests.cmake)
+                include(${CMAKE_CURRENT_LIST_DIR}/svg_map_tests.cmake)
 
                 # #1046, `t()` from TSX: a component that reads three messages through the
                 # `react-i18next` shim is compiled through the real front end into `Greeter.g.hpp`,

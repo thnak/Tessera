@@ -10,6 +10,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +26,12 @@ svg_path_attributes(const SvgPaint& paint, const std::string& d, const std::stri
 
 // `style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%" }}`.
 [[nodiscard]] JsxAttribute svg_fill_style(Span span);
+
+// `style={{ width, height }}` from the root `<svg>`'s attributes (either may be null); empty after
+// a diagnostic for one that is not a plain number.
+[[nodiscard]] std::optional<JsxAttribute> svg_size_style(const JsxAttribute* width,
+                                                         const JsxAttribute* height, Span span,
+                                                         DiagnosticSink& sink);
 
 // Shared JSX value builders for the rewrite (svg_rewrite.cpp, svg_text.cpp).
 [[nodiscard]] ExprPtr svg_number_expr(double value, Span span);

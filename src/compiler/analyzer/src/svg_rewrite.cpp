@@ -3,8 +3,10 @@
 // See svg_rewrite.hpp. The shape geometry is svg_geometry.cpp; the attribute rules are
 // svg_attributes.cpp.
 
+#include "hook_expansion_internal.hpp"
 #include "svg_attributes.hpp"
 #include "svg_defs.hpp"
+#include "svg_dynamic.hpp"
 #include "svg_geometry.hpp"
 #include "svg_gradients.hpp"
 #include "svg_path_attrs.hpp"
@@ -36,7 +38,9 @@ struct Shape {
     std::string d;
     Paint paint;
     std::vector<JsxAttribute> own; // what only this shape's `Path` carries (`read_svg_own`)
-    JsxPtr text; // non-null for a `<text>` layer: a host `Text` node built by svg_text.cpp
+    // Non-null for a layer that is its own child of the `View`: a `<text>` host node
+    // (svg_text.cpp) or a dynamic child (svg_dynamic.cpp).
+    JsxPtr layer;
 };
 
 class SvgRewriter {
@@ -114,9 +118,22 @@ private:
                                  "remove it; `<text>` has no `Path` form");
         }
         if (node.kind == JsxKind::ExprContainer) {
-            return node.expr == nullptr ||
-                   fail("a dynamic child of an `<svg>` is not supported", node.span,
-                        "write the shapes out; a `Path` is static");
+            if (node.expr == nullptr) {
+                return true;
+            }
+            if (use_depth_ > 0) {
+                return fail("a dynamic child in `<defs>` is not supported", node.span,
+                            "write the `.map` where it draws");
+            }
+            JsxPtr copy = internal::clone_jsx(node);
+            const SvgDynamicContext context{inherited, inherited_transform, box_, gradients_,
+                                            sink_};
+            if (!rewrite_svg_dynamic_child(*copy->expr, context)) {
+                return false;
+            }
+            dynamic_ = true;
+            shapes.push_back(Shape{{}, {}, {}, std::move(copy)});
+            return true;
         }
         if (node.kind == JsxKind::Fragment) {
             return collect_children(node, inherited, inherited_transform, shapes);
@@ -253,6 +270,7 @@ private:
         active_uses_.clear();
         use_depth_ = 0;
         shape_limit_hit_ = false;
+        dynamic_ = false;
         const JsxAttribute* view_box = nullptr;
         const JsxAttribute* width = nullptr;
         const JsxAttribute* height = nullptr;
@@ -298,6 +316,7 @@ private:
             return;
         }
         const std::array<double, 4> view_numbers{numbers[0], numbers[1], numbers[2], numbers[3]};
+        box_ = *box;
         viewport_ = read_svg_text_viewport(view_numbers, width, height);
         std::vector<Shape> shapes;
         for (JsxPtr& child : svg_node.children) {
@@ -314,7 +333,7 @@ private:
         // SVG paints black when no fill is given; a Path would paint nothing. A gradient fill is
         // already a fill paint server, so it does not get the solid default.
         for (Shape& shape : shapes) {
-            if (shape.text == nullptr && !shape.paint.contains("fill") &&
+            if (shape.layer == nullptr && !shape.paint.contains("fill") &&
                 !shape.paint.contains("fillGradient")) {
                 shape.paint.emplace("fill", "#000000");
             }
@@ -323,9 +342,9 @@ private:
         // the paint order of the source is the stacking order of the leaves.
         std::vector<Shape> groups;
         for (Shape& shape : shapes) {
-            if (shape.text != nullptr) {
+            if (shape.layer != nullptr) {
                 groups.push_back(std::move(shape));
-            } else if (!groups.empty() && groups.back().text == nullptr && shape.own.empty() &&
+            } else if (!groups.empty() && groups.back().layer == nullptr && shape.own.empty() &&
                        groups.back().own.empty() && groups.back().paint == shape.paint) {
                 groups.back().d += " " + shape.d;
             } else {
@@ -340,46 +359,23 @@ private:
                      "put the size in the `style` object");
                 return;
             }
-            auto style = std::make_unique<Expr>();
-            style->kind = ExprKind::Object;
-            style->span = span;
-            style->height = 2;
-            for (const auto& [name, attribute] :
-                 {std::pair<const char*, const JsxAttribute*>{"width", width},
-                  std::pair<const char*, const JsxAttribute*>{"height", height}}) {
-                if (attribute == nullptr) {
-                    continue;
-                }
-                const std::optional<std::string> text = literal(*attribute);
-                double value = 0.0;
-                if (!text || !svg::parse_number(*text, value)) {
-                    fail("`" + std::string(name) + "` of `<svg>` must be a plain number",
-                         attribute->span, "write a number of dp, or size it with className");
-                    return;
-                }
-                style->properties.push_back(
-                    ObjectProperty{name, false, attribute->span, svg_number_expr(value, span)});
+            size = svg_size_style(width, height, span, sink_);
+            if (!size) {
+                return;
             }
-            JsxAttribute attribute;
-            attribute.name = "style";
-            attribute.name_span = span;
-            attribute.span = span;
-            attribute.kind = JsxAttrKind::Expression;
-            attribute.expr = std::move(style);
-            size = std::move(attribute);
         }
         const bool has_class = std::ranges::any_of(
             keep, [](const JsxAttribute* attribute) { return attribute->name == "className"; });
-        if (groups.size() > 1 && width == nullptr && height == nullptr && !has_style &&
-            !has_class) {
-            fail("an `<svg>` of several paints needs a size", span,
+        if ((groups.size() > 1 || dynamic_) && width == nullptr && height == nullptr &&
+            !has_style && !has_class) {
+            fail("an `<svg>` of several paints or a dynamic child needs a size", span,
                  "add width and height, a style or a className: the paint layers fill that box");
             return;
         }
         std::vector<JsxPtr> layers;
         for (Shape& group : groups) {
-            if (group.text != nullptr) {
-                layers.push_back(std::move(group.text));
+            if (group.layer != nullptr) {
+                layers.push_back(std::move(group.layer));
                 continue;
             }
             auto layer = std::make_unique<JsxNode>();
@@ -475,6 +471,8 @@ private:
     std::vector<const JsxNode*> active_uses_;
     std::size_t use_depth_ = 0;
     bool shape_limit_hit_ = false;
+    bool dynamic_ = false;
+    std::string box_;
 };
 
 } // namespace

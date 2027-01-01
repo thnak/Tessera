@@ -11,6 +11,9 @@
 //     ->  <Path d="M4 4h16 M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z" viewBox="0 0 24 24" fill="none"
 //               stroke="currentColor" style={{ width: 24, height: 24 }} />
 //
+// A keyed `.map` or a conditional of shapes inside it becomes `Path` layers of their own
+// (svg_dynamic.hpp).
+//
 // Transform and opacity bake onto the Path or its synthesized document, and `<defs>`/`<use>`
 // expands definitions at rewrite time (bounded by ADR-127 caps). A feature a `Path` cannot carry
 // (gradients/paint servers, text, dash offsets, clip/mask/filter) is a `TESSERA_JSX_SUBSET_SVG`

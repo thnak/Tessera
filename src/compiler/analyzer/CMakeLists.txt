@@ -89,6 +89,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_table.cpp
     src/svg_attributes.cpp
     src/svg_defs.cpp
+    src/svg_dynamic.cpp
     src/svg_geometry.cpp
     src/svg_gradients.cpp
     src/svg_gradient_parse.cpp
