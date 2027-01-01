@@ -3,6 +3,7 @@
 // The collection half of the interpolation pass: which nodes carry dynamic text and dynamic element
 // metadata, walked in the same pre-order as the node emitter so the ordinals agree.
 
+#include "core/dynamic_path_attribute.hpp"
 #include "core/painted_text.hpp"
 #include "emit_dynamic_collect.hpp"
 #include "emit_dynamic_plan_util.hpp"
@@ -139,6 +140,14 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
             !dynamic_value(MetadataField::ImageSrc, "src", prop("src"))) {
             return false;
         }
+        // A dynamic `strokeDasharray`/`strokeDashoffset` is a style declaration of the node.
+        for (const auto& [name, value] : node.props) {
+            const std::string_view style = dynamic_path_attribute(node, name, value.get());
+            if (!style.empty() &&
+                !dynamic_value(MetadataField::Style, std::string(style), value.get())) {
+                return false;
+            }
+        }
         // A dynamic `Path d`: parsed and applied at run time.
         if (node.kind == ir::NodeKind::Path &&
             !dynamic_value(MetadataField::PathData, "d", prop("d"))) {
@@ -229,6 +238,10 @@ bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& comp
                                   (name == "src" && node.kind == ir::NodeKind::Image) ||
                                   (name == "d" && node.kind == ir::NodeKind::Path);
             if (metadata && !collect(name, value.get())) {
+                return false;
+            }
+            const std::string_view style = dynamic_path_attribute(node, name, value.get());
+            if (!style.empty() && !collect(std::string(style), value.get())) {
                 return false;
             }
         }

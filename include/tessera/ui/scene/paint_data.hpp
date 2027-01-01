@@ -69,6 +69,11 @@ class Node;
 // and the empty string, draw nothing.
 void apply_path_data(Node& node, std::string_view data);
 
+// `Path pathLength`: dash lengths and offsets of the node's stroke are measured in units of which
+// the whole path is `path_length`. `data` is the literal `d`; empty when `d` is dynamic, and
+// `apply_path_data` then measures each new path.
+void set_path_length(Node& node, std::string_view data, float path_length);
+
 // PaintData image options (embedded PNG/JPEG asset). Mirrors PaintVectorStyle: the payload carries
 // the borrowed asset name, optional device-pixel raster size, scale hint, tint and opacity, and the
 // active PaintKind selects it (text/vector/image are mutually exclusive per node).
@@ -90,10 +95,17 @@ struct PaintImageExtras {
     // (`apply_path_data`). It sits in this box because the two kinds are exclusive per node, so the
     // rare block keeps its size (node_ledger). No commands draws nothing; null for a literal `d`.
     std::shared_ptr<const style::PathDataValue> vector_path;
+    // Also of a `Vector` node: the authored `pathLength` (0 is unset) and what multiplies its dash
+    // lengths and offset for it.
+    float path_length = 0.0f;
+    float dash_scale = 1.0f;
 
     bool operator==(const PaintImageExtras& other) const {
         if ((vector_path == nullptr) != (other.vector_path == nullptr) ||
             (vector_path != nullptr && !(*vector_path == *other.vector_path))) {
+            return false;
+        }
+        if (path_length != other.path_length || dash_scale != other.dash_scale) {
             return false;
         }
         if (load_observer != other.load_observer || remote != other.remote ||

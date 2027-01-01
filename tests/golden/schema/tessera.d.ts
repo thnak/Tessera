@@ -572,6 +572,8 @@ export interface PathProps extends CommonProps {
   strokeWidth?: number;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
+  pathLength?: number;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number;
@@ -1167,6 +1169,7 @@ export interface svgProps extends CommonProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1183,6 +1186,7 @@ export interface gProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1202,6 +1206,7 @@ export interface circleProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1217,6 +1222,7 @@ export interface rectProps {
   height: number | string;
   rx?: number | string;
   ry?: number | string;
+  pathLength?: number | string;
   key?: string | number;
   id?: string;
   fill?: string;
@@ -1224,6 +1230,7 @@ export interface rectProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1237,6 +1244,7 @@ export interface lineProps {
   y1?: number | string;
   x2?: number | string;
   y2?: number | string;
+  pathLength?: number | string;
   key?: string | number;
   id?: string;
   fill?: string;
@@ -1244,6 +1252,7 @@ export interface lineProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1254,6 +1263,7 @@ export interface lineProps {
 
 export interface polylineProps {
   points: string;
+  pathLength?: number | string;
   key?: string | number;
   id?: string;
   fill?: string;
@@ -1261,6 +1271,7 @@ export interface polylineProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1271,6 +1282,7 @@ export interface polylineProps {
 
 export interface polygonProps {
   points: string;
+  pathLength?: number | string;
   key?: string | number;
   id?: string;
   fill?: string;
@@ -1278,6 +1290,7 @@ export interface polygonProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1298,6 +1311,7 @@ export interface ellipseProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1308,6 +1322,7 @@ export interface ellipseProps {
 
 export interface pathProps {
   d: string;
+  pathLength?: number | string;
   key?: string | number;
   id?: string;
   fill?: string;
@@ -1315,6 +1330,7 @@ export interface pathProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
@@ -1340,6 +1356,7 @@ export interface useProps {
   strokeWidth?: number | string;
   strokeLinecap?: "butt" | "round" | "square";
   strokeDasharray?: number | string;
+  strokeDashoffset?: number | string;
   strokeLinejoin?: "miter" | "round" | "bevel";
   fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;

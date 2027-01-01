@@ -1375,6 +1375,26 @@ if (TESSERA_BUILD_TESTS)
                     LIBS tessera_style_assign tessera_canvas tessera_paint tessera_scene tessera_runtime
                     INCLUDES ${_tessera_canvas_tsx_dir} ${_tessera_codegen_base_dev_dir}/canvas_tsx ${PROJECT_SOURCE_DIR}/tests/unit
                     FEATURES cxx_std_23)
+                # Dynamic `Path` dash props: a route drawn from state, from TSX to the vector draw.
+                add_executable(codegen_dash_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dash_tsx_emit.cpp)
+                target_link_libraries(codegen_dash_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_dash_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_dash_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_dash_tsx_dir}/RoutePage.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_dash_tsx_dir}
+                    COMMAND codegen_dash_tsx_emit ${_tessera_dash_tsx_dir}
+                    DEPENDS codegen_dash_tsx_emit
+                    VERBATIM)
+                tessera_add_test_executable(codegen_dash_tsx_runtime_tests
+                    TEST codegen_dash_tsx_runtime
+                    SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_dash_tsx_runtime_tests.cpp
+                            ${_tessera_dash_tsx_dir}/RoutePage.g.hpp
+                    LIBS tessera_app tessera_scene
+                    INCLUDES ${_tessera_dash_tsx_dir} ${_tessera_codegen_base_dev_dir}/dash_tsx
+                    FEATURES cxx_std_23)
                 # Issue #1432 slice 6: the CustomElement TSX path end to end - a page with
                 # `<CustomElement element="Gauge" ...>` lowers against the manifest spec and
                 # generates its base, which the runtime test builds and inspects.
@@ -3176,6 +3196,12 @@ if (TESSERA_BUILD_TESTS)
             LIBS tessera_codegen
             TEST_TAIL ${PROJECT_SOURCE_DIR}/tests/fixtures/assets $<TARGET_FILE:tessera_codegen_cli> ${PROJECT_SOURCE_DIR} ${CMAKE_CXX_COMPILER})
     endif ()
+
+    # The literal and dynamic dash props of a `Path` (`strokeDashoffset`, `pathLength`).
+    tessera_add_test_executable(codegen_vector_dash_tests
+        TEST codegen_vector_dash
+        SOURCES ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_dash_tests.cpp
+        LIBS tessera_codegen)
 
     # Issue #530: `currentColor` on a `Path` is a tint (white document, tint_current_color).
     tessera_add_test_executable(codegen_vector_tint_tests

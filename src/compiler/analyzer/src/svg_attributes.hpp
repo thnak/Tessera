@@ -21,9 +21,9 @@ namespace tessera::compiler::jsx::shim {
 // The paint attributes a `Path` carries into its synthesized document. The three opacities are
 // not in this list: they ride the same map but are emitted as number attributes (issue #1159),
 // and `transform` is baked into the path data instead of carried.
-inline constexpr std::array<std::string_view, 7> kSvgPaintNames = {
-    "fill",           "stroke",   "strokeWidth",    "strokeLinecap",
-    "strokeLinejoin", "fillRule", "strokeDasharray"};
+inline constexpr std::array<std::string_view, 8> kSvgPaintNames = {
+    "fill",           "stroke",   "strokeWidth",     "strokeLinecap",
+    "strokeLinejoin", "fillRule", "strokeDasharray", "strokeDashoffset"};
 
 // The opacity attributes, inherited like paint (issue #1159).
 inline constexpr std::array<std::string_view, 3> kSvgOpacityNames = {"opacity", "fillOpacity",
@@ -44,6 +44,16 @@ inline constexpr std::array<std::string_view, 2> kSvgGradientProps = {"fillGradi
 // dangling reference or a non-numeric stroke width/opacity are TESSERA_JSX_SUBSET_SVG diagnostics.
 [[nodiscard]] bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients,
                                   SvgPaint& paint, DiagnosticSink& sink);
+
+// True for a `strokeDasharray`/`strokeDashoffset` written as an expression: the one paint a
+// `Path` takes at run time.
+[[nodiscard]] bool is_svg_dynamic_dash(const JsxAttribute& attribute);
+
+// Copies what only this shape's `Path` may carry, a dynamic dash attribute and `pathLength`, into
+// `out`, and drops an inherited literal of the same name from `paint`. False after a diagnostic for
+// a non-literal `pathLength`.
+[[nodiscard]] bool read_svg_own(const JsxNode& node, SvgPaint& paint,
+                                std::vector<JsxAttribute>& out, DiagnosticSink& sink);
 
 // Puts a shape's own literal `className` into `paint`, so that the shape starts its own paint run.
 // False after a diagnostic for a non-literal one.

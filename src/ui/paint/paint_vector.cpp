@@ -253,7 +253,12 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
         dash_lengths = dash->lengths;
         dash_count = dash->count;
     }
-    const float dash_offset = read_dash_offset(style).value_or(0.0f);
+    // `pathLength` rescales the units of both, whichever rule declared them.
+    const float dash_scale = image_extras ? image_extras->dash_scale : 1.0f;
+    for (std::size_t i = 0; i < dash_count; ++i) {
+        dash_lengths[i] *= dash_scale;
+    }
+    const float dash_offset = read_dash_offset(style).value_or(0.0f) * dash_scale;
 
     const bool color_override =
         fill.state == VectorPaintOverride::color || stroke.state == VectorPaintOverride::color;

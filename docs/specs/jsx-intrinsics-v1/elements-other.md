@@ -12,7 +12,7 @@ lowering and the cases that section does not state.
 | Element | Props (11.1) | IR | Children | Events | Ref | `className`/`style` |
 |---|---|---|---|---|---|---|
 | `Image` | `src` (E, required; an asset path or an `https://` URL, #1300), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L), `placeholder` (L), `loading` (L, default `"eager"`), `sources` (E) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes`, `props.placeholder`, `props.loading`, `sources` | none | `onSizeChange`, `onLoad`, `onError` | `Image` | yes |
-| `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `fillGradient`, `stroke`, `strokeGradient` (L, default `"none"`/empty), `strokeWidth` (L, default `1`), `strokeDasharray` (L, default `"none"`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `opacity`, `fillOpacity`, `strokeOpacity` (L, default `1`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.fillGradient`, `props.stroke`, `props.strokeGradient`, `props.strokeWidth`, `props.strokeDasharray`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.opacity`, `props.fillOpacity`, `props.strokeOpacity`, `props.label` | none | none | `Path` | yes |
+| `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `fillGradient`, `stroke`, `strokeGradient` (L, default `"none"`/empty), `strokeWidth` (L, default `1`), `strokeDasharray` (E, default `"none"`), `strokeDashoffset` (E, default `0`), `pathLength` (L), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `opacity`, `fillOpacity`, `strokeOpacity` (L, default `1`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.fillGradient`, `props.stroke`, `props.strokeGradient`, `props.strokeWidth`, `props.strokeDasharray`, `props.strokeDashoffset`, `props.pathLength`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.opacity`, `props.fillOpacity`, `props.strokeOpacity`, `props.label` | none | none | `Path` | yes |
 | `Spacer` | `size` (length), `grow` (L, default `0`); one of the two | `props.size`, `props.grow` | none | none | none | no |
 
 - Implied roles: `Image` is `img` (`alt=""` makes it decorative), `Path` is `img` only when `label` is
@@ -79,6 +79,22 @@ lowering and the cases that section does not state.
   paint, falling back from the GPU path-encoder route to the CPU rasterizer for non-solid paints. A
   direct `Path` carrying both `fill` and `fillGradient` (or `stroke` and `strokeGradient`) is
   `TESSERA_CODEGEN_UNSUPPORTED`.
+- `strokeDasharray` and `strokeDashoffset` are the exception to "literals only". A literal is a
+  presentation-attribute declaration of the node; an expression over state, props or a list record
+  is applied by `apply_state()` to the same declaration when its value changes. Either ranks under
+  every stylesheet rule, animation and `style` of the node. The change restyles the node and damages
+  its bounds; it runs no layout, and an unchanged value makes no frame. `pathLength={n}` makes both
+  (from any source) units of which the whole outline is `n`, as in SVG, so that a route is drawn with
+  no length known to the author:
+
+  ```tsx
+  <Path d={route} viewBox="0 0 100 100" stroke="currentColor" pathLength={1}
+        strokeDasharray={1} strokeDashoffset={1 - progress} />
+  ```
+
+  Curves are measured as 32 chords each; a literal `d` with an arc is
+  `TESSERA_CODEGEN_UNSUPPORTED` with `pathLength`, and a computed `d` is measured each time it
+  changes.
 - `Spacer.size` as a number lowers to the bare number (dp); as a string it keeps the unit text.
 - Aliases that map here: `img` ([`html-aliases.md`](html-aliases.md)).
 

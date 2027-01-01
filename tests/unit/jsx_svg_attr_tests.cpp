@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The `strokeDasharray` and shape `className` of the `<svg>` rewrite.
+// The dash attributes, `pathLength` and shape `className` of the `<svg>` rewrite.
 
 #include "jsx_svg_rewrite_util.hpp"
 
@@ -52,9 +52,43 @@ void test_dash_and_shape_classes() {
             "a group has no class");
 }
 
+void test_dynamic_dash_and_path_length() {
+    same("<svg viewBox=\"0 0 24 24\" strokeDashoffset={offset}><path d=\"M0 0h1\" pathLength={1} "
+         "/></svg>",
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" pathLength={1} "
+         "strokeDashoffset={offset} />",
+         "the svg's expression and the shape's pathLength land on the Path");
+    same("<svg viewBox=\"0 0 24 24\" width={8} height={8}><path d=\"M0 0h1\" /><path d=\"M2 2h1\" "
+         "strokeDashoffset={offset} /><path d=\"M3 3h1\" /></svg>",
+         "<View style={{ position: \"relative\", width: 8, height: 8 }}><Path d=\"M0 0h1\" "
+         "viewBox=\"0 0 24 24\" fill=\"#000000\" " +
+             std::string(kFillBox) +
+             " /><Path d=\"M2 2h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" "
+             "strokeDashoffset={offset} " +
+             std::string(kFillBox) +
+             " /><Path d=\"M3 3h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" " +
+             std::string(kFillBox) + " /></View>",
+         "a shape with an expression is a run of its own");
+    same("<svg viewBox=\"0 0 24 24\" strokeDashoffset={root}><path d=\"M0 0h1\" "
+         "strokeDashoffset={2} /></svg>",
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" strokeDashoffset=\"2\" />",
+         "the shape's own value is the nearer one");
+    rejects("<svg viewBox=\"0 0 24 24\"><g strokeDashoffset={o}><path d=\"M0 0\" /></g></svg>",
+            "a group has no Path for an expression");
+    rejects("<svg viewBox=\"0 0 24 24\" pathLength={1}><path d=\"M0 0\" /></svg>",
+            "pathLength belongs to a shape");
+    rejects("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0\" pathLength={n} /></svg>",
+            "pathLength is a literal");
+    rejects(
+        "<svg viewBox=\"0 0 24 24\" width={8} height={8} strokeDashoffset={o}><path d=\"M0 0h1\" "
+        "/><path d=\"M1 1h1\" stroke=\"red\" /></svg>",
+        "several paints have no one Path for the root's expression");
+}
+
 } // namespace
 
 int main() {
     test_dash_and_shape_classes();
+    test_dynamic_dash_and_path_length();
     return finish("jsx_svg_attr");
 }

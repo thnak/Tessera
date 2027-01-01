@@ -306,8 +306,8 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
     std::string stroke_css;
     lift_var_paint(fill, "#000000", extras.opacity, extras.fill_opacity, fill_css);
     lift_var_paint(stroke, "transparent", extras.opacity, extras.stroke_opacity, stroke_css);
-    std::string dash_css;
-    if (!read_path_dasharray(node, dash_css, error)) {
+    PathDash dash;
+    if (!read_path_dash(node, dash, error)) {
         return false;
     }
 
@@ -335,7 +335,7 @@ bool build_vector_payload(std::string_view component_name, const ir::Node& node,
     payload.tint_current_color = fill_current || stroke_current;
     payload.fill_css = std::move(fill_css);
     payload.stroke_css = std::move(stroke_css);
-    payload.dash_css = std::move(dash_css);
+    payload.dash = std::move(dash);
     payload.asset_name = asset_name_of(component_name, node, ordinal);
     build_svg(*view_box, *d, fill, stroke, stroke_width, extras, fill_gradient, stroke_gradient,
               payload.svg);
@@ -458,17 +458,9 @@ bool emit_vector_paint(CppWriter& writer, const ir::Node& node, std::string_view
         writer.line(paint + ".vector_mut().tint_current_color = true;");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
-    const std::pair<std::string_view, const std::string&> hints[] = {
-        {"-attr-fill", payload.fill_css},
-        {"-attr-stroke", payload.stroke_css},
-        {"-attr-stroke-dasharray", payload.dash_css},
-    };
-    for (const auto& [name, css] : hints) {
-        if (!css.empty()) {
-            writer.line(std::string(variable) + "->set_inline_style_text(\"" + std::string(name) +
-                        "\", " + literal_text(ir::LiteralValue{css}) + ");");
-        }
-    }
+    const ir::Expr* d = payload.dynamic_path ? nullptr : prop_of(node, "d");
+    emit_path_hints(writer, variable, payload.fill_css, payload.stroke_css, payload.dash,
+                    d != nullptr ? literal_text_of(d).value_or("") : std::string_view{});
     return true;
 }
 

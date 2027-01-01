@@ -286,4 +286,45 @@ PathDataParseResult path_data_from_text(std::string_view text) {
     return parser.run();
 }
 
+float path_data_length(const PathDataValue& value) noexcept {
+    constexpr int kSteps = 32;
+    PathDataPoint current{};
+    PathDataPoint start{};
+    float length = 0.0F;
+    const auto to = [&](float x, float y) {
+        length += std::hypot(x - current.x, y - current.y);
+        current = {x, y};
+    };
+    for (const PathDataCommand& command : value.commands) {
+        switch (command.kind) {
+        case PathDataCommandKind::move_to:
+            current = start = command.p0;
+            break;
+        case PathDataCommandKind::line_to:
+            to(command.p0.x, command.p0.y);
+            break;
+        case PathDataCommandKind::quad_to:
+        case PathDataCommandKind::cubic_to: {
+            const PathDataPoint from = current;
+            const bool quad = command.kind == PathDataCommandKind::quad_to;
+            for (int i = 1; i <= kSteps; ++i) {
+                const float t = static_cast<float>(i) / kSteps;
+                const float u = 1.0F - t;
+                const float a = quad ? u * u : u * u * u;
+                const float b = quad ? 2.0F * u * t : 3.0F * u * u * t;
+                const float c = quad ? t * t : 3.0F * u * t * t;
+                const float d = quad ? 0.0F : t * t * t;
+                to(a * from.x + b * command.p0.x + c * command.p1.x + d * command.p2.x,
+                   a * from.y + b * command.p0.y + c * command.p1.y + d * command.p2.y);
+            }
+            break;
+        }
+        case PathDataCommandKind::close:
+            to(start.x, start.y);
+            break;
+        }
+    }
+    return std::isfinite(length) ? length : 0.0F;
+}
+
 } // namespace tessera::ui::style

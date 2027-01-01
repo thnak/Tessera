@@ -362,6 +362,7 @@ inline constexpr AliasRewriteProp kSvgPaint[] = {
     {"strokeWidth", "number | string", false},
     {"strokeLinecap", "\"butt\" | \"round\" | \"square\"", false},
     {"strokeDasharray", "number | string", false},
+    {"strokeDashoffset", "number | string", false},
     {"strokeLinejoin", "\"miter\" | \"round\" | \"bevel\"", false},
     {"fillRule", "\"nonzero\" | \"evenodd\"", false},
     {"opacity", "number | string", false},
@@ -381,11 +382,13 @@ inline constexpr AliasRewriteProp kSvgGroupProps[] = {
     {"id", "string", false},
 };
 
-inline constexpr AliasRewriteProp kSvgPathProps[] = {{"d", "string", true}};
+inline constexpr AliasRewriteProp kSvgPathProps[] = {{"d", "string", true},
+                                                     {"pathLength", "number | string", false}};
 inline constexpr AliasRewriteProp kSvgRectProps[] = {
-    {"x", "number | string", false},    {"y", "number | string", false},
-    {"width", "number | string", true}, {"height", "number | string", true},
-    {"rx", "number | string", false},   {"ry", "number | string", false}};
+    {"x", "number | string", false},         {"y", "number | string", false},
+    {"width", "number | string", true},      {"height", "number | string", true},
+    {"rx", "number | string", false},        {"ry", "number | string", false},
+    {"pathLength", "number | string", false}};
 inline constexpr AliasRewriteProp kSvgCircleProps[] = {{"cx", "number | string", false},
                                                        {"cy", "number | string", false},
                                                        {"r", "number | string", true}};
@@ -396,8 +399,10 @@ inline constexpr AliasRewriteProp kSvgEllipseProps[] = {{"cx", "number | string"
 inline constexpr AliasRewriteProp kSvgLineProps[] = {{"x1", "number | string", false},
                                                      {"y1", "number | string", false},
                                                      {"x2", "number | string", false},
-                                                     {"y2", "number | string", false}};
-inline constexpr AliasRewriteProp kSvgPointsProps[] = {{"points", "string", true}};
+                                                     {"y2", "number | string", false},
+                                                     {"pathLength", "number | string", false}};
+inline constexpr AliasRewriteProp kSvgPointsProps[] = {{"points", "string", true},
+                                                       {"pathLength", "number | string", false}};
 // `<use>` carries its reference and optional translation (html-aliases.md section 5.1, #1159).
 inline constexpr AliasRewriteProp kSvgUseProps[] = {{"href", "string", false},
                                                     {"xlinkHref", "string", false},

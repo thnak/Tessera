@@ -29,7 +29,8 @@ std::string metadata_member(const DynamicMetadata& entry) {
         if (entry.name.starts_with("--")) {
             return base + name + custom_property_fragment(entry.name);
         }
-        for (const char c : entry.name) {
+        // A leading `-` (`-attr-*`) would give the member a reserved double underscore.
+        for (const char c : std::string_view(entry.name).substr(entry.name.starts_with('-'))) {
             name += (c == '-' || c == ':') ? '_' : c;
         }
         return base + name;

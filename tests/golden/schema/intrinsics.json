@@ -1673,6 +1673,10 @@
           "type": "number | string"
         },
         {
+          "name": "strokeDashoffset",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -1731,6 +1735,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -1808,6 +1816,10 @@
           "type": "number | string"
         },
         {
+          "name": "strokeDashoffset",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -1867,6 +1879,10 @@
           "type": "number | string"
         },
         {
+          "name": "pathLength",
+          "type": "number | string"
+        },
+        {
           "name": "key",
           "type": "string | number"
         },
@@ -1892,6 +1908,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -1944,6 +1964,10 @@
           "type": "number | string"
         },
         {
+          "name": "pathLength",
+          "type": "number | string"
+        },
+        {
           "name": "key",
           "type": "string | number"
         },
@@ -1969,6 +1993,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -2010,6 +2038,10 @@
           "type": "string"
         },
         {
+          "name": "pathLength",
+          "type": "number | string"
+        },
+        {
           "name": "key",
           "type": "string | number"
         },
@@ -2035,6 +2067,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -2076,6 +2112,10 @@
           "type": "string"
         },
         {
+          "name": "pathLength",
+          "type": "number | string"
+        },
+        {
           "name": "key",
           "type": "string | number"
         },
@@ -2101,6 +2141,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -2183,6 +2227,10 @@
           "type": "number | string"
         },
         {
+          "name": "strokeDashoffset",
+          "type": "number | string"
+        },
+        {
           "name": "strokeLinejoin",
           "type": "\"miter\" | \"round\" | \"bevel\""
         },
@@ -2221,6 +2269,10 @@
           "type": "string"
         },
         {
+          "name": "pathLength",
+          "type": "number | string"
+        },
+        {
           "name": "key",
           "type": "string | number"
         },
@@ -2246,6 +2298,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -2340,6 +2396,10 @@
         },
         {
           "name": "strokeDasharray",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeDashoffset",
           "type": "number | string"
         },
         {
@@ -4752,6 +4812,21 @@
           "name": "strokeDasharray",
           "note": "up to 16 non-negative numbers in viewBox units; a stylesheet `stroke-dasharray` wins",
           "type": "number | string",
+          "value": "expr"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.strokeDashoffset",
+          "name": "strokeDashoffset",
+          "note": "dash phase in viewBox units; a stylesheet `stroke-dashoffset` wins",
+          "type": "number | string",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.pathLength",
+          "name": "pathLength",
+          "note": "the dash units the whole path measures; positive; not with arc commands",
+          "type": "number",
           "value": "literal"
         },
         {

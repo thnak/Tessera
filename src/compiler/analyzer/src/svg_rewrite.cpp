@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -34,6 +35,7 @@ using Paint = SvgPaint;
 struct Shape {
     std::string d;
     Paint paint;
+    std::vector<JsxAttribute> own; // what only this shape's `Path` carries (`read_svg_own`)
     JsxPtr text; // non-null for a `<text>` layer: a host `Text` node built by svg_text.cpp
 };
 
@@ -189,7 +191,7 @@ private:
                                 " layers",
                             node.span, "reduce the `<use>` expansion or split the icon");
             }
-            shapes.push_back(Shape{{}, {}, std::move(text)});
+            shapes.push_back(Shape{{}, {}, {}, std::move(text)});
             return true;
         }
         if (!is_svg_shape_tag(node.tag)) {
@@ -208,8 +210,9 @@ private:
         if (!d) {
             return false;
         }
-        // A shape's own class starts its own paint run: the `Path` of the run carries it.
-        if (!read_svg_class(node, paint, sink_)) {
+        // A shape's class, dynamic dash or `pathLength` is carried by a `Path` of its own.
+        std::vector<JsxAttribute> only;
+        if (!read_svg_class(node, paint, sink_) || !read_svg_own(node, paint, only, sink_)) {
             return false;
         }
         const svg::Affine effective = svg::compose(inherited_transform, own);
@@ -227,7 +230,7 @@ private:
                             " shapes",
                         node.span, "reduce the `<use>` expansion or split the icon");
         }
-        shapes.push_back(Shape{std::move(baked), std::move(paint), nullptr});
+        shapes.push_back(Shape{std::move(baked), std::move(paint), std::move(only), nullptr});
         return true;
     }
 
@@ -277,8 +280,9 @@ private:
             } else if (name == "xmlns" || name.starts_with("xmlns:") || name == "xmlnsXlink" ||
                        name == "version" || name == "focusable") {
                 continue; // SVG-document plumbing with no meaning on a Path
-            } else if (!is_svg_paint_attribute(name) && !is_svg_opacity_attribute(name) &&
-                       name != "transform") {
+            } else if (is_svg_dynamic_dash(attribute) ||
+                       (!is_svg_paint_attribute(name) && !is_svg_opacity_attribute(name) &&
+                        name != "transform")) {
                 has_style = has_style || name == "style";
                 keep.push_back(&attribute);
             }
@@ -321,8 +325,8 @@ private:
         for (Shape& shape : shapes) {
             if (shape.text != nullptr) {
                 groups.push_back(std::move(shape));
-            } else if (!groups.empty() && groups.back().text == nullptr &&
-                       groups.back().paint == shape.paint) {
+            } else if (!groups.empty() && groups.back().text == nullptr && shape.own.empty() &&
+                       groups.back().own.empty() && groups.back().paint == shape.paint) {
                 groups.back().d += " " + shape.d;
             } else {
                 groups.push_back(std::move(shape));
@@ -386,13 +390,18 @@ private:
             layer->self_closing = true;
             layer->height = 1;
             layer->attributes = svg_path_attributes(group.paint, group.d, *box, span);
+            std::ranges::move(group.own, std::back_inserter(layer->attributes));
             layers.push_back(std::move(layer));
         }
         if (layers.size() == 1 && layers.front()->tag == "Path") {
             // One paint: the svg is the Path, so className, style and the rest stay on it.
             std::vector<JsxAttribute> out = std::move(layers.front()->attributes);
             for (JsxAttribute* attribute : keep) {
-                if (!merge_svg_class(*attribute, out, sink_)) {
+                // The shape's own value of a dash attribute is the nearer one.
+                const bool shadowed =
+                    is_svg_dynamic_dash(*attribute) &&
+                    std::ranges::contains(out, attribute->name, &JsxAttribute::name);
+                if (!shadowed && !merge_svg_class(*attribute, out, sink_)) {
                     out.push_back(std::move(*attribute));
                 }
             }
@@ -415,6 +424,12 @@ private:
         }
         std::vector<JsxAttribute> out;
         for (JsxAttribute* attribute : keep) {
+            if (is_svg_dynamic_dash(*attribute)) {
+                fail("a dynamic `" + std::string(attribute->name) +
+                         "` on an `<svg>` of several paints has no one `Path`",
+                     attribute->span, "write it on the shape it applies to");
+                return;
+            }
             out.push_back(std::move(*attribute));
         }
         if (size) {

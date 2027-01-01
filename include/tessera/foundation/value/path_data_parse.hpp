@@ -26,4 +26,8 @@ struct PathDataParseResult {
 // invalid: a `d` declaration has no empty form.
 [[nodiscard]] PathDataParseResult path_data_from_text(std::string_view text);
 
+// The length of the drawn outline in path units, curves measured as 32 chords each and the gaps
+// between sub-paths not counted. What `Path pathLength` is scaled against; allocates nothing.
+[[nodiscard]] float path_data_length(const PathDataValue& value) noexcept;
+
 } // namespace tessera::ui::style

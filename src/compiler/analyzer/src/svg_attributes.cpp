@@ -2,6 +2,7 @@
 
 // See svg_attributes.hpp. The paint/opacity/transform attribute rules of the `<svg>` rewrite.
 
+#include "hook_expansion_internal.hpp"
 #include "svg_attributes.hpp"
 #include "svg_shapes.hpp"
 
@@ -16,9 +17,9 @@ namespace {
 constexpr std::string_view kCode = "TESSERA_JSX_SUBSET_SVG";
 
 // Attributes a `Path` has no way to carry. Each is named in the diagnostic.
-constexpr std::array<std::string_view, 10> kUnsupportedAttrs = {
-    "strokeDashoffset", "strokeMiterlimit",    "clipPath",   "clipRule", "mask", "filter",
-    "vectorEffect",     "preserveAspectRatio", "pathLength", "markerEnd"};
+constexpr std::array<std::string_view, 8> kUnsupportedAttrs = {
+    "strokeMiterlimit",    "clipPath", "clipRule", "mask", "filter", "vectorEffect",
+    "preserveAspectRatio", "markerEnd"};
 
 bool fail(DiagnosticSink& sink, const std::string& message, Span span, const std::string& fix) {
     sink.error(kCode, message, span, fix);
@@ -45,6 +46,9 @@ bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients, SvgPaint
         }
         const std::optional<std::string> value = literal(attribute);
         if (!value) {
+            if (is_svg_dynamic_dash(attribute)) {
+                continue; // `read_svg_own` takes it on a shape; the rewrite places the root's
+            }
             ok = fail(sink, "`" + name + "` of an SVG element must be a literal", attribute.span,
                       "write the value as a string or number literal");
             continue;
@@ -97,6 +101,40 @@ bool read_svg_paint(const JsxNode& node, const SvgGradients& gradients, SvgPaint
         paint[name] = svg::format_number(number);
     }
     return ok;
+}
+
+bool is_svg_dynamic_dash(const JsxAttribute& attribute) {
+    return (attribute.name == "strokeDasharray" || attribute.name == "strokeDashoffset") &&
+           attribute.expr != nullptr && !literal(attribute).has_value();
+}
+
+bool read_svg_own(const JsxNode& node, SvgPaint& paint, std::vector<JsxAttribute>& out,
+                  DiagnosticSink& sink) {
+    for (const JsxAttribute& attribute : node.attributes) {
+        const bool dynamic = is_svg_dynamic_dash(attribute);
+        if (!dynamic && attribute.name != "pathLength") {
+            continue;
+        }
+        JsxAttribute copy;
+        copy.name = attribute.name;
+        copy.name_span = attribute.name_span;
+        copy.span = attribute.span;
+        copy.kind = JsxAttrKind::Expression;
+        if (dynamic) {
+            copy.expr = internal::clone_expr(*attribute.expr);
+            paint.erase(std::string(attribute.name));
+        } else {
+            const std::optional<std::string> value = literal(attribute);
+            double length = 0.0;
+            if (!value || !svg::parse_number(*value, length) || length <= 0.0) {
+                return fail(sink, "`pathLength` of an SVG shape must be a positive number",
+                            attribute.span, "write a number, e.g. pathLength={1}");
+            }
+            copy.expr = svg_number_expr(length, attribute.span);
+        }
+        out.push_back(std::move(copy));
+    }
+    return true;
 }
 
 bool read_svg_class(const JsxNode& node, SvgPaint& paint, DiagnosticSink& sink) {
@@ -166,9 +204,13 @@ bool check_svg_attributes(const JsxNode& node, bool allow_all, DiagnosticSink& s
             ok = fail(sink, "the SVG attribute `" + name + "` is not supported", attribute.span,
                       "`Path` carries fill, stroke and the geometry only; bake the effect into "
                       "the path data");
-        } else if (!allow_all && !is_svg_paint_attribute(name) && !is_svg_opacity_attribute(name) &&
-                   name != "transform" && name != "id" && name != "key" &&
-                   !(name == "className" && is_svg_shape_tag(node.tag)) &&
+        } else if (!is_svg_shape_tag(node.tag) &&
+                   (name == "pathLength" || (!allow_all && is_svg_dynamic_dash(attribute)))) {
+            ok = fail(sink, "`" + name + "` on `<" + node.tag + ">` is not supported here",
+                      attribute.span, "write it on the shape it applies to");
+        } else if (!allow_all && name != "pathLength" && !is_svg_paint_attribute(name) &&
+                   !is_svg_opacity_attribute(name) && name != "transform" && name != "id" &&
+                   name != "key" && !(name == "className" && is_svg_shape_tag(node.tag)) &&
                    !is_geometry_attribute(node.tag, name)) {
             ok = fail(sink, "the attribute `" + name + "` of `<" + node.tag + ">` is not supported",
                       attribute.span, "move it to the `<svg>` element or remove it");

@@ -7,6 +7,7 @@
 
 #include "binding_reads.hpp"
 #include "binding_reads_collector.hpp"
+#include "core/dynamic_path_attribute.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -96,6 +97,11 @@ void Walk::node_bindings(const ir::Node& node, unsigned self) {
         } else if (is_metadata_prop(name) || (name == "src" && node.kind == ir::NodeKind::Image) ||
                    (name == "source" && node.kind == ir::NodeKind::Markdown)) {
             kind = BindingKind::Metadata; // dynamic Image src / Markdown source is metadata
+        }
+        const std::string_view style = dynamic_path_attribute(node, name, value.get());
+        if (!style.empty()) {
+            put(BindingKind::Style, self, std::string(style), reads_of(value.get()));
+            continue;
         }
         put(kind, self, name, reads_of(value.get()));
     }

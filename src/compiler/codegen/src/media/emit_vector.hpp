@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/codegen_internal.hpp"
+#include "emit_vector_hint.hpp"
 
 #include <span>
 #include <string>
@@ -34,7 +35,7 @@ struct VectorPayload {
     // CSS text of the presentation-attribute declarations (emit_vector_hint.hpp), empty when unset.
     std::string fill_css;
     std::string stroke_css;
-    std::string dash_css;
+    PathDash dash;
     // `d` is an expression: apply_state() supplies the geometry (`apply_path_data`).
     bool dynamic_path = false;
 };

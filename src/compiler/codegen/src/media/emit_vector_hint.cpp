@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_vector_hint.hpp"
+#include "plan/emit_dynamic_collect.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <system_error>
+#include <utility>
 #include <variant>
 
 namespace tessera::compiler::codegen::internal {
@@ -117,30 +119,99 @@ void lift_var_paint(std::string& paint, std::string_view missing, std::string_vi
     }
 }
 
-bool read_path_dasharray(const ir::Node& node, std::string& css, std::string& error) {
-    css.clear();
-    const auto found = node.props.find("strokeDasharray");
-    if (found == node.props.end() || found->second == nullptr) {
-        return true;
+namespace {
+
+const ir::Expr* prop_value(const ir::Node& node, const char* name) {
+    const auto found = node.props.find(name);
+    return found == node.props.end() ? nullptr : found->second.get();
+}
+
+// The literal as text; empty for a boolean or null.
+std::string literal_value_text(const ir::Expr& value) {
+    if (const std::optional<std::string> text = static_text_value(&value)) {
+        return *text;
     }
-    const ir::Expr& value = *found->second;
-    std::string text;
-    if (value.kind == ir::ExprKind::Literal) {
-        if (const auto* literal = std::get_if<std::string>(&value.literal)) {
-            text = *literal;
-        } else if (const auto* whole = std::get_if<std::int64_t>(&value.literal)) {
-            text = std::to_string(*whole);
-        } else if (const auto* real = std::get_if<double>(&value.literal)) {
-            text = number_css(*real);
+    if (const auto* whole = std::get_if<std::int64_t>(&value.literal)) {
+        return std::to_string(*whole);
+    }
+    if (const auto* real = std::get_if<double>(&value.literal)) {
+        return number_css(*real);
+    }
+    return {};
+}
+
+bool parse_px_number(std::string_view text, double& out) {
+    if (text.ends_with("px")) {
+        text.remove_suffix(2);
+    }
+    const auto parsed = std::from_chars(text.data(), text.data() + text.size(), out);
+    return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size() &&
+           std::isfinite(out);
+}
+
+bool unsupported(const ir::Node& node, std::string_view what, std::string& error) {
+    error = "TESSERA_CODEGEN_UNSUPPORTED: `Path` node `" + node.id + "` has " + std::string(what);
+    return false;
+}
+
+} // namespace
+
+bool read_path_dash(const ir::Node& node, PathDash& dash, std::string& error) {
+    dash = {};
+    if (const ir::Expr* value = prop_value(node, "strokeDasharray");
+        value != nullptr && is_literal_value(*value)) {
+        if (!dash_list_css(literal_value_text(*value), dash.array_css)) {
+            return unsupported(node,
+                               "a `strokeDasharray` that is not a list of up to 16 non-negative "
+                               "numbers or \"none\"",
+                               error);
         }
     }
-    if (!dash_list_css(text, css)) {
-        error = "TESSERA_CODEGEN_UNSUPPORTED: `Path` node `" + node.id +
-                "` has a `strokeDasharray` that is not a literal of up to 16 non-negative "
-                "numbers or \"none\"";
-        return false;
+    if (const ir::Expr* value = prop_value(node, "strokeDashoffset");
+        value != nullptr && is_literal_value(*value)) {
+        double number = 0.0;
+        if (!parse_px_number(literal_value_text(*value), number)) {
+            return unsupported(node, "a `strokeDashoffset` that is not a number", error);
+        }
+        dash.offset_css = number_css(number);
+    }
+    if (const ir::Expr* value = prop_value(node, "pathLength"); value != nullptr) {
+        if (!is_literal_value(*value) ||
+            !parse_px_number(literal_value_text(*value), dash.path_length) ||
+            dash.path_length <= 0.0) {
+            return unsupported(node, "a `pathLength` that is not a positive number literal", error);
+        }
+        const ir::Expr* d = prop_value(node, "d");
+        if (d != nullptr && is_literal_value(*d) &&
+            literal_value_text(*d).find_first_of("aA") != std::string::npos) {
+            return unsupported(node,
+                               "a `pathLength` on a path with arcs (`A`, `circle`, `ellipse`, "
+                               "rounded `rect`), which cannot be measured",
+                               error);
+        }
     }
     return true;
+}
+
+void emit_path_hints(CppWriter& writer, std::string_view variable, std::string_view fill_css,
+                     std::string_view stroke_css, const PathDash& dash, std::string_view data) {
+    const std::pair<std::string_view, std::string_view> hints[] = {
+        {"-attr-fill", fill_css},
+        {"-attr-stroke", stroke_css},
+        {"-attr-stroke-dasharray", dash.array_css},
+        {"-attr-stroke-dashoffset", dash.offset_css},
+    };
+    for (const auto& [name, css] : hints) {
+        if (!css.empty()) {
+            writer.line(std::string(variable) + "->set_inline_style_text(\"" + std::string(name) +
+                        "\", " + literal_text(ir::LiteralValue{std::string(css)}) + ");");
+        }
+    }
+    if (dash.path_length > 0.0) {
+        writer.line("tessera::ui::set_path_length(*" + std::string(variable) + ", " +
+                    literal_text(ir::LiteralValue{std::string(data)}) + ", static_cast<float>(" +
+                    literal_text(ir::LiteralValue{dash.path_length}) + "));");
+    }
 }
 
 } // namespace tessera::compiler::codegen::internal

@@ -193,7 +193,7 @@ element (section 10.5). These props were decided by the project owner.
 | `stroke` | same as `fill` | no | Default `"none"` |
 | `strokeGradient` | canonical gradient descriptor string literal | no | Written by the `<svg>` rewrite for `stroke="url(#id)"` (#1159); exclusive with `stroke` |
 | `strokeWidth` | number literal | no | In viewBox units. Default `1`. Ignored when `stroke` is `"none"` |
-| `strokeDasharray` | number or string literal: up to 16 non-negative numbers, or `"none"` | no | In viewBox units. Ranks like a `var()` `fill`, under a stylesheet `stroke-dasharray` |
+| `strokeDasharray`, `strokeDashoffset`, `pathLength` | dash: a number or string (`strokeDasharray` up to 16 non-negative numbers or `"none"`), a literal or a pure expression; `pathLength`: a positive number literal | no | In viewBox units, or in units of which the whole path is `pathLength` (which also scales stylesheet values; not with arc commands). Ranks like a `var()` `fill`, under a stylesheet `stroke-dasharray`/`stroke-dashoffset`. An expression repaints the path only, with no layout ([elements-other.md](jsx-intrinsics-v1/elements-other.md) section 1) |
 | `strokeLinecap` | `"butt"`, `"round"` or `"square"` (literal) | no | Stroke end caps (SVG `stroke-linecap`). Default `"butt"`. Ignored when `stroke` is `"none"` |
 | `strokeLinejoin` | `"miter"`, `"round"` or `"bevel"` (literal) | no | Stroke corner joins (SVG `stroke-linejoin`). Default `"miter"` |
 | `fillRule` | `"nonzero"` or `"evenodd"` (literal) | no | Which regions of a self-overlapping path the fill covers (SVG `fill-rule`). Default `"nonzero"` |

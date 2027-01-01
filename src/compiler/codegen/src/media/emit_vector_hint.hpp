@@ -3,14 +3,16 @@
 #pragma once
 
 #include "core/codegen_internal.hpp"
+#include "core/dynamic_path_attribute.hpp"
 #include "emit_vector_stroke.hpp"
 
 #include <string>
 #include <string_view>
 
 // The `Path` paint props a standalone SVG document cannot express: a `var()` `fill` or `stroke`
-// (there is no stylesheet in the document) and `strokeDasharray` (the document decoder does not
-// read dashes). Each becomes an inline "presentation attribute" declaration of the node,
+// (there is no stylesheet in the document), `strokeDasharray` and `strokeDashoffset` (the document
+// decoder does not read dashes). Each becomes an inline "presentation attribute" declaration of the
+// node,
 // `-attr-<property>`, which the style pass applies below every stylesheet rule
 // (`apply_attribute_declarations` in scene_style.cpp).
 namespace tessera::compiler::codegen::internal {
@@ -34,8 +36,20 @@ void lift_var_paint(std::string& paint, std::string_view missing, std::string_vi
 [[nodiscard]] std::string var_paint_css(std::string_view value, std::string_view missing,
                                         std::string_view opacity, std::string_view paint_opacity);
 
-// Reads `strokeDasharray` into CSS text (empty when unset or `none`). False with an `error` for a
-// value the `stroke-dasharray` property does not take.
-[[nodiscard]] bool read_path_dasharray(const ir::Node& node, std::string& css, std::string& error);
+// The dash props of a `Path` with literal values. An expression is not here: it is applied at run
+// time as a dynamic style declaration (`dynamic_path_attribute`).
+struct PathDash {
+    std::string array_css;    // `strokeDasharray`; empty when unset, `none` or dynamic
+    std::string offset_css;   // `strokeDashoffset`; empty when unset or dynamic
+    double path_length = 0.0; // `pathLength`; 0 when unset
+};
+
+// False with an `error` for a literal the property does not take, a non-literal `pathLength`, or
+// a `pathLength` on a `d` with arcs (the run time cannot measure them).
+[[nodiscard]] bool read_path_dash(const ir::Node& node, PathDash& dash, std::string& error);
+
+// Writes the `-attr-*` declarations and the `pathLength` of one `Path` node into `build()`.
+void emit_path_hints(CppWriter& writer, std::string_view variable, std::string_view fill_css,
+                     std::string_view stroke_css, const PathDash& dash, std::string_view data);
 
 } // namespace tessera::compiler::codegen::internal
