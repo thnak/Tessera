@@ -1266,7 +1266,7 @@ ir::Node component_8_node_2() {
     node.id = "node::2";
     node.ui_id = "16040571258099274163";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 3187;
+    node.source.offset = 3194;
     node.source.length = 28;
     node.source.line = 72;
     node.source.column = 7;
@@ -1283,7 +1283,7 @@ ir::Node component_8_node_3() {
     node.id = "node::3";
     node.ui_id = "12032920139688919361";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 3222;
+    node.source.offset = 3229;
     node.source.length = 42;
     node.source.line = 73;
     node.source.column = 7;
@@ -1301,7 +1301,7 @@ ir::Node component_8_node_4() {
     node.id = "node::4";
     node.ui_id = "12124561143054690926";
     node.source.file = "packages/tessera-ui/Field.tsx";
-    node.source.offset = 3271;
+    node.source.offset = 3278;
     node.source.length = 10;
     node.source.line = 74;
     node.source.column = 7;
@@ -1317,12 +1317,12 @@ ir::Node component_8_node_1() {
     node.ui_id = "10146996134403813801";
     node.source.file = "packages/tessera-ui/Field.tsx";
     node.source.offset = 3156;
-    node.source.length = 137;
+    node.source.length = 144;
     node.source.line = 71;
     node.source.column = 5;
     node.source.end_line = 75;
     node.source.end_column = 12;
-    node.props.emplace("className", ir::make_literal(std::string("field")));
+    node.props.emplace("className", ir::make_literal(std::string("field tfield")));
     node.children.push_back(component_8_node_2());
     node.children.push_back(component_8_node_3());
     node.children.push_back(component_8_node_4());
@@ -1336,7 +1336,7 @@ ir::Component make_component_8() {
     component.name = "Field";
     component.source.file = "packages/tessera-ui/Field.tsx";
     component.source.offset = 2908;
-    component.source.length = 392;
+    component.source.length = 399;
     component.source.line = 56;
     component.source.column = 1;
     component.source.end_line = 77;

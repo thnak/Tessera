@@ -6,119 +6,121 @@
    and high-contrast themes restyle it; the 1 px border stays in every theme because the capsule
    never relies on color alone to read as a surface. Part names are public API (ADR-047). */
 
-.capsule {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0px;
-  background-color: var(--surface-raised);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  color: var(--on-surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+@layer tessera-ui {
+  .tcapsule {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0px;
+    background-color: var(--surface-raised);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.leading,
-.trailing,
-.minimal-icon {
-  white-space: nowrap;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
+  .tcapsule .leading,
+  .tcapsule .trailing,
+  .tcapsule .minimal-icon {
+    white-space: nowrap;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
 
-/* The slots own the edge padding, so the minimal dot (one cutout width plus 24 px) is not squeezed. */
-.leading {
-  padding-left: var(--space-3);
-}
+  /* The slots own the edge padding, so the minimal dot (one cutout width plus 24 px) is not squeezed. */
+  .tcapsule .leading {
+    padding-left: var(--space-3);
+  }
 
-.trailing {
-  padding-right: var(--space-3);
-}
+  .tcapsule .trailing {
+    padding-right: var(--space-3);
+  }
 
-/* Beside the cutout, not over it: the dot sits in the trailing 12 px of the capsule. */
-.minimal-icon {
-  margin: 0px 2px 0px auto;
-}
+  /* Beside the cutout, not over it: the dot sits in the trailing 12 px of the capsule. */
+  .tcapsule .minimal-icon {
+    margin: 0px 2px 0px auto;
+  }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  padding: var(--space-3);
-}
+  .tcapsule .card {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    padding: var(--space-3);
+  }
 
-.title {
-  color: var(--on-surface);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .tcapsule .title {
+    color: var(--on-surface);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.content {
-  flex-grow: 1;
-  color: var(--on-surface-muted);
-}
+  .tcapsule .content {
+    flex-grow: 1;
+    color: var(--on-surface-muted);
+  }
 
-.actions {
-  display: flex;
-  flex-direction: row;
-}
+  .tcapsule .actions {
+    display: flex;
+    flex-direction: row;
+  }
 
-.action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  margin-right: var(--space-2);
-  background-color: var(--accent);
-  border-radius: var(--radius-sm);
-  color: var(--on-accent);
-  cursor: pointer;
-}
+  .tcapsule .action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    margin-right: var(--space-2);
+    background-color: var(--accent);
+    border-radius: var(--radius-sm);
+    color: var(--on-accent);
+    cursor: pointer;
+  }
 
-.action:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcapsule .action:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-/* CapsuleStatus (CapsuleStatus.tsx): a fixed 8 px dot and a one-line label. The dot is a width and a
+  /* CapsuleStatus (CapsuleStatus.tsx): a fixed 8 px dot and a one-line label. The dot is a width and a
    height in px so the slot measurer reads its size without running layout. */
 
-.tcaps-status {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
+  .tcaps-status {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
 
-.tcaps-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  margin-right: var(--space-1);
-  background-color: var(--accent);
-}
+  .tcaps-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    margin-right: var(--space-1);
+    background-color: var(--accent);
+  }
 
-.tcaps-tone-success .tcaps-dot {
-  background-color: var(--success);
-}
+  .tcaps-tone-success .tcaps-dot {
+    background-color: var(--success);
+  }
 
-.tcaps-tone-warning .tcaps-dot {
-  background-color: var(--warning);
-}
+  .tcaps-tone-warning .tcaps-dot {
+    background-color: var(--warning);
+  }
 
-.tcaps-tone-danger .tcaps-dot {
-  background-color: var(--danger);
-}
+  .tcaps-tone-danger .tcaps-dot {
+    background-color: var(--danger);
+  }
 
-.tcaps-label {
-  white-space: nowrap;
-  color: var(--on-surface);
+  .tcaps-label {
+    white-space: nowrap;
+    color: var(--on-surface);
+  }
 }

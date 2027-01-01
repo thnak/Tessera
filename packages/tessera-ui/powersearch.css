@@ -5,404 +5,406 @@
    below. A token is a bordered pill whose text (never colour) names the filter; the remove glyph is
    decorative. Theme tokens only. */
 
-.tps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tps-label {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tps-label {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tps-field {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  box-sizing: border-box;
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--control-padding-x-compact);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-}
+  .tps-field {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--control-padding-x-compact);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+  }
 
-.tps-tokens {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
+  .tps-tokens {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
 
-.tps-item {
-  display: flex;
-}
+  .tps-item {
+    display: flex;
+  }
 
-.tps-input {
-  flex-grow: 1;
-  flex-shrink: 1;
-  min-width: 120px;
-  border-width: 0px;
-  background-color: transparent;
-  color: var(--on-surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .tps-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 120px;
+    border-width: 0px;
+    background-color: transparent;
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.tps-input:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tps-input:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tps-token {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-raised);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tps-token {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tps-token-main {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  padding: 0px var(--control-padding-x-compact);
-  cursor: pointer;
-}
+  .tps-token-main {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0px var(--control-padding-x-compact);
+    cursor: pointer;
+  }
 
-.tps-token-remove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  min-width: var(--control-height-compact);
-  color: var(--on-surface-muted);
-  cursor: pointer;
-}
+  .tps-token-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    min-width: var(--control-height-compact);
+    color: var(--on-surface-muted);
+    cursor: pointer;
+  }
 
-.tps-token-main:hover,
-.tps-token-remove:hover,
-.tps-field-btn:hover,
-.tps-clear:hover {
-  background-color: var(--surface-hover);
-}
+  .tps-token-main:hover,
+  .tps-token-remove:hover,
+  .tps-field-btn:hover,
+  .tps-clear:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tps-token-main:focus-visible,
-.tps-token-remove:focus-visible,
-.tps-field-btn:focus-visible,
-.tps-clear:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tps-token-main:focus-visible,
+  .tps-token-remove:focus-visible,
+  .tps-field-btn:focus-visible,
+  .tps-clear:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tps-token-label {
-  white-space: nowrap;
-}
+  .tps-token-label {
+    white-space: nowrap;
+  }
 
-.tps-token-disabled {
-  opacity: var(--opacity-disabled);
-}
+  .tps-token-disabled {
+    opacity: var(--opacity-disabled);
+  }
 
-.tps-clear {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-radius: var(--radius-sm);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
+  .tps-clear {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-radius: var(--radius-sm);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    cursor: pointer;
+  }
 
-.tps-fields {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
+  .tps-fields {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
 
-.tps-field-btn {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-width: var(--border-width);
-  border-style: dashed;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-lg);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  cursor: pointer;
-}
+  .tps-field-btn {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-width: var(--border-width);
+    border-style: dashed;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-lg);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    cursor: pointer;
+  }
 
-.tps-status {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tps-status {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tps-disabled .tps-field {
-  opacity: var(--opacity-disabled);
-}
+  .tps-disabled .tps-field {
+    opacity: var(--opacity-disabled);
+  }
 
-.tps-end {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-1);
-}
+  .tps-end {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
 
-/* The typed filter editor: field, operator and value pickers with Save and Cancel. */
-.tps-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  min-width: 240px;
-  padding: var(--space-2);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-  color: var(--on-surface);
-}
+  /* The typed filter editor: field, operator and value pickers with Save and Cancel. */
+  .tps-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-width: 240px;
+    padding: var(--space-2);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    color: var(--on-surface);
+  }
 
-.tps-editor-row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
+  .tps-editor-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
 
-.tps-editor-label {
-  min-width: 56px;
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tps-editor-label {
+    min-width: 56px;
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tps-editor-options {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
+  .tps-editor-options {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
 
-.tps-editor-opt {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  cursor: pointer;
-}
+  .tps-editor-opt {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    cursor: pointer;
+  }
 
-.tps-editor-opt-on {
-  border-color: var(--accent);
-  background-color: var(--surface-hover);
-  color: var(--on-surface);
-}
+  .tps-editor-opt-on {
+    border-color: var(--accent);
+    background-color: var(--surface-hover);
+    color: var(--on-surface);
+  }
 
-.tps-editor-opt-off {
-  border-color: var(--border-strong);
-  background-color: var(--surface);
-  color: var(--on-surface-muted);
-}
+  .tps-editor-opt-off {
+    border-color: var(--border-strong);
+    background-color: var(--surface);
+    color: var(--on-surface-muted);
+  }
 
-.tps-editor-opt:hover {
-  background-color: var(--surface-hover);
-}
+  .tps-editor-opt:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tps-editor-input {
-  flex-grow: 1;
-  flex-shrink: 1;
-  box-sizing: border-box;
-  min-width: 100px;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  color: var(--on-surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .tps-editor-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    box-sizing: border-box;
+    min-width: 100px;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.tps-editor-actions {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
+  .tps-editor-actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
 
-.tps-editor-save,
-.tps-editor-cancel {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  cursor: pointer;
-}
+  .tps-editor-save,
+  .tps-editor-cancel {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    cursor: pointer;
+  }
 
-.tps-editor-save {
-  border-color: var(--accent);
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tps-editor-save {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tps-editor-cancel {
-  background-color: var(--surface);
-  color: var(--on-surface);
-}
+  .tps-editor-cancel {
+    background-color: var(--surface);
+    color: var(--on-surface);
+  }
 
-.tps-editor-save:hover {
-  background-color: var(--accent-hover);
-}
+  .tps-editor-save:hover {
+    background-color: var(--accent-hover);
+  }
 
-.tps-editor-cancel:hover {
-  background-color: var(--surface-hover);
-}
+  .tps-editor-cancel:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tps-editor-opt:focus-visible,
-.tps-editor-input:focus-visible,
-.tps-editor-save:focus-visible,
-.tps-editor-cancel:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tps-editor-opt:focus-visible,
+  .tps-editor-input:focus-visible,
+  .tps-editor-save:focus-visible,
+  .tps-editor-cancel:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tps-bar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  .tps-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 
-/* The touch sheet variant (`sheet`, issue #1618): a trigger showing the count and a modal bottom
+  /* The touch sheet variant (`sheet`, issue #1618): a trigger showing the count and a modal bottom
    panel holding the same filter field, field buttons and live count. Theme tokens only. */
-.tps-sheet-trigger {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  box-sizing: border-box;
-  min-width: 180px;
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  cursor: pointer;
-}
+  .tps-sheet-trigger {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-width: 180px;
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    cursor: pointer;
+  }
 
-.tps-sheet-trigger:hover {
-  background-color: var(--surface-hover);
-}
+  .tps-sheet-trigger:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tps-sheet-trigger:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tps-sheet-trigger:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tps-disabled .tps-sheet-trigger {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tps-disabled .tps-sheet-trigger {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tps-value {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  min-width: 0px;
-}
+  .tps-value {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    min-width: 0px;
+  }
 
-.tps-placeholder {
-  color: var(--on-surface-muted);
-  white-space: nowrap;
-}
+  .tps-placeholder {
+    color: var(--on-surface-muted);
+    white-space: nowrap;
+  }
 
-.tps-chevron {
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-}
+  .tps-chevron {
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+  }
 
-.tps-sheet {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-2);
-  box-sizing: border-box;
-  width: 100%;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-4);
-  padding-inline-start: var(--space-5);
-  padding-inline-end: var(--space-5);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-top-left-radius: var(--radius-xl);
-  border-top-right-radius: var(--radius-xl);
-  background-color: var(--surface-raised);
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-}
+  .tps-sheet {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-4);
+    padding-inline-start: var(--space-5);
+    padding-inline-end: var(--space-5);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+    background-color: var(--surface-raised);
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+  }
 
-.tps-sheet-heading {
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  font-weight: var(--font-weight-semibold);
-  color: var(--on-surface);
-}
+  .tps-sheet-heading {
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    font-weight: var(--font-weight-semibold);
+    color: var(--on-surface);
+  }
 
-.tps-input::placeholder,
-.tps-editor-input::placeholder {
-  color: var(--on-surface-muted);
+  .tps-input::placeholder,
+  .tps-editor-input::placeholder {
+    color: var(--on-surface-muted);
+  }
 }

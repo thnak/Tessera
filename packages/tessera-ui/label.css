@@ -4,23 +4,25 @@
    and a required marker after it, spaced so it reads as "Label *". Theme tokens only. Part names
    `tlbl`, `tlbl-text` and `tlbl-required` are public API. */
 
-.tlbl {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: var(--space-1);
-}
+@layer tessera-ui {
+  .tlbl {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
+  }
 
-.tlbl-text {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .tlbl-text {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tlbl-required {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--danger);
+  .tlbl-required {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--danger);
+  }
 }

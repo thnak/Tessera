@@ -21,6 +21,23 @@ component's named parts. Neither limits *where* a rule applies. There is no CSS-
 ([`designer-studio-v1.md`](../specs/designer-studio-v1.md)), so a TSX component has no way to own
 its styles.
 
+## Names shared with `tessera-ui`
+
+An app's classes and component names live in the same namespaces as the library's (gap V-38). Two
+rules keep the app's names its own, with no renaming in the app:
+
+- **Classes.** Every sheet of `packages/tessera-ui` is written inside `@layer tessera-ui`, in the
+  file itself, so it holds for the embedded blobs and for an app that concatenates the sheets at run
+  time. Unlayered app rules then beat library rules at any specificity. A layer alone still lets a
+  library rule set what the app's rule does not, so library rules start at a library class: the
+  generic part classes are qualified (`.tcapsule .card`, `.tfield` for the field stack). An app
+  that declares its own layers declares them after the library sheets.
+- **Components.** The app's component keeps the name; the library component the project also
+  compiles becomes `TesseraUi<Name>`, with a `TESSERA_COMPONENT_SHADOWS_LIBRARY` warning
+  ([`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 4). So neither replaces the other, and
+  a `<Name>::part()` selector matches the app's. `Form`, `Field`, `FieldLabel`, `FieldStatus`,
+  `FieldArray` and `FieldArrayRow` are found by name by lowering and codegen and are not renamed.
+
 ## The three candidates
 
 **A. Compile-time class scoping (CSS Modules).** A CSS file imported as

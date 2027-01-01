@@ -5,99 +5,101 @@
    arrow is a square rotated 45 degrees with only its top and left borders, which form the point; its
    -6px offset is half the diagonal of the square, a geometry constant rather than a theme value. Theme tokens only. */
 
-.tpop {
-  display: flex;
-  flex-direction: row;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tpop {
+    display: flex;
+    flex-direction: row;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tpop-trigger {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height);
-  padding-inline-start: var(--control-padding-x);
-  padding-inline-end: var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  cursor: pointer;
-}
+  .tpop-trigger {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height);
+    padding-inline-start: var(--control-padding-x);
+    padding-inline-end: var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    cursor: pointer;
+  }
 
-.tpop-trigger:hover {
-  background-color: var(--surface-hover);
-}
+  .tpop-trigger:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tpop-trigger:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tpop-trigger:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tpop-open .tpop-trigger {
-  border-color: var(--accent);
-}
+  .tpop-open .tpop-trigger {
+    border-color: var(--accent);
+  }
 
-.tpop-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--space-2);
-  padding: var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  background-color: var(--surface-raised);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-}
+  .tpop-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-2);
+    padding: var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    background-color: var(--surface-raised);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+  }
 
-.tpop-arrow {
-  position: absolute;
-  top: -6px;
-  left: var(--space-4);
-  width: var(--space-3);
-  height: var(--space-3);
-  background-color: var(--surface-raised);
-  border-width: 0px;
-  border-top-width: var(--border-width);
-  border-left-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  transform: rotate(45deg);
-}
+  .tpop-arrow {
+    position: absolute;
+    top: -6px;
+    left: var(--space-4);
+    width: var(--space-3);
+    height: var(--space-3);
+    background-color: var(--surface-raised);
+    border-width: 0px;
+    border-top-width: var(--border-width);
+    border-left-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    transform: rotate(45deg);
+  }
 
-/* The arrow sits on the edge that faces the trigger: `.tpop-arrow` is the bottom-side placement (top
+  /* The arrow sits on the edge that faces the trigger: `.tpop-arrow` is the bottom-side placement (top
    edge); the rotation points the square's corner away from the panel. */
-.tpop-arrow-top {
-  top: auto;
-  bottom: -6px;
-  transform: rotate(225deg);
-}
+  .tpop-arrow-top {
+    top: auto;
+    bottom: -6px;
+    transform: rotate(225deg);
+  }
 
-.tpop-arrow-start {
-  top: var(--space-3);
-  left: auto;
-  right: -6px;
-  transform: rotate(135deg);
-}
+  .tpop-arrow-start {
+    top: var(--space-3);
+    left: auto;
+    right: -6px;
+    transform: rotate(135deg);
+  }
 
-.tpop-arrow-end {
-  top: var(--space-3);
-  left: -6px;
-  transform: rotate(315deg);
-}
+  .tpop-arrow-end {
+    top: var(--space-3);
+    left: -6px;
+    transform: rotate(315deg);
+  }
 
-.tpop-arrow-center {
-  display: none;
+  .tpop-arrow-center {
+    display: none;
+  }
 }

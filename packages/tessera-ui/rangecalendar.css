@@ -10,168 +10,170 @@
 /* A component host box sizes to its content, so a part component would shrink its row or cell to a
    label's width instead of taking the flex slot its root is written for: contents makes the part's
    root the flex item (the same rule as CalendarRow). */
-RangeMonth,
-RangeRow,
-RangeDay {
-  display: contents;
-}
+@layer tessera-ui {
+  RangeMonth,
+  RangeRow,
+  RangeDay {
+    display: contents;
+  }
 
-.trc {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  padding: var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .trc {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.trc-months {
-  display: flex;
-  flex-direction: row;
-}
+  .trc-months {
+    display: flex;
+    flex-direction: row;
+  }
 
-.trc-month {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  margin-inline-end: var(--space-4);
-}
+  .trc-month {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    margin-inline-end: var(--space-4);
+  }
 
-.trc-month:last-child {
-  margin-inline-end: 0px;
-}
+  .trc-month:last-child {
+    margin-inline-end: 0px;
+  }
 
-.trc-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
-}
+  .trc-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+  }
 
-.trc-title {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  justify-content: center;
-  font-weight: var(--font-weight-semibold);
-}
+  .trc-title {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: center;
+    font-weight: var(--font-weight-semibold);
+  }
 
-.trc-year {
-  margin-inline-start: var(--space-1);
-}
+  .trc-year {
+    margin-inline-start: var(--space-1);
+  }
 
-.trc-nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height);
-  height: var(--control-height);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .trc-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.trc-nav:hover {
-  background-color: var(--surface-hover);
-}
+  .trc-nav:hover {
+    background-color: var(--surface-hover);
+  }
 
-.trc-nav:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .trc-nav:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.trc-nav-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .trc-nav-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.trc-nav-hidden {
-  opacity: 0;
-  cursor: default;
-}
+  .trc-nav-hidden {
+    opacity: 0;
+    cursor: default;
+  }
 
-.trc-grid {
-  display: flex;
-  flex-direction: column;
-}
+  .trc-grid {
+    display: flex;
+    flex-direction: column;
+  }
 
-.trc-row {
-  display: flex;
-  flex-direction: row;
-}
+  .trc-row {
+    display: flex;
+    flex-direction: row;
+  }
 
-.trc-weekday {
-  display: flex;
-  flex-grow: 1;
-  flex-basis: var(--control-height);
-  align-items: center;
-  justify-content: center;
-  min-width: var(--control-height);
-  height: var(--control-height);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .trc-weekday {
+    display: flex;
+    flex-grow: 1;
+    flex-basis: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height);
+    height: var(--control-height);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.trc-cell {
-  display: flex;
-  flex-grow: 1;
-  flex-basis: var(--control-height);
-  align-items: center;
-  justify-content: center;
-  min-width: var(--control-height);
-  height: var(--control-height);
-}
+  .trc-cell {
+    display: flex;
+    flex-grow: 1;
+    flex-basis: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height);
+    height: var(--control-height);
+  }
 
-.trc-cell-between,
-.trc-cell-head,
-.trc-cell-tail {
-  background-color: var(--surface-hover);
-}
+  .trc-cell-between,
+  .trc-cell-head,
+  .trc-cell-tail {
+    background-color: var(--surface-hover);
+  }
 
-.trc-day {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .trc-day {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.trc-day:hover {
-  background-color: var(--surface-pressed);
-}
+  .trc-day:hover {
+    background-color: var(--surface-pressed);
+  }
 
-.trc-day:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .trc-day:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.trc-day-today {
-  border-color: var(--accent);
-}
+  .trc-day-today {
+    border-color: var(--accent);
+  }
 
-.trc-day-edge {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .trc-day-edge {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.trc-day-edge:hover {
-  background-color: var(--accent-hover);
-}
+  .trc-day-edge:hover {
+    background-color: var(--accent-hover);
+  }
 
-.trc-day-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .trc-day-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

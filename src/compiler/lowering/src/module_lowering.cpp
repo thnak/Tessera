@@ -4,6 +4,7 @@
 // 13). Each component lowers once; a tag is a `Component` node naming a declaration, never an
 // inline copy.
 
+#include "component_shadowing.hpp"
 #include "dynamic_features.hpp"
 #include "library_inclusion.hpp"
 #include "library_resolution.hpp"
@@ -47,6 +48,7 @@ struct ProjectState {
     internal::StylesheetSet css;
     std::optional<jsx::Diagnostic> error;
     std::span<const CustomElementSpec> custom_elements;
+    internal::ComponentShadowing shadowing;
 };
 
 void fail(ProjectState& state, const ModuleSource& source, std::string_view code,
@@ -183,14 +185,15 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
     const ModuleSource& source = *entry.source;
     for (const jsx::ModuleItem& item : source.module->items) {
         if (item.kind == jsx::ItemKind::Component) {
-            if (std::find(entry.declared_names.begin(), entry.declared_names.end(), item.name) !=
+            const std::string name = state.shadowing.file_name(index, item.name);
+            if (std::find(entry.declared_names.begin(), entry.declared_names.end(), name) !=
                 entry.declared_names.end()) {
                 fail(state, source, "TESSERA_IR_MALFORMED",
                      "component `" + item.name + "` is declared twice in this file", item.span);
                 return false;
             }
-            entry.declared_names.push_back(item.name);
-            entry.component_refs.push_back(ComponentRef{item.name, "comp::" + item.name});
+            entry.declared_names.push_back(name);
+            entry.component_refs.push_back(ComponentRef{item.name, "comp::" + name});
         }
     }
     for (const jsx::ModuleItem& item : source.module->items) {
@@ -254,7 +257,8 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
             if (internal::is_bundled_library_import(library_state, item.source, packages)) {
                 internal::LibraryProjectState mutable_state{paths, state.error};
                 internal::LibraryFileEntry library_entry{entry.source, &entry.component_refs};
-                if (!internal::resolve_bundled_library(mutable_state, library_entry, item)) {
+                if (!internal::resolve_bundled_library(mutable_state, library_entry, item,
+                                                       state.shadowing)) {
                     if (mutable_state.error) {
                         state.error = std::move(*mutable_state.error);
                     }
@@ -285,10 +289,10 @@ bool resolve_imports(ProjectState& state, std::size_t index, std::span<const Pac
             if (declaration != nullptr && declaration->kind == jsx::ItemKind::Component) {
                 // A renamed import binds the local tag to the target's component id.
                 entry.component_refs.push_back(ComponentRef{
-                    std::string(name.local()), "comp::" + name.name, item.lazy_import});
+                    std::string(name.local()),
+                    "comp::" + state.shadowing.file_name(*target, name.name), item.lazy_import});
             }
-            // A missing name may still be exported by a re-export of the target file: the name
-            // resolution of `build_type_names` reports it if it is not, so a re-export chain works.
+            // A name missing here may be a re-export: `build_type_names` reports it if not.
         }
     }
     return true;
@@ -356,6 +360,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                 }
                 return std::nullopt;
             }
+            state.shadowing.rename(index, component->component, component->bindings);
             for (ir::Binding& binding : component->bindings) {
                 lower.bindings.push_back(std::move(binding));
             }
@@ -392,7 +397,8 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
     for (const FileEntry& entry : state.files) {
         file_references.emplace_back(entry.component_refs);
     }
-    internal::add_referenced_library_components(file_references, lower.components);
+    internal::add_referenced_library_components(file_references, state.shadowing, lower.components);
+    state.shadowing.report(lower.components, lower.warnings);
     lower.stylesheets = state.css.stylesheets;
     std::sort(lower.stylesheets.begin(), lower.stylesheets.end(),
               [](const ir::StylesheetRef& left, const ir::StylesheetRef& right) {
@@ -423,6 +429,7 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::span<const CustomElementSpec> custom_elements) {
     ProjectState state;
     state.custom_elements = custom_elements;
+    state.shadowing = internal::ComponentShadowing(sources, packages);
     state.files.resize(sources.size());
     for (std::size_t i = 0; i < sources.size(); ++i) {
         if (sources[i].module == nullptr || sources[i].analysis == nullptr ||
@@ -463,27 +470,20 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
         fail(state, std::move(*collision));
         return std::unexpected(NodeLoweringErrors{*state.error});
     }
-    // A component name is project-wide unique (design decision 3).
-    for (std::size_t i = 0; i < state.files.size(); ++i) {
-        for (std::size_t j = i + 1; j < state.files.size(); ++j) {
-            for (const std::string& name : state.files[i].declared_names) {
-                if (std::find(state.files[j].declared_names.begin(),
-                              state.files[j].declared_names.end(),
-                              name) != state.files[j].declared_names.end()) {
-                    state.error = internal::make_diagnostic(
-                        *state.files[i].source, jsx::Severity::Error, "TESSERA_IR_DUPLICATE_ID",
-                        "component `" + name + "` is declared in two files", jsx::Span{});
-                    return std::unexpected(NodeLoweringErrors{*state.error});
-                }
-            }
-        }
+    std::vector<std::span<const std::string>> names;
+    for (const FileEntry& file : state.files) {
+        names.emplace_back(file.declared_names);
+    }
+    if (const auto twice = internal::find_duplicate_component(names)) {
+        fail(state, *state.files[twice->file].source, "TESSERA_IR_DUPLICATE_ID",
+             "component `" + twice->name + "` is declared in two files", jsx::Span{});
+        return std::unexpected(NodeLoweringErrors{*state.error});
     }
     std::vector<int> color(state.files.size(), 0);
     for (std::size_t i = 0; i < state.files.size(); ++i) {
         if (has_import_cycle(state.files, i, color)) {
-            state.error = internal::make_diagnostic(
-                *state.files[i].source, jsx::Severity::Error, "TESSERA_IR_UNSUPPORTED",
-                "import cycle between project files", jsx::Span{});
+            fail(state, *state.files[i].source, "TESSERA_IR_UNSUPPORTED",
+                 "import cycle between project files", jsx::Span{});
             return std::unexpected(NodeLoweringErrors{*state.error});
         }
     }

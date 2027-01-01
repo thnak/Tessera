@@ -61,7 +61,7 @@ bool is_bundled_library_import(const LibraryProjectState& state, std::string_vie
 // name must be a library component (and the component named by a subpath), and it becomes an
 // ordinary component reference whose IR declaration the module receives.
 bool resolve_bundled_library(LibraryProjectState& state, LibraryFileEntry& entry,
-                             const jsx::ModuleItem& item) {
+                             const jsx::ModuleItem& item, const ComponentShadowing& shadowing) {
     const ModuleSource& source = *entry.source;
     const std::string_view subpath = std::string_view(item.source).substr(kLibraryPackage.size());
     const std::string_view only = subpath.empty() ? std::string_view() : subpath.substr(1);
@@ -85,8 +85,8 @@ bool resolve_bundled_library(LibraryProjectState& state, LibraryFileEntry& entry
             return false;
         }
         if (!has_ref(entry, name.local())) {
-            entry.component_refs->push_back(
-                ComponentRef{std::string(name.local()), std::string(library->id)});
+            entry.component_refs->push_back(ComponentRef{
+                std::string(name.local()), "comp::" + shadowing.library_name(library->name)});
         }
     }
     return true;

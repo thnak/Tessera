@@ -6,87 +6,89 @@
    contrast's 2 px) leaves less room than the icon; the mark stays 20 px and the centring lets it
    overflow equally into the border, so the check does not shift. Theme tokens only. */
 
-.tchk {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  cursor: pointer;
-}
+@layer tessera-ui {
+  .tchk {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    cursor: pointer;
+  }
 
-.tchk-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: var(--size-checkbox);
-  height: var(--size-checkbox);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-raised);
-}
+  .tchk-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: var(--size-checkbox);
+    height: var(--size-checkbox);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-raised);
+  }
 
-.tchk-on .tchk-box,
-.tchk-mixed .tchk-box {
-  border-color: var(--tessera-accent-color, var(--accent));
-  background-color: var(--tessera-accent-color, var(--accent));
-  color: var(--on-accent);
-}
+  .tchk-on .tchk-box,
+  .tchk-mixed .tchk-box {
+    border-color: var(--tessera-accent-color, var(--accent));
+    background-color: var(--tessera-accent-color, var(--accent));
+    color: var(--on-accent);
+  }
 
-.tchk-bar {
-  width: 10px;
-  height: 2px;
-  background-color: var(--on-accent);
-}
+  .tchk-bar {
+    width: 10px;
+    height: 2px;
+    background-color: var(--on-accent);
+  }
 
-/* The mark keeps its 20 px icon when the border grows (high contrast's 2 px border leaves an 18 px
+  /* The mark keeps its 20 px icon when the border grows (high contrast's 2 px border leaves an 18 px
    content box): shrinking the wrapper would start the icon at the content edge, shifting the check
    right, where an overflowing item centred by `justify-content: center` keeps it centred. */
-.tchk-mark {
-  flex-shrink: 0;
-}
+  .tchk-mark {
+    flex-shrink: 0;
+  }
 
-.tchk-label {
-  margin-inline-start: var(--space-2);
-}
+  .tchk-label {
+    margin-inline-start: var(--space-2);
+  }
 
-/* Hover and pressed paint the derived surface/role tokens (#618), not an opacity dip. */
-.tchk:hover:where(:not(.tchk-disabled)) .tchk-box {
-  background-color: var(--surface-hover);
-}
+  /* Hover and pressed paint the derived surface/role tokens (#618), not an opacity dip. */
+  .tchk:hover:where(:not(.tchk-disabled)) .tchk-box {
+    background-color: var(--surface-hover);
+  }
 
-.tchk:active:where(:not(.tchk-disabled)) .tchk-box {
-  background-color: var(--surface-pressed);
-}
+  .tchk:active:where(:not(.tchk-disabled)) .tchk-box {
+    background-color: var(--surface-pressed);
+  }
 
-.tchk-on:hover:where(:not(.tchk-disabled)) .tchk-box,
-.tchk-mixed:hover:where(:not(.tchk-disabled)) .tchk-box {
-  border-color: var(--accent-hover);
-  background-color: var(--accent-hover);
-}
+  .tchk-on:hover:where(:not(.tchk-disabled)) .tchk-box,
+  .tchk-mixed:hover:where(:not(.tchk-disabled)) .tchk-box {
+    border-color: var(--accent-hover);
+    background-color: var(--accent-hover);
+  }
 
-.tchk-on:active:where(:not(.tchk-disabled)) .tchk-box,
-.tchk-mixed:active:where(:not(.tchk-disabled)) .tchk-box {
-  border-color: var(--accent-pressed);
-  background-color: var(--accent-pressed);
-}
+  .tchk-on:active:where(:not(.tchk-disabled)) .tchk-box,
+  .tchk-mixed:active:where(:not(.tchk-disabled)) .tchk-box {
+    border-color: var(--accent-pressed);
+    background-color: var(--accent-pressed);
+  }
 
-.tchk:focus-visible .tchk-box {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tchk:focus-visible .tchk-box {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tchk-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tchk-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

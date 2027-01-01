@@ -3,55 +3,57 @@
 /* The TreeTable look (docs/specs/components/TreeTable.md): the DataGrid look plus the first
    column's indent and twisty. Theme tokens only. */
 
-TreeTable,
-TreeTableRow,
-TreeTableLeaf {
-  display: contents;
-}
+@layer tessera-ui {
+  TreeTable,
+  TreeTableRow,
+  TreeTableLeaf {
+    display: contents;
+  }
 
-.tdtt-name {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0px;
-}
+  .tdtt-name {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0px;
+  }
 
-.tdtt-level-2 {
-  padding-inline-start: var(--space-4);
-}
+  .tdtt-level-2 {
+    padding-inline-start: var(--space-4);
+  }
 
-.tdtt-level-3 {
-  padding-inline-start: calc(var(--space-4) * 2);
-}
+  .tdtt-level-3 {
+    padding-inline-start: calc(var(--space-4) * 2);
+  }
 
-.tdtt-level-4 {
-  padding-inline-start: calc(var(--space-4) * 3);
-}
+  .tdtt-level-4 {
+    padding-inline-start: calc(var(--space-4) * 3);
+  }
 
-.tdtt-level-5 {
-  padding-inline-start: calc(var(--space-4) * 4);
-}
+  .tdtt-level-5 {
+    padding-inline-start: calc(var(--space-4) * 4);
+  }
 
-.tdtt-level-6 {
-  padding-inline-start: calc(var(--space-4) * 5);
-}
+  .tdtt-level-6 {
+    padding-inline-start: calc(var(--space-4) * 5);
+  }
 
-.tdtt-twisty,
-.tdtt-spacer {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  color: var(--on-surface-muted);
-}
+  .tdtt-twisty,
+  .tdtt-spacer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    color: var(--on-surface-muted);
+  }
 
-.tdtt-twisty {
-  cursor: pointer;
-}
+  .tdtt-twisty {
+    cursor: pointer;
+  }
 
-.tdtt-twisty:hover {
-  color: var(--on-surface);
+  .tdtt-twisty:hover {
+    color: var(--on-surface);
+  }
 }

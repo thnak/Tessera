@@ -202,7 +202,7 @@ bool LiveCapsule::sync(const LiveCapsuleEnv& env, float dt) {
             // The toast layer says "alert"; the capsule is a status. It is focusable and in the tab
             // order, but nothing ever focuses it on its own.
             root.set_role("status");
-            root.set_class_name("capsule");
+            root.set_class_name("tcapsule capsule");
             root.set_focusable(true);
             root.set_tab_index(0);
             root.set_inline_style(PropertyId::Position, std::string_view("absolute"));

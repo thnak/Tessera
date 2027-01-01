@@ -3,10 +3,12 @@
 /* The VisuallyHidden look (issue #240, ADR-047 item 5): a one-pixel clipped box taken out of the
    flow, with the text transparent so the clip leaves no pixel. Theme tokens only. */
 
-.tvh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  color: transparent;
+@layer tessera-ui {
+  .tvh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    color: transparent;
+  }
 }

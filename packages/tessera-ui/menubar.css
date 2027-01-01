@@ -3,52 +3,54 @@
 /* The MenuBar look (docs/specs/components/MenuBar.md): a compact row of flat titles on a raised
    surface with a hairline under it. The popups are Menu's (menu.css). Theme tokens only. */
 
-.tmenubar {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  background-color: var(--surface-raised);
-  border-bottom-width: var(--border-width);
-  border-bottom-style: solid;
-  border-bottom-color: var(--border);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tmenubar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--surface-raised);
+    border-bottom-width: var(--border-width);
+    border-bottom-style: solid;
+    border-bottom-color: var(--border);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-MenuBarMenu {
-  display: contents;
-}
+  MenuBarMenu {
+    display: contents;
+  }
 
-.tmenubar-title {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  white-space: nowrap;
-  cursor: pointer;
-}
+  .tmenubar-title {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    white-space: nowrap;
+    cursor: pointer;
+  }
 
-.tmenubar-title:hover {
-  background-color: var(--surface-hover);
-}
+  .tmenubar-title:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tmenubar-title:active,
-.tmenubar-title-open {
-  background-color: var(--surface-pressed);
-}
+  .tmenubar-title:active,
+  .tmenubar-title-open {
+    background-color: var(--surface-pressed);
+  }
 
-.tmenubar-title:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
+  .tmenubar-title:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }

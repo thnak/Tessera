@@ -6,153 +6,155 @@
    chosen option is marked by an accent leading edge and a raised surface (never color alone), the
    placeholder is muted, and a disabled option is dimmed and skipped by the arrows. Theme tokens only. */
 
-.tsel {
-  display: flex;
-  flex-direction: row;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tsel {
+    display: flex;
+    flex-direction: row;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tsel-trigger {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  box-sizing: border-box;
-  min-width: 180px;
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  cursor: pointer;
-}
+  .tsel-trigger {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-width: 180px;
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    cursor: pointer;
+  }
 
-.tsel-trigger:hover {
-  background-color: var(--surface-hover);
-}
+  .tsel-trigger:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tsel-trigger:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tsel-trigger:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tsel-open .tsel-trigger {
-  border-color: var(--accent);
-}
+  .tsel-open .tsel-trigger {
+    border-color: var(--accent);
+  }
 
-.tsel-value {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  min-width: 0px;
-}
+  .tsel-value {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    min-width: 0px;
+  }
 
-.tsel-text {
-  white-space: nowrap;
-}
+  .tsel-text {
+    white-space: nowrap;
+  }
 
-.tsel-placeholder {
-  color: var(--on-surface-muted);
-  white-space: nowrap;
-}
+  .tsel-placeholder {
+    color: var(--on-surface-muted);
+    white-space: nowrap;
+  }
 
-.tsel-chevron {
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-}
+  .tsel-chevron {
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+  }
 
-.tsel-disabled .tsel-trigger {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tsel-disabled .tsel-trigger {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tsel-popup {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-width: 180px;
-  padding: var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .tsel-popup {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-width: 180px;
+    padding: var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-/* A component host box sizes to its content, so the row would hug its label instead of filling the
+  /* A component host box sizes to its content, so the row would hug its label instead of filling the
    popup: contents makes the row the popup's flex item (the same rule as CalendarRow). */
-SelectOption {
-  display: contents;
-}
+  SelectOption {
+    display: contents;
+  }
 
-.tsel-opt {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--control-padding-x-compact);
-  border-inline-start-width: 3px;
-  border-inline-start-style: solid;
-  border-inline-start-color: transparent;
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  cursor: pointer;
-}
+  .tsel-opt {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--control-padding-x-compact);
+    border-inline-start-width: 3px;
+    border-inline-start-style: solid;
+    border-inline-start-color: transparent;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    cursor: pointer;
+  }
 
-.tsel-opt:hover {
-  background-color: var(--surface-hover);
-}
+  .tsel-opt:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tsel-opt:active {
-  background-color: var(--surface-pressed);
-}
+  .tsel-opt:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tsel-opt:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tsel-opt:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tsel-opt-label {
-  white-space: nowrap;
-}
+  .tsel-opt-label {
+    white-space: nowrap;
+  }
 
-/* The chosen row beats hover; a disabled row beats hover and keeps its marker if it is chosen. */
-.tsel-opt.tsel-opt-on,
-.tsel-opt.tsel-opt-on:hover {
-  background-color: var(--surface-sunken);
-  border-inline-start-color: var(--accent);
-}
+  /* The chosen row beats hover; a disabled row beats hover and keeps its marker if it is chosen. */
+  .tsel-opt.tsel-opt-on,
+  .tsel-opt.tsel-opt-on:hover {
+    background-color: var(--surface-sunken);
+    border-inline-start-color: var(--accent);
+  }
 
-/* A ComboBox row the typed text filters out (ADR-100): out of layout, focus and the a11y tree. */
-.tsel-opt.tsel-opt-hidden {
-  display: none;
-}
+  /* A ComboBox row the typed text filters out (ADR-100): out of layout, focus and the a11y tree. */
+  .tsel-opt.tsel-opt-hidden {
+    display: none;
+  }
 
-.tsel-opt.tsel-opt-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tsel-opt.tsel-opt-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tsel-opt.tsel-opt-disabled:hover {
-  background-color: transparent;
-}
+  .tsel-opt.tsel-opt-disabled:hover {
+    background-color: transparent;
+  }
 
-.tsel-opt.tsel-opt-disabled.tsel-opt-on,
-.tsel-opt.tsel-opt-disabled.tsel-opt-on:hover {
-  background-color: var(--surface-sunken);
+  .tsel-opt.tsel-opt-disabled.tsel-opt-on,
+  .tsel-opt.tsel-opt-disabled.tsel-opt-on:hover {
+    background-color: var(--surface-sunken);
+  }
 }

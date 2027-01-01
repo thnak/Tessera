@@ -34,22 +34,50 @@ void add_nested_names(const ir::Node& node, std::vector<std::string>& names) {
     }
 }
 
+// A library component keeps instantiating the library's parts, under their renamed ids.
+void rename_nested(ir::Node& node, const ComponentShadowing& shadowing) {
+    if (node.kind == ir::NodeKind::Component && node.component.starts_with("comp::")) {
+        const std::string_view name = std::string_view(node.component).substr(6);
+        if (find_library_component(name) != nullptr) {
+            node.component = "comp::" + shadowing.library_name(name);
+        }
+    }
+    for (ir::Node& child : node.children) {
+        rename_nested(child, shadowing);
+    }
+    if (node.fallback) {
+        rename_nested(*node.fallback, shadowing);
+    }
+    if (node.item_template) {
+        rename_nested(*node.item_template, shadowing);
+    }
+}
+
 } // namespace
 
 void add_referenced_library_components(std::span<const std::span<const ComponentRef>> references,
+                                       const ComponentShadowing& shadowing,
                                        std::vector<ir::Component>& components) {
     // Library components are IR data, not project files: include each referenced one once. A
     // project component of the same name wins (the local declaration is the reference target), so
     // the built-in declaration is only added when the name is not declared anywhere.
     // The reference's id names the library component; its local tag may be a rename
-    // (`import { Field as Row }`), so the lookup is by id, and the declaration keeps its own name.
+    // (`import { Field as Row }`), so the lookup is by id, and the declaration keeps its own name
+    // (or the library rename, when the application has a component of that name).
     std::vector<std::string> referenced_library;
     for (const std::span<const ComponentRef> file_references : references) {
         for (const ComponentRef& reference : file_references) {
             const std::span<const LibraryComponent> registry = library_components();
             const auto found =
-                std::find_if(registry.begin(), registry.end(),
-                             [&](const LibraryComponent& item) { return item.id == reference.id; });
+                std::find_if(registry.begin(), registry.end(), [&](const LibraryComponent& item) {
+                    return reference.id.starts_with("comp::") &&
+                           item.name == library_base_name(std::string_view(reference.id).substr(6));
+                });
+            // A project file's own component of that name is not the library's.
+            if (found != registry.end() &&
+                reference.id != "comp::" + shadowing.library_name(found->name)) {
+                continue;
+            }
             if (found == registry.end()) {
                 continue;
             }
@@ -68,11 +96,17 @@ void add_referenced_library_components(std::span<const std::span<const Component
     }
     std::sort(referenced_library.begin(), referenced_library.end());
     for (const std::string& name : referenced_library) {
+        const std::string final_name = shadowing.library_name(name);
         const bool declared =
-            std::any_of(components.begin(), components.end(),
-                        [&](const ir::Component& component) { return component.name == name; });
+            std::any_of(components.begin(), components.end(), [&](const ir::Component& component) {
+                return component.name == final_name;
+            });
         if (!declared) {
-            components.push_back(make_library_component(*find_library_component(name)));
+            ir::Component component = make_library_component(*find_library_component(name));
+            component.id = "comp::" + final_name;
+            component.name = final_name;
+            rename_nested(component.root, shadowing);
+            components.push_back(std::move(component));
         }
     }
     add_synthesized_field_components(components);

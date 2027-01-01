@@ -5,16 +5,18 @@
    column and centres the content. A theme may add a surface or a radius here. Theme tokens only.
    Part name `tar` is public API. */
 
-.tar {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  overflow: hidden;
-}
+@layer tessera-ui {
+  .tar {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
 
-.tar-content {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  min-height: 0px;
+  .tar-content {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0px;
+  }
 }

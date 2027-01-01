@@ -7,81 +7,83 @@
    a row, so it mirrors in RTL). `tsw-on`/`tsw-off` carry the state, `tsw-disabled` replaces
    `tsw-enabled` (no rule). */
 
-.tsw {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  /* A settings row, not a 24 px toolbar control: the full control height leaves room for the
+@layer tessera-ui {
+  .tsw {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    /* A settings row, not a 24 px toolbar control: the full control height leaves room for the
      label's line box and the thumb's travel without the row reading as cramped. */
-  min-height: var(--control-height);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-  cursor: pointer;
-}
+    min-height: var(--control-height);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+    cursor: pointer;
+  }
 
-.tsw-track {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: var(--size-switch-width);
-  height: var(--size-switch-height);
-  padding: 3px;
-  border-radius: 12px;
-  background-color: var(--border-strong);
-}
+  .tsw-track {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: var(--size-switch-width);
+    height: var(--size-switch-height);
+    padding: 3px;
+    border-radius: 12px;
+    background-color: var(--border-strong);
+  }
 
-.tsw-thumb {
-  flex-shrink: 0;
-  width: var(--size-switch-thumb);
-  height: var(--size-switch-thumb);
-  border-radius: 9px;
-  background-color: var(--surface-raised);
-}
+  .tsw-thumb {
+    flex-shrink: 0;
+    width: var(--size-switch-thumb);
+    height: var(--size-switch-thumb);
+    border-radius: 9px;
+    background-color: var(--surface-raised);
+  }
 
-.tsw-on .tsw-track {
-  justify-content: flex-end;
-  background-color: var(--tessera-accent-color, var(--accent));
-}
+  .tsw-on .tsw-track {
+    justify-content: flex-end;
+    background-color: var(--tessera-accent-color, var(--accent));
+  }
 
-.tsw-on .tsw-thumb {
-  background-color: var(--on-accent);
-}
+  .tsw-on .tsw-thumb {
+    background-color: var(--on-accent);
+  }
 
-.tsw-label {
-  margin-inline-start: var(--space-2);
-}
+  .tsw-label {
+    margin-inline-start: var(--space-2);
+  }
 
-/* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
-.tsw-on:hover:where(:not(.tsw-disabled)) .tsw-track {
-  background-color: var(--accent-hover);
-}
+  /* Hover and pressed paint the derived surface/accent tokens (#618), not an opacity dip. */
+  .tsw-on:hover:where(:not(.tsw-disabled)) .tsw-track {
+    background-color: var(--accent-hover);
+  }
 
-.tsw-on:active:where(:not(.tsw-disabled)) .tsw-track {
-  background-color: var(--accent-pressed);
-}
+  .tsw-on:active:where(:not(.tsw-disabled)) .tsw-track {
+    background-color: var(--accent-pressed);
+  }
 
-.tsw-off:hover:where(:not(.tsw-disabled)) .tsw-thumb {
-  background-color: var(--surface-hover);
-}
+  .tsw-off:hover:where(:not(.tsw-disabled)) .tsw-thumb {
+    background-color: var(--surface-hover);
+  }
 
-.tsw-off:active:where(:not(.tsw-disabled)) .tsw-thumb {
-  background-color: var(--surface-pressed);
-}
+  .tsw-off:active:where(:not(.tsw-disabled)) .tsw-thumb {
+    background-color: var(--surface-pressed);
+  }
 
-.tsw:focus-visible .tsw-track {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tsw:focus-visible .tsw-track {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tsw-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tsw-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

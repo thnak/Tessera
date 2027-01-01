@@ -4,48 +4,50 @@
    side. The Menu's visible trigger text is hidden, so only its chevron draws; the popup is
    Menu's (menu.css). Theme tokens only. */
 
-.tsplit {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  flex-shrink: 0;
-  gap: var(--space-1);
-}
+@layer tessera-ui {
+  .tsplit {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    gap: var(--space-1);
+  }
 
-.tsplit .tmenu-trigger {
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x-compact);
-}
+  .tsplit .tmenu-trigger {
+    justify-content: center;
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x-compact);
+  }
 
-.tsplit-sm .tmenu-trigger {
-  min-height: var(--control-height-compact);
-}
+  .tsplit-sm .tmenu-trigger {
+    min-height: var(--control-height-compact);
+  }
 
-.tsplit-lg .tmenu-trigger {
-  min-height: var(--space-10);
-}
+  .tsplit-lg .tmenu-trigger {
+    min-height: var(--space-10);
+  }
 
-.tsplit .tmenu-trigger-label {
-  display: none;
-}
+  .tsplit .tmenu-trigger-label {
+    display: none;
+  }
 
-.tsplit-primary .tmenu-trigger {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tsplit-primary .tmenu-trigger {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tsplit-primary .tmenu-trigger:hover {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
+  .tsplit-primary .tmenu-trigger:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
 
-.tsplit-primary .tmenu-trigger:active {
-  background-color: var(--accent-pressed);
-  border-color: var(--accent-pressed);
-}
+  .tsplit-primary .tmenu-trigger:active {
+    background-color: var(--accent-pressed);
+    border-color: var(--accent-pressed);
+  }
 
-.tsplit-primary .tmenu-chevron {
-  color: var(--on-accent);
+  .tsplit-primary .tmenu-chevron {
+    color: var(--on-accent);
+  }
 }

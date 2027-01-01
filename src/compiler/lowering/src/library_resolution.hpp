@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "component_shadowing.hpp"
 #include "node_lowering_internal.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
@@ -44,6 +45,6 @@ void library_fail(LibraryProjectState& state, const ModuleSource& source, std::s
 
 // `from "tessera-ui"` / `from "tessera-ui/<Name>"` against the bundled registry.
 bool resolve_bundled_library(LibraryProjectState& state, LibraryFileEntry& entry,
-                             const jsx::ModuleItem& item);
+                             const jsx::ModuleItem& item, const ComponentShadowing& shadowing);
 
 } // namespace tessera::compiler::lowering::internal

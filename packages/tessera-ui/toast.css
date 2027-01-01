@@ -8,133 +8,135 @@
    it. Reduced motion turns it off (the runtime would clamp it to an instant dismissal), so the toast
    then stays until closed. Theme tokens only. */
 
-.ttst-host {
-  display: flex;
-  flex-direction: column;
-}
+@layer tessera-ui {
+  .ttst-host {
+    display: flex;
+    flex-direction: column;
+  }
 
-.ttr {
-  display: flex;
-  flex-direction: column;
-}
+  .ttr {
+    display: flex;
+    flex-direction: column;
+  }
 
-.ttr .ttst {
-  margin-bottom: var(--space-2);
-}
+  .ttr .ttst {
+    margin-bottom: var(--space-2);
+  }
 
-.ttst {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-width: 280px;
-  max-width: 420px;
-  padding: var(--space-2) var(--space-3);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-  color: var(--on-surface);
-  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .ttst {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-width: 280px;
+    max-width: 420px;
+    padding: var(--space-2) var(--space-3);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    color: var(--on-surface);
+    box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-/* Longhands, not the `animation` shorthand: the card sets `animation-duration` inline from its
+  /* Longhands, not the `animation` shorthand: the card sets `animation-duration` inline from its
    `duration` prop, and the engine parses a shorthand wholesale (the longhands are read only when
    `animation-name` is set), so an inline duration would be ignored next to a shorthand. */
-.ttst-timed {
-  animation-name: ttst-life;
-  animation-duration: 5s;
-  animation-timing-function: linear;
-  animation-iteration-count: 1;
-  animation-fill-mode: forwards;
-  animation-play-state: running;
-}
-
-.ttst-timed:hover,
-.ttst-timed:focus-within {
-  animation-play-state: paused;
-}
-
-.ttst-sticky {
-  animation: none;
-}
-
-.ttst-icon {
-  flex-shrink: 0;
-  margin-inline-end: var(--space-3);
-  font-weight: var(--font-weight-bold);
-}
-
-.ttst-body {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-shrink: 1;
-  min-width: 0px;
-}
-
-.ttst-title {
-  font-weight: var(--font-weight-semibold);
-}
-
-.ttst-description {
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
-
-.ttst-action,
-.ttst-close {
-  display: flex;
-  flex-shrink: 0;
-  margin-inline-start: var(--space-2);
-}
-
-.ttst-info {
-  border-color: var(--accent);
-}
-
-.ttst-info .ttst-icon {
-  color: var(--accent);
-}
-
-.ttst-success {
-  border-color: var(--success);
-}
-
-.ttst-success .ttst-icon {
-  color: var(--success);
-}
-
-.ttst-warning {
-  border-color: var(--warning);
-}
-
-.ttst-warning .ttst-icon {
-  color: var(--warning);
-}
-
-.ttst-danger {
-  border-color: var(--danger);
-}
-
-.ttst-danger .ttst-icon {
-  color: var(--danger);
-}
-
-@keyframes ttst-life {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   .ttst-timed {
+    animation-name: ttst-life;
+    animation-duration: 5s;
+    animation-timing-function: linear;
+    animation-iteration-count: 1;
+    animation-fill-mode: forwards;
+    animation-play-state: running;
+  }
+
+  .ttst-timed:hover,
+  .ttst-timed:focus-within {
+    animation-play-state: paused;
+  }
+
+  .ttst-sticky {
     animation: none;
+  }
+
+  .ttst-icon {
+    flex-shrink: 0;
+    margin-inline-end: var(--space-3);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .ttst-body {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0px;
+  }
+
+  .ttst-title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .ttst-description {
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
+
+  .ttst-action,
+  .ttst-close {
+    display: flex;
+    flex-shrink: 0;
+    margin-inline-start: var(--space-2);
+  }
+
+  .ttst-info {
+    border-color: var(--accent);
+  }
+
+  .ttst-info .ttst-icon {
+    color: var(--accent);
+  }
+
+  .ttst-success {
+    border-color: var(--success);
+  }
+
+  .ttst-success .ttst-icon {
+    color: var(--success);
+  }
+
+  .ttst-warning {
+    border-color: var(--warning);
+  }
+
+  .ttst-warning .ttst-icon {
+    color: var(--warning);
+  }
+
+  .ttst-danger {
+    border-color: var(--danger);
+  }
+
+  .ttst-danger .ttst-icon {
+    color: var(--danger);
+  }
+
+  @keyframes ttst-life {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ttst-timed {
+      animation: none;
+    }
   }
 }

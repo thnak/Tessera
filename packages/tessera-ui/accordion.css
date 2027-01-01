@@ -4,86 +4,88 @@
    row; the open item tints its title with the accent; the chevron glyph carries open/closed by shape
    as well as color. Theme tokens only. */
 
-.tacc {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tacc {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tacc-bordered {
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface);
-}
+  .tacc-bordered {
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface);
+  }
 
-.tacc-flush {
-  background-color: var(--surface);
-}
+  .tacc-flush {
+    background-color: var(--surface);
+  }
 
-.tacc-item {
-  display: flex;
-  flex-direction: column;
-  border-width: 0px;
-  border-bottom-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-}
+  .tacc-item {
+    display: flex;
+    flex-direction: column;
+    border-width: 0px;
+    border-bottom-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+  }
 
-.tacc-header {
-  display: flex;
-  flex-direction: column;
-}
+  .tacc-header {
+    display: flex;
+    flex-direction: column;
+  }
 
-.tacc-trigger {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--control-height);
-  padding-inline-start: var(--space-3);
-  padding-inline-end: var(--space-3);
-  font-weight: 600;
-  cursor: pointer;
-}
+  .tacc-trigger {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--control-height);
+    padding-inline-start: var(--space-3);
+    padding-inline-end: var(--space-3);
+    font-weight: 600;
+    cursor: pointer;
+  }
 
-.tacc-trigger:hover {
-  background-color: var(--surface-hover);
-}
+  .tacc-trigger:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tacc-trigger:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tacc-trigger:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tacc-item-open .tacc-title {
-  color: var(--accent);
-}
+  .tacc-item-open .tacc-title {
+    color: var(--accent);
+  }
 
-.tacc-chevron {
-  color: var(--on-surface-muted);
-  font-weight: 700;
-}
+  .tacc-chevron {
+    color: var(--on-surface-muted);
+    font-weight: 700;
+  }
 
-.tacc-panel {
-  flex-direction: column;
-  padding-inline-start: var(--space-3);
-  padding-inline-end: var(--space-3);
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-3);
-}
+  .tacc-panel {
+    flex-direction: column;
+    padding-inline-start: var(--space-3);
+    padding-inline-end: var(--space-3);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-3);
+  }
 
-.tacc-item-disabled .tacc-trigger {
-  color: var(--on-surface-muted);
-  cursor: default;
-}
+  .tacc-item-disabled .tacc-trigger {
+    color: var(--on-surface-muted);
+    cursor: default;
+  }
 
-.tacc-item-disabled .tacc-trigger:hover {
-  background-color: transparent;
+  .tacc-item-disabled .tacc-trigger:hover {
+    background-color: transparent;
+  }
 }

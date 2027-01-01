@@ -10,342 +10,344 @@
    arrows flip by `--tessera-dir-sign`. There is no motion, so reduced motion needs no rule. Component
    host boxes size to content, hence the `display: contents` type selectors below. Theme tokens only. */
 
-CalendarMonth,
-CalendarRow,
-CalendarDay,
-CalendarPresets,
-CalendarPresetItem,
-MonthGrid,
-YearGrid {
-  display: contents;
-}
+@layer tessera-ui {
+  CalendarMonth,
+  CalendarRow,
+  CalendarDay,
+  CalendarPresets,
+  CalendarPresetItem,
+  MonthGrid,
+  YearGrid {
+    display: contents;
+  }
 
-.tcal {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  padding: var(--space-3);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .tcal {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tcal-head {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
-}
+  .tcal-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+  }
 
-.tcal-title {
-  display: flex;
-  flex-direction: row;
-  flex-grow: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--control-height);
-  border-radius: var(--radius-md);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
+  .tcal-title {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-height);
+    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
 
-.tcal-year-after {
-  margin-inline-start: var(--space-1);
-}
+  .tcal-year-after {
+    margin-inline-start: var(--space-1);
+  }
 
-.tcal-title:hover {
-  background-color: var(--surface-hover);
-}
+  .tcal-title:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tcal-title:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcal-title:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcal-title-next {
-  margin-inline-start: var(--space-2);
-}
+  .tcal-title-next {
+    margin-inline-start: var(--space-2);
+  }
 
-.tcal-hint {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  color: transparent;
-}
+  .tcal-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    color: transparent;
+  }
 
-.tcal-glyph {
-  transform: scaleX(var(--tessera-dir-sign,1));
-}
+  .tcal-glyph {
+    transform: scaleX(var(--tessera-dir-sign,1));
+  }
 
-.tcal-nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height);
-  height: var(--control-height);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .tcal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tcal-nav:hover {
-  background-color: var(--surface-hover);
-}
+  .tcal-nav:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tcal-nav:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcal-nav:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcal-nav-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tcal-nav-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tcal-panes {
-  display: flex;
-  flex-direction: row;
-}
+  .tcal-panes {
+    display: flex;
+    flex-direction: row;
+  }
 
-.tcal-pane {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-shrink: 0;
-  flex-basis: auto;
-}
+  .tcal-pane {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
 
-.tcal-pane-next {
-  margin-inline-start: var(--space-3);
-}
+  .tcal-pane-next {
+    margin-inline-start: var(--space-3);
+  }
 
-.tcal-grid {
-  display: flex;
-  flex-direction: column;
-}
+  .tcal-grid {
+    display: flex;
+    flex-direction: column;
+  }
 
-.tcal-weeknum {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--control-height);
-  height: var(--control-height);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tcal-weeknum {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--control-height);
+    height: var(--control-height);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tcal-row {
-  display: flex;
-  flex-direction: row;
-}
+  .tcal-row {
+    display: flex;
+    flex-direction: row;
+  }
 
-.tcal-weekday {
-  display: flex;
-  flex-grow: 1;
-  flex-basis: var(--control-height);
-  align-items: center;
-  justify-content: center;
-  min-width: var(--control-height);
-  height: var(--control-height);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .tcal-weekday {
+    display: flex;
+    flex-grow: 1;
+    flex-basis: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height);
+    height: var(--control-height);
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.tcal-cell {
-  display: flex;
-  flex-grow: 1;
-  flex-basis: var(--control-height);
-  align-items: center;
-  justify-content: center;
-  min-width: var(--control-height);
-  height: var(--control-height);
-}
+  .tcal-cell {
+    display: flex;
+    flex-grow: 1;
+    flex-basis: var(--control-height);
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height);
+    height: var(--control-height);
+  }
 
-.tcal-day {
-  box-sizing: border-box;
-  display: flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .tcal-day {
+    box-sizing: border-box;
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tcal-day:hover {
-  background-color: var(--surface-hover);
-}
+  .tcal-day:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tcal-day:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcal-day:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcal-day-today {
-  border-color: var(--accent);
-}
+  .tcal-day-today {
+    border-color: var(--accent);
+  }
 
-.tcal-day-selected {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tcal-day-selected {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tcal-day-selected:hover {
-  background-color: var(--accent-hover);
-}
+  .tcal-day-selected:hover {
+    background-color: var(--accent-hover);
+  }
 
-.tcal-day-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tcal-day-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tcal-dot {
-  position: absolute;
-  bottom: var(--space-1);
-  width: 4px;
-  height: 4px;
-  border-radius: 2px;
-  background-color: var(--accent);
-}
+  .tcal-dot {
+    position: absolute;
+    bottom: var(--space-1);
+    width: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--accent);
+  }
 
-.tcal-day-selected .tcal-dot,
-.tcal-day-end .tcal-dot {
-  background-color: var(--on-accent);
-}
+  .tcal-day-selected .tcal-dot,
+  .tcal-day-end .tcal-dot {
+    background-color: var(--on-accent);
+  }
 
-.tcal-in-range {
-  background-color: var(--accent-subtle);
-  color: var(--on-accent-subtle);
-}
+  .tcal-in-range {
+    background-color: var(--accent-subtle);
+    color: var(--on-accent-subtle);
+  }
 
-.tcal-day-end {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tcal-day-end {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tcal-day-end:hover {
-  background-color: var(--accent-hover);
-}
+  .tcal-day-end:hover {
+    background-color: var(--accent-hover);
+  }
 
-.tcal-picker {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-}
+  .tcal-picker {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
 
-.tcal-pick {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-grow: 1;
-  flex-basis: 33%;
-  box-sizing: border-box;
-  height: var(--control-height);
-  margin: var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: transparent;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .tcal-pick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1;
+    flex-basis: 33%;
+    box-sizing: border-box;
+    height: var(--control-height);
+    margin: var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tcal-pick:hover {
-  background-color: var(--surface-hover);
-}
+  .tcal-pick:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tcal-pick:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcal-pick:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcal-pick-today {
-  border-color: var(--accent);
-}
+  .tcal-pick-today {
+    border-color: var(--accent);
+  }
 
-.tcal-pick-selected {
-  background-color: var(--accent);
-  color: var(--on-accent);
-}
+  .tcal-pick-selected {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
 
-.tcal-pick-selected:hover {
-  background-color: var(--accent-hover);
-}
+  .tcal-pick-selected:hover {
+    background-color: var(--accent-hover);
+  }
 
-.tcal-pick-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}
+  .tcal-pick-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 
-.tcal-presets {
-  display: flex;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+  .tcal-presets {
+    display: flex;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tcal-presets-list {
-  flex-direction: column;
-  flex-shrink: 0;
-  padding: var(--space-3);
-  border-inline-end-width: var(--border-width);
-  border-inline-end-style: solid;
-  border-inline-end-color: var(--border);
-}
+  .tcal-presets-list {
+    flex-direction: column;
+    flex-shrink: 0;
+    padding: var(--space-3);
+    border-inline-end-width: var(--border-width);
+    border-inline-end-style: solid;
+    border-inline-end-color: var(--border);
+  }
 
-.tcal-presets-row {
-  flex-direction: row;
-  flex-wrap: wrap;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  border-top-width: var(--border-width);
-  border-top-style: solid;
-  border-top-color: var(--border);
-}
+  .tcal-presets-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-top-width: var(--border-width);
+    border-top-style: solid;
+    border-top-color: var(--border);
+  }
 
-.tcal-preset {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height);
-  margin: var(--space-1);
-  padding: 0px var(--space-3);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
+  .tcal-preset {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+    margin: var(--space-1);
+    padding: 0px var(--space-3);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
 
-.tcal-preset:hover {
-  background-color: var(--surface-hover);
-}
+  .tcal-preset:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tcal-preset:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tcal-preset:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tcal-preset-on {
-  background-color: var(--accent-subtle);
-  color: var(--on-accent-subtle);
-}
+  .tcal-preset-on {
+    background-color: var(--accent-subtle);
+    color: var(--on-accent-subtle);
+  }
 
-.tcal-preset-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tcal-preset-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

@@ -6,64 +6,66 @@
    (ADR-074), so the panes end exactly at the hinge band and the root's space-between leaves the
    band itself empty. Theme tokens only. */
 
-TwoPane,
-.ttwo {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  min-height: 0;
-  min-width: 0;
-}
-
-.ttwo-pane {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-basis: 0px;
-  min-height: 0;
-  min-width: 0;
-}
-
-/* A vertical hinge splits the width: the panes are side by side, each as wide as its segment. */
-@media (horizontal-viewport-segments: 2) {
+@layer tessera-ui {
+  TwoPane,
   .ttwo {
-    flex-direction: row;
-    justify-content: space-between;
-  }
-
-  .ttwo-pane {
-    flex-basis: auto;
-    flex-grow: 0;
-    flex-shrink: 0;
-  }
-
-  .ttwo-pane-first {
-    width: env(viewport-segment-width 0 0, 0px);
-  }
-
-  .ttwo-pane-second {
-    width: env(viewport-segment-width 1 0, 0px);
-  }
-}
-
-/* A horizontal hinge splits the height: the panes are top and bottom, each as tall as its segment. */
-@media (vertical-viewport-segments: 2) {
-  .ttwo {
+    display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    flex-grow: 1;
+    min-height: 0;
+    min-width: 0;
   }
 
   .ttwo-pane {
-    flex-basis: auto;
-    flex-grow: 0;
-    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-basis: 0px;
+    min-height: 0;
+    min-width: 0;
   }
 
-  .ttwo-pane-first {
-    height: env(viewport-segment-height 0 0, 0px);
+  /* A vertical hinge splits the width: the panes are side by side, each as wide as its segment. */
+  @media (horizontal-viewport-segments: 2) {
+    .ttwo {
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    .ttwo-pane {
+      flex-basis: auto;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    .ttwo-pane-first {
+      width: env(viewport-segment-width 0 0, 0px);
+    }
+
+    .ttwo-pane-second {
+      width: env(viewport-segment-width 1 0, 0px);
+    }
   }
 
-  .ttwo-pane-second {
-    height: env(viewport-segment-height 0 1, 0px);
+  /* A horizontal hinge splits the height: the panes are top and bottom, each as tall as its segment. */
+  @media (vertical-viewport-segments: 2) {
+    .ttwo {
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .ttwo-pane {
+      flex-basis: auto;
+      flex-grow: 0;
+      flex-shrink: 0;
+    }
+
+    .ttwo-pane-first {
+      height: env(viewport-segment-height 0 0, 0px);
+    }
+
+    .ttwo-pane-second {
+      height: env(viewport-segment-height 0 1, 0px);
+    }
   }
 }

@@ -5,47 +5,49 @@
    by `--tessera-dir-sign`, the engine's direction signal: -1 where the computed `direction` is rtl
    and absent (so 1 here) otherwise. No host has to set a flip token. */
 
-.ticon {
-  display: flex;
-  position: relative;
-  flex-shrink: 0;
-}
+@layer tessera-ui {
+  .ticon {
+    display: flex;
+    position: relative;
+    flex-shrink: 0;
+  }
 
-.ticon-sm {
-  width: var(--size-icon-sm);
-  height: var(--size-icon-sm);
-}
+  .ticon-sm {
+    width: var(--size-icon-sm);
+    height: var(--size-icon-sm);
+  }
 
-.ticon-md {
-  width: var(--size-icon-md);
-  height: var(--size-icon-md);
-}
+  .ticon-md {
+    width: var(--size-icon-md);
+    height: var(--size-icon-md);
+  }
 
-.ticon-mirror {
-  transform: scaleX(var(--tessera-dir-sign,1));
-}
+  .ticon-mirror {
+    transform: scaleX(var(--tessera-dir-sign,1));
+  }
 
-.ticon-box {
-  display: flex;
-  position: absolute;
-  left: 0px;
-  top: 0px;
-  width: 100%;
-  height: 100%;
-}
+  .ticon-box {
+    display: flex;
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+  }
 
-.ticon-glyph {
-  position: absolute;
-  left: 0px;
-  top: 0px;
-  width: 100%;
-  height: 100%;
-}
+  .ticon-glyph {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+  }
 
-.ticon-path {
-  position: absolute;
-  left: 0px;
-  top: 0px;
-  width: 100%;
-  height: 100%;
+  .ticon-path {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+  }
 }

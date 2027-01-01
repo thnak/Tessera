@@ -4,99 +4,101 @@
    the label and the move buttons. `tsrt-drag` marks the lifted row (it follows the pointer through
    the engine's transform), `tsrt-over` the place it would take. Theme tokens only. */
 
-.tsrt {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  width: 100%;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tsrt {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-.tsrt-list {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  gap: var(--space-1);
-}
+  .tsrt-list {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
 
-.tsrt-item {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border);
-  border-radius: var(--radius-md);
-  background-color: var(--surface-raised);
-  cursor: grab;
-}
+  .tsrt-item {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    gap: var(--space-2);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    cursor: grab;
+  }
 
-.tsrt-item:focus-visible,
-.tsrt-move:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tsrt-item:focus-visible,
+  .tsrt-move:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tsrt-over {
-  border-color: var(--accent);
-  background-color: var(--surface-selected);
-}
+  .tsrt-over {
+    border-color: var(--accent);
+    background-color: var(--surface-selected);
+  }
 
-.tsrt-drag {
-  border-color: var(--border-strong);
-  opacity: 0.7;
-  cursor: grabbing;
-}
+  .tsrt-drag {
+    border-color: var(--border-strong);
+    opacity: 0.7;
+    cursor: grabbing;
+  }
 
-.tsrt-grip {
-  flex-shrink: 0;
-  color: var(--on-surface-muted);
-}
+  .tsrt-grip {
+    flex-shrink: 0;
+    color: var(--on-surface-muted);
+  }
 
-.tsrt-label {
-  flex-grow: 1;
-  flex-shrink: 1;
-  min-width: 0px;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .tsrt-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0px;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.tsrt-move {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-height-compact);
-  height: var(--control-height-compact);
-  border-radius: var(--radius-md);
-  color: var(--on-surface-muted);
-  cursor: pointer;
-}
+  .tsrt-move {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height-compact);
+    height: var(--control-height-compact);
+    border-radius: var(--radius-md);
+    color: var(--on-surface-muted);
+    cursor: pointer;
+  }
 
-.tsrt-move:hover {
-  background-color: var(--surface-hover);
-}
+  .tsrt-move:hover {
+    background-color: var(--surface-hover);
+  }
 
-.tsrt-move-off {
-  opacity: var(--opacity-disabled);
-}
+  .tsrt-move-off {
+    opacity: var(--opacity-disabled);
+  }
 
-.tsrt-empty {
-  padding: var(--space-2) 0px;
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .tsrt-empty {
+    padding: var(--space-2) 0px;
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.tsrt-disabled {
-  opacity: var(--opacity-disabled);
+  .tsrt-disabled {
+    opacity: var(--opacity-disabled);
+  }
 }

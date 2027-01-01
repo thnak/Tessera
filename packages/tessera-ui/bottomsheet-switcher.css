@@ -4,10 +4,12 @@
    is the BottomSheet look (`tbsh-*` in bottomsheet.css); the switcher only marks its root and the
    panel host, which keeps the sheet's column so a swapped panel lays out as the one before it. */
 
-.tbsw {
-  display: flex;
-}
+@layer tessera-ui {
+  .tbsw {
+    display: flex;
+  }
 
-.tbsw-panel {
-  min-height: var(--control-height-compact);
+  .tbsw-panel {
+    min-height: var(--control-height-compact);
+  }
 }

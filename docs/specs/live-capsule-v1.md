@@ -145,7 +145,8 @@ punch-hole and no cutout on the light, dark and high-contrast Instrument themes 
 morph caught six frames in under the manual clock (`mid_expand_*`, light theme, 3). The test skips
 unless the loader selects only lavapipe; regenerate with `live_capsule_golden_tests --update-goldens`
 on a software device. The look is `packages/tessera-ui/live-capsule.css` (theme tokens only; the
-component writes position, size and radius). The component now sets class `capsule` on its root, paints
+component writes position, size and radius). The component now sets classes `tcapsule capsule` on its root (the sheet
+selects `.tcapsule` and qualifies every part with it), paints
 the title and action labels as text, owns the text of its box inline styles (the scene borrows inline
 style text, so temporaries dangled), and has `abandon()` for a host torn down before it.
 

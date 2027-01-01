@@ -87,6 +87,7 @@ in it is a hard error rather than a warning:
 |---|---|---|
 | `TESSERA_CSS_MODULE_UNKNOWN_CLASS` | error | `styles.x` names no `.x` in the imported module file; the message names the file and the class |
 | `TESSERA_CSS_MODULE_UNUSED_CLASS` | warning | a class in a module file that no TSX in the project reads |
+| `TESSERA_COMPONENT_SHADOWS_LIBRARY` | warning | an application component has the name of a compiled `tessera-ui` component; the application keeps the name and the library's compiles as `TesseraUi<Name>` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 4) |
 | `TESSERA_CSS_MODULE_HASH_COLLISION` | error | two module files in one project share a 24-bit path hash; the message names both |
 | `TESSERA_CSS_MODULE_GLOBAL_BLOCK` | error | `:global { ... }` block form; only `:global(.x)` is supported |
 | `TESSERA_CSS_MODULE_MALFORMED_GLOBAL` | error | a `:global(` with no matching `)` |

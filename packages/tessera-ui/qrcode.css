@@ -3,39 +3,41 @@
 /* QRCode: a square dark-on-white symbol. The two colours are not theme tokens on purpose: a scanner
    needs a dark symbol on a light ground in every theme. */
 
-.tqr {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  background-color: var(--tqr-paper, #ffffff);
-}
+@layer tessera-ui {
+  .tqr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    background-color: var(--tqr-paper, #ffffff);
+  }
 
-.tqr-sm {
-  width: 96px;
-  height: 96px;
-}
+  .tqr-sm {
+    width: 96px;
+    height: 96px;
+  }
 
-.tqr-md {
-  width: 160px;
-  height: 160px;
-}
+  .tqr-md {
+    width: 160px;
+    height: 160px;
+  }
 
-.tqr-lg {
-  width: 256px;
-  height: 256px;
-}
+  .tqr-lg {
+    width: 256px;
+    height: 256px;
+  }
 
-.tqr-code {
-  width: 100%;
-  height: 100%;
-  fill: var(--tqr-ink, #000000);
-}
+  .tqr-code {
+    width: 100%;
+    height: 100%;
+    fill: var(--tqr-ink, #000000);
+  }
 
-.tqr-message {
-  padding: var(--space-2);
-  color: var(--tqr-ink, #000000);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  text-align: center;
+  .tqr-message {
+    padding: var(--space-2);
+    color: var(--tqr-ink, #000000);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    text-align: center;
+  }
 }

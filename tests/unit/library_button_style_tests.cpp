@@ -9,6 +9,7 @@
 #include "tessera/ui/style/theme/theme_asset.hpp"
 
 #include <fstream>
+#include <regex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -47,7 +48,9 @@ std::set<std::string> var_names(const std::string& css) {
 } // namespace
 
 int main() {
-    const std::string css = read_file(TESSERA_BUTTON_CSS);
+    // The selector lists below are matched as text, without the indentation inside `@layer`.
+    const std::string css =
+        std::regex_replace(read_file(TESSERA_BUTTON_CSS), std::regex("\n +"), "\n");
     check(!css.empty(), "button.css is readable");
 
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(css);
@@ -111,7 +114,7 @@ int main() {
 
     // Pending (FR6): the content stays in layout but transparent, and the spinner overlay is out
     // of flow over a positioned Button, so the outer size cannot change while loading.
-    check(css.find(".tbtn-content-hidden {\n  opacity: 0;") != std::string::npos,
+    check(css.find(".tbtn-content-hidden {\nopacity: 0;") != std::string::npos,
           "the loading content paints nothing");
     check(css.find("position: relative;") != std::string::npos &&
               css.find(".tbtn-spinner {") != std::string::npos &&

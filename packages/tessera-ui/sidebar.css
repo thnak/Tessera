@@ -7,131 +7,133 @@
    instead of 8 (`tsbi-level-0` has no rule). The collapsed rail hides labels and counts through descendant rules
    and drops the indent; an item without an icon (`tsbi-bare`) keeps its label there, cut to fit. */
 
-.tsb {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  background-color: var(--surface-raised);
-  border-inline-end-width: var(--border-width);
-  border-inline-end-style: solid;
-  border-inline-end-color: var(--border);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tsb {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background-color: var(--surface-raised);
+    border-inline-end-width: var(--border-width);
+    border-inline-end-style: solid;
+    border-inline-end-color: var(--border);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+    color: var(--on-surface);
+  }
 
-.tsb-expanded {
-  width: var(--size-sidebar);
-}
+  .tsb-expanded {
+    width: var(--size-sidebar);
+  }
 
-.tsb-collapsed {
-  width: 56px;
-  align-items: center;
-}
+  .tsb-collapsed {
+    width: 56px;
+    align-items: center;
+  }
 
-.tsbg {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
-}
+  .tsbg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+  }
 
-.tsbg-caption {
-  padding: var(--space-1) var(--control-padding-x-compact);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .tsbg-caption {
+    padding: var(--space-1) var(--control-padding-x-compact);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.tsb-collapsed .tsbg {
-  border-top-width: var(--border-width);
-  border-top-style: solid;
-  border-top-color: var(--border);
-  align-items: center;
-}
+  .tsb-collapsed .tsbg {
+    border-top-width: var(--border-width);
+    border-top-style: solid;
+    border-top-color: var(--border);
+    align-items: center;
+  }
 
-.tsb-collapsed .tsbg-caption {
-  display: none;
-}
+  .tsb-collapsed .tsbg-caption {
+    display: none;
+  }
 
-.tsbi {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height);
-  padding: 0px var(--control-padding-x-compact);
-  border-radius: var(--radius-md);
-  color: var(--on-surface-muted);
-  cursor: pointer;
-}
+  .tsbi {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: 0px var(--control-padding-x-compact);
+    border-radius: var(--radius-md);
+    color: var(--on-surface-muted);
+    cursor: pointer;
+  }
 
-.tsbi-level-1 {
-  padding-inline-start: var(--space-5);
-}
+  .tsbi-level-1 {
+    padding-inline-start: var(--space-5);
+  }
 
-.tsbi-level-2 {
-  padding-inline-start: var(--space-8);
-}
+  .tsbi-level-2 {
+    padding-inline-start: var(--space-8);
+  }
 
-.tsbi-level-3 {
-  padding-inline-start: var(--space-12);
-}
+  .tsbi-level-3 {
+    padding-inline-start: var(--space-12);
+  }
 
-.tsb-collapsed .tsbi {
-  justify-content: center;
-  width: var(--control-height);
-  padding: 0px;
-  padding-inline-start: 0px;
-}
+  .tsb-collapsed .tsbi {
+    justify-content: center;
+    width: var(--control-height);
+    padding: 0px;
+    padding-inline-start: 0px;
+  }
 
-.tsb-collapsed .tsbi-label,
-.tsb-collapsed .tsbi-count {
-  display: none;
-}
+  .tsb-collapsed .tsbi-label,
+  .tsb-collapsed .tsbi-count {
+    display: none;
+  }
 
-.tsb-collapsed .tsbi-bare .tsbi-label {
-  display: block;
-  min-width: 0px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--font-size-label);
-}
+  .tsb-collapsed .tsbi-bare .tsbi-label {
+    display: block;
+    min-width: 0px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--font-size-label);
+  }
 
-.tsbi-label {
-  flex-grow: 1;
-}
+  .tsbi-label {
+    flex-grow: 1;
+  }
 
-.tsbi-count {
-  flex-shrink: 0;
-  font-size: var(--font-size-label);
-}
+  .tsbi-count {
+    flex-shrink: 0;
+    font-size: var(--font-size-label);
+  }
 
-.tsbi-on {
-  background-color: var(--surface-sunken);
-  color: var(--accent);
-}
+  .tsbi-on {
+    background-color: var(--surface-sunken);
+    color: var(--accent);
+  }
 
-.tsbi:hover:where(:not(.tsbi-disabled)) {
-  background-color: var(--surface-hover);
-}
+  .tsbi:hover:where(:not(.tsbi-disabled)) {
+    background-color: var(--surface-hover);
+  }
 
-.tsbi:active {
-  background-color: var(--surface-pressed);
-}
+  .tsbi:active {
+    background-color: var(--surface-pressed);
+  }
 
-.tsbi:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .tsbi:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.tsbi-disabled {
-  opacity: var(--opacity-disabled);
-  cursor: default;
+  .tsbi-disabled {
+    opacity: var(--opacity-disabled);
+    cursor: default;
+  }
 }

@@ -4,6 +4,7 @@
 // (`onPick={(id) => ...}`), read from the prop's declared type as TypeScript infers them.
 
 #include "callback_params_internal.hpp"
+#include "component_shadowing.hpp"
 #include "hook_lowering_internal.hpp"
 #include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
@@ -36,8 +37,8 @@ std::string_view callee_prop_type(const NodeState& state, const ir::Node& node,
     if (!node.component.starts_with(kPrefix)) {
         return {};
     }
-    const LibraryComponent* library =
-        find_library_component(std::string_view(node.component).substr(kPrefix.size()));
+    const LibraryComponent* library = find_library_component(
+        library_base_name(std::string_view(node.component).substr(kPrefix.size())));
     if (library != nullptr) {
         for (const LibraryProp& prop : library->props) {
             if (prop.name == name) {

@@ -6,139 +6,141 @@
    The popup and its rows reuse `tsel-popup` and `tsel-opt` from select.css, which must be
    registered with this sheet. Theme tokens only. */
 
-.ttk {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  width: 100%;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .ttk {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-.ttk-label {
-  flex-shrink: 0;
-  margin-bottom: var(--space-1);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .ttk-label {
+    flex-shrink: 0;
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.ttk-field {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-1) var(--space-2);
-  gap: var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-}
+  .ttk-field {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    gap: var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+  }
 
-.ttk-open .ttk-field {
-  border-color: var(--accent);
-}
+  .ttk-open .ttk-field {
+    border-color: var(--accent);
+  }
 
-.ttk-tokens {
-  display: flex;
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0px;
-}
+  .ttk-tokens {
+    display: flex;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0px;
+  }
 
-.ttk-token {
-  display: flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  align-items: center;
-  min-height: var(--control-height-compact);
-  padding: 0px var(--space-2);
-  gap: var(--space-1);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-lg);
-  background-color: var(--surface-raised);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .ttk-token {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: var(--control-height-compact);
+    padding: 0px var(--space-2);
+    gap: var(--space-1);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.ttk-token-label {
-  color: var(--on-surface);
-}
+  .ttk-token-label {
+    color: var(--on-surface);
+  }
 
-.ttk-token-remove,
-.ttk-clear {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  color: var(--on-surface-muted);
-  cursor: pointer;
-}
+  .ttk-token-remove,
+  .ttk-clear {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--on-surface-muted);
+    cursor: pointer;
+  }
 
-.ttk-token-remove:hover,
-.ttk-clear:hover {
-  background-color: var(--surface-hover);
-}
+  .ttk-token-remove:hover,
+  .ttk-clear:hover {
+    background-color: var(--surface-hover);
+  }
 
-.ttk-token-remove:focus-visible,
-.ttk-clear:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .ttk-token-remove:focus-visible,
+  .ttk-clear:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.ttk-clear {
-  width: var(--control-height-compact);
-  height: var(--control-height-compact);
-  border-radius: var(--radius-md);
-}
+  .ttk-clear {
+    width: var(--control-height-compact);
+    height: var(--control-height-compact);
+    border-radius: var(--radius-md);
+  }
 
-.ttk-end {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: row;
-  align-items: center;
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
+  .ttk-end {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    color: var(--on-surface-muted);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
 
-.ttk-input {
-  flex-grow: 1;
-  flex-shrink: 1;
-  min-width: 80px;
-  border-width: 0px;
-  padding: 0px var(--space-1);
-  background-color: transparent;
-  color: var(--on-surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+  .ttk-input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 80px;
+    border-width: 0px;
+    padding: 0px var(--space-1);
+    background-color: transparent;
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.ttk-input:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .ttk-input:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.ttk-token-disabled,
-.ttk-disabled {
-  opacity: var(--opacity-disabled);
-}
+  .ttk-token-disabled,
+  .ttk-disabled {
+    opacity: var(--opacity-disabled);
+  }
 
-.ttk-input::placeholder {
-  color: var(--on-surface-muted);
+  .ttk-input::placeholder {
+    color: var(--on-surface-muted);
+  }
 }

@@ -6,110 +6,112 @@
    tokens. `ttf-invalid` and `ttf-disabled` are the state classes (`ttf-valid` and `ttf-enabled`
    carry no rule); the focus ring is `:focus-visible` on the input. Theme tokens only. */
 
-.ttf {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  width: 100%;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .ttf {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-/* Nothing in the field shrinks. The engine has no CSS automatic minimum size, so in a column shorter than
+  /* Nothing in the field shrinks. The engine has no CSS automatic minimum size, so in a column shorter than
    its content the label, the input and the field itself would be squeezed to nothing and the input
    drawn over the label; with no shrink the content overflows instead, as in a browser. */
-.ttf-label,
-.ttf-help,
-.ttf-error {
-  flex-shrink: 0;
-}
+  .ttf-label,
+  .ttf-help,
+  .ttf-error {
+    flex-shrink: 0;
+  }
 
-/* The label reserves its line box (`min-height`, issue #1702): a `Text` leaf sizes to its measured
+  /* The label reserves its line box (`min-height`, issue #1702): a `Text` leaf sizes to its measured
    height, and a measurer that reports none (or one under the token) would collapse the label to
    nothing and paint the input over the glyphs. The floor is the theme's label line height; a label
    that wraps still grows past it to its measured lines. */
-.ttf-label {
-  margin-bottom: var(--space-1);
-  min-height: var(--line-height-label);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface);
-}
+  .ttf-label {
+    margin-bottom: var(--space-1);
+    min-height: var(--line-height-label);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface);
+  }
 
-.ttf-input,
-.ttf-area {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0px;
-  /* A field clips its own text: the single-line window scrolls under the caret
+  .ttf-input,
+  .ttf-area {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0px;
+    /* A field clips its own text: the single-line window scrolls under the caret
      (TextDecoration::scroll_x) instead of painting past the border, and a wrapped
      area's lines stay inside the box. */
-  overflow: hidden;
-  padding: 0px var(--control-padding-x);
-  border-width: var(--border-width);
-  border-style: solid;
-  border-color: var(--border-strong);
-  border-radius: var(--radius-md);
-  background-color: var(--surface);
-  color: var(--on-surface);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
+    overflow: hidden;
+    padding: 0px var(--control-padding-x);
+    border-width: var(--border-width);
+    border-style: solid;
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
 
-.ttf-input,
-.ttf-area {
-  flex-shrink: 0;
-}
+  .ttf-input,
+  .ttf-area {
+    flex-shrink: 0;
+  }
 
-.ttf-input {
-  min-height: var(--control-height);
-}
+  .ttf-input {
+    min-height: var(--control-height);
+  }
 
-.ttf-area {
-  min-height: 80px;
-  padding: var(--space-2) var(--control-padding-x);
-}
+  .ttf-area {
+    min-height: 80px;
+    padding: var(--space-2) var(--control-padding-x);
+  }
 
-.ttf-input:focus-visible,
-.ttf-area:focus-visible {
-  outline-width: var(--focus-ring-width);
-  outline-style: solid;
-  outline-color: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
+  .ttf-input:focus-visible,
+  .ttf-area:focus-visible {
+    outline-width: var(--focus-ring-width);
+    outline-style: solid;
+    outline-color: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-.ttf-invalid .ttf-input,
-.ttf-invalid .ttf-area {
-  border-color: var(--danger);
-}
+  .ttf-invalid .ttf-input,
+  .ttf-invalid .ttf-area {
+    border-color: var(--danger);
+  }
 
-.ttf-help {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
-}
+  .ttf-help {
+    margin-top: var(--space-1);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 
-.ttf-error {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--danger);
-}
+  .ttf-error {
+    margin-top: var(--space-1);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--danger);
+  }
 
-.ttf-disabled {
-  opacity: var(--opacity-disabled);
-}
+  .ttf-disabled {
+    opacity: var(--opacity-disabled);
+  }
 
-.ttf-readonly .ttf-input,
-.ttf-readonly .ttf-area {
-  background-color: var(--surface-sunken);
-  color: var(--on-surface-muted);
-}
+  .ttf-readonly .ttf-input,
+  .ttf-readonly .ttf-area {
+    background-color: var(--surface-sunken);
+    color: var(--on-surface-muted);
+  }
 
-.ttf-input::placeholder,
-.ttf-area::placeholder {
-  color: var(--on-surface-muted);
+  .ttf-input::placeholder,
+  .ttf-area::placeholder {
+    color: var(--on-surface-muted);
+  }
 }

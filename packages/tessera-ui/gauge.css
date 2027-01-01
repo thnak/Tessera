@@ -4,65 +4,67 @@
    labels under it. Zone colours as Meter: good is the success token, warn the warning token, bad
    the danger token. The arc form is not drawable in the subset (see Gauge.tsx). Theme tokens only. */
 
-.tgau {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  gap: var(--space-1);
-  font-family: var(--font-sans);
-  color: var(--on-surface);
-}
+@layer tessera-ui {
+  .tgau {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: var(--space-1);
+    font-family: var(--font-sans);
+    color: var(--on-surface);
+  }
 
-.tgau-readout {
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-  color: var(--on-surface);
-}
+  .tgau-readout {
+    font-size: var(--font-size-title);
+    line-height: var(--line-height-title);
+    color: var(--on-surface);
+  }
 
-.tgau-box,
-.tgau-zone {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
+  .tgau-box,
+  .tgau-zone {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
 
-.tgau-track {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  height: 12px;
-  border-radius: 6px;
-  background-color: var(--surface-sunken);
-}
+  .tgau-track {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--surface-sunken);
+  }
 
-.tgau-fill {
-  height: 12px;
-  border-radius: 6px;
-  background-color: var(--accent);
-}
+  .tgau-fill {
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--accent);
+  }
 
-.tgau-rest {
-  height: 12px;
-}
+  .tgau-rest {
+    height: 12px;
+  }
 
-.tgau-good .tgau-fill {
-  background-color: var(--success);
-}
+  .tgau-good .tgau-fill {
+    background-color: var(--success);
+  }
 
-.tgau-warn .tgau-fill {
-  background-color: var(--warning);
-}
+  .tgau-warn .tgau-fill {
+    background-color: var(--warning);
+  }
 
-.tgau-bad .tgau-fill {
-  background-color: var(--danger);
-}
+  .tgau-bad .tgau-fill {
+    background-color: var(--danger);
+  }
 
-.tgau-scale {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  width: 100%;
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-  color: var(--on-surface-muted);
+  .tgau-scale {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface-muted);
+  }
 }
