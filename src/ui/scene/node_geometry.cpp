@@ -27,9 +27,15 @@ bool same_rect(const rhi::Rect& lhs, const rhi::Rect& rhs) {
 } // namespace
 
 void NodeGeometryApi::set_used_content_size(float width, float height) {
-    NodeIdentity& identity = node().parts_->identity();
+    Node& self = node();
+    NodeIdentity& identity = self.parts_->identity();
+    if (identity.used_content_width == width && identity.used_content_height == height) {
+        return;
+    }
     identity.used_content_width = width;
     identity.used_content_height = height;
+    // A percent padding-right/bottom can change this with the border box unchanged.
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
 }
 
 void NodeGeometryApi::set_used_content_origin(float left, float top) {
