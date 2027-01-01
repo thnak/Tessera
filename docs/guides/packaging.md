@@ -429,6 +429,11 @@ The gate also reports a **stale exemption**: if a suite declared unable to run d
 `batched2d_vulkan_validation` on a developer's GPU box), the log says "drop the exemption", so the
 matrix cannot quietly keep excusing a gap that closed.
 
+A paint change made on Windows is therefore not golden-checked by the local `ctest`. Check it before
+pushing on a Linux machine with lavapipe:
+`bash scripts/ci/presubmit_box.sh <git-archive.tgz> <tag>` builds the `ci` preset and runs every
+test, the goldens included.
+
 So "all lanes" means validation layers and the lavapipe/GPU goldens on Linux, and the GPU-free
 bit-exact golden corpus on Windows. Claiming the lavapipe goldens on Windows would be false. The
 `release-artifacts-linux` / `release-artifacts-windows` artifacts carry every golden PNG (frame,
