@@ -6,6 +6,7 @@
 #include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/foundation/value/gradient.hpp"
 #include "tessera/foundation/value/mask_layers.hpp"
+#include "tessera/ui/style/text/list_style.hpp"
 #include "tessera/ui/style/values/gradient_parse.hpp"
 #include "tessera/ui/style/values/mask_parse.hpp"
 
@@ -115,11 +116,16 @@ PropertyExpansionResult expand_mask_shorthand(const Declaration& declaration) {
         const std::string spaced = space_slashes(text);
         for (const std::string_view component : split_layer_components(spaced)) {
             const std::string word = lower(component);
-            if (is_gradient_function(component) || word == "none") {
+            const auto url = parse_list_style_image(component);
+            const bool is_url = url && !url->asset.empty();
+            if (is_url || is_gradient_function(component) || word == "none") {
                 if (have_image) {
                     return reject("a mask layer carries at most one image");
                 }
-                if (word != "none" && !parse_gradient(component)) {
+                if (is_url && texts.size() != 1) {
+                    return reject("a url() mask is one layer on its own, not mixed with others");
+                }
+                if (!is_url && word != "none" && !parse_gradient(component)) {
                     return reject("unsupported gradient in mask; only linear-gradient(), "
                                   "radial-gradient() or conic-gradient() (optionally repeating-) "
                                   "with 2 to 8 colour stops is supported");

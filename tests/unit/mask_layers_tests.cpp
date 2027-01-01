@@ -322,9 +322,16 @@ bool shorthand() {
                 "none resets every longhand") &&
          ok;
 
+    const auto image = expand("url(a/b.png) center / cover no-repeat");
+    ok = expect(image.diagnostics.empty() && find(image, "mask-image") &&
+                    *find(image, "mask-image") == "url(a/b.png)" &&
+                    *find(image, "mask-size") == "cover",
+                "one url() layer, its slash apart from the position/size slash") &&
+         ok;
+
     for (const char* bad :
-         {"", "url(a.png)", "linear-gradient(red, blue) margin-box",
-          "linear-gradient(red, blue) add subtract",
+         {"", "url()", "url(a.png) url(b.png)", "url(a.png), linear-gradient(red, blue)",
+          "linear-gradient(red, blue) margin-box", "linear-gradient(red, blue) add subtract",
           "linear-gradient(red, blue) border-box padding-box content-box",
           "linear-gradient(red, blue) no-clip no-clip",
           "linear-gradient(red, blue) border-box padding-box no-clip",

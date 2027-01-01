@@ -89,6 +89,8 @@ struct ParsedPaintStyle {
     bool background_clip_text = false;
     // The asset of a `background-image` that is one `url()`, empty otherwise.
     std::string background_url;
+    // The asset of a `mask-image` that is one `url()`, empty otherwise.
+    std::string mask_url;
     bool border_collapse =
         false;                // `border-collapse: collapse`, the precondition of every table check
     bool has_outline = false; // `outline-style` declared (any value but the initial `none`)

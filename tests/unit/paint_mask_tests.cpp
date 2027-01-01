@@ -167,7 +167,7 @@ bool mask_composes_with_opacity() {
 
 bool no_mask_no_layer() {
     bool ok = true;
-    for (const char* value : {"none", "url(a.png)", "linear-gradient(", ""}) {
+    for (const char* value : {"none", "url()", "linear-gradient(", ""}) {
         Scene scene(value);
         LogSink sink(true, true);
         paint_scene(scene.root, scene.styles, sink);

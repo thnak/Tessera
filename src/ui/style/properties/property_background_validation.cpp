@@ -27,16 +27,15 @@ std::optional<bool> validate_background_value(const Declaration& declaration,
     if (property == "background-image" || property == "mask-image") {
         const std::string_view text = trim(value);
         // One `url()` on its own names an image asset; it is not mixed with gradients.
-        const auto url =
-            property == "background-image" ? parse_list_style_image(text) : std::nullopt;
+        const auto url = parse_list_style_image(text);
         if (!detail::has_substitution_function(text) && !parse_background_layers(text) &&
             !(url && !url->asset.empty())) {
-            out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
-                                          std::string(property),
-                                          "only a comma-separated list of linear-gradient() or "
-                                          "radial-gradient() (optionally repeating-, 2 to 8 colour "
-                                          "stops) and none is supported, or one url() alone for "
-                                          "background-image; no image is painted"});
+            out.push_back(StyleDiagnostic{
+                StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+                "only a comma-separated list of linear-gradient() or "
+                "radial-gradient() (optionally repeating-, 2 to 8 colour "
+                "stops) and none is supported, or one url() alone; no image "
+                "is painted"});
         }
         return true;
     }

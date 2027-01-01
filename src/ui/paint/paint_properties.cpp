@@ -393,6 +393,11 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                     parsed.background_url = std::move(url->asset);
                 }
             }
+            if (const auto image = source.keyword_or_raw(style::PropertyId::MaskImage)) {
+                if (auto url = style::list_style_image_from_text(*image)) {
+                    parsed.mask_url = std::move(url->asset);
+                }
+            }
             parsed.background_clip_text = style::keyword_equals(
                 keyword_text(source, style::PropertyId::BackgroundClip), "text");
             // `has_mask_image` stays false until the paint pass resolves it through the layer

@@ -40,8 +40,27 @@ does not tile: paint does not know an asset's size.
 ## 4. Limits
 
 - The shape is the node's own text only. Text of child elements is not part of it, unlike CSS.
-- `mask-image: url()` is not supported.
+- `mask-image: url()` is one alpha mask drawn the same way as a `url()` background (section 5).
 - The `background` shorthand accepts neither `url()` nor `text`, and does not reset
   `background-clip`.
 - The two full-size layer targets are the cost `mask-image` has; do not put the property on
   hundreds of nodes.
+
+## 5. `url()` masks
+
+```css
+.photo {
+  -webkit-mask-image: url(masks/brush.png);
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+```
+
+The paint pass already isolates a masked node and draws the mask into a second target, so a
+`url()` mask is the `url()` background's image draw aimed at that target (`emit_url_image`). The
+image's alpha is the mask; its colour is ignored. It shares the background's limits: one image,
+not mixed with gradients, no SVG, and `auto`, `cover` and `contain` draw it once. Unlike CSS,
+`mask-repeat: repeat` therefore does not tile an `auto` or `contain` image, and
+`mask-mode: luminance` is not applied. A pending or missing image leaves the mask empty, as CSS
+treats an image that fails to load.

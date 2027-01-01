@@ -3,6 +3,7 @@
 // The `mask-image` paint path and the shared gradient/background layer emitter. Split out of
 // paint_gradient.cpp for the source-size budget (ADR-085 slice 7).
 
+#include "paint_background_clip.hpp"
 #include "paint_background_geometry.hpp"
 #include "paint_content.hpp"
 #include "paint_gradient.hpp"
@@ -23,6 +24,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <variant>
 
@@ -151,6 +153,31 @@ void emit_layers(const style::BackgroundLayerList& list, const rhi::Rect& rect,
     }
 }
 
+// A `url()` mask: the image's alpha, placed in the `mask-origin` box by the same size, position and
+// repeat rules as a `url()` background, and cut to the `mask-clip` box. `mask-mode: luminance` is
+// not applied to an image.
+void emit_mask_url(std::string_view asset, PaintSink& sink, PaintStats& stats,
+                   const MaskGeometry& geometry) {
+    const rhi::Rect& area = geometry.boxes[static_cast<std::size_t>(geometry.origins.at_layer(0))];
+    const style::MaskBox clip_box = geometry.clips.at_layer(0);
+    const rhi::Rect& clip_rect = geometry.boxes[static_cast<std::size_t>(clip_box)];
+    const bool clipped = clip_box != style::MaskBox::NoClip;
+    if (area.width <= 0.0f || area.height <= 0.0f ||
+        (clipped && (clip_rect.width <= 0.0f || clip_rect.height <= 0.0f))) {
+        return;
+    }
+    if (clipped) {
+        sink.push_clip(RoundedClip{clip_rect, 0.0f, 0.0f, 0.0f, 0.0f});
+    }
+    if (emit_url_image(asset, area, geometry.sizes.at_layer(0), geometry.positions.at_layer(0),
+                       geometry.repeats.at_layer(0), 1.0f, sink, stats)) {
+        ++stats.mask_layers_truncated;
+    }
+    if (clipped) {
+        sink.pop_clip();
+    }
+}
+
 } // namespace
 
 void emit_background_layers(const style::BackgroundLayerList& list, const rhi::Rect& rect,
@@ -182,6 +209,9 @@ bool has_mask_image(const style::ComputedStyle& style, BackgroundLayerCache* con
             }
             return result;
         }
+    }
+    if (!parsed.mask_url.empty()) {
+        return true;
     }
     if (!parsed.mask_image.has_value()) {
         return false; // undeclared (or empty): no `mask-image` participates at all
@@ -259,12 +289,17 @@ void paint_mask_image(const Node& node, const style::ComputedStyle& style, const
     // `emit_layers` below, before any other cache lookup - the same discipline
     // `resolve_layers` relies on.
     std::optional<style::BackgroundLayerList> storage;
-    const style::BackgroundLayerList* const list = mask_layers(style, cache, storage);
-    if (list == nullptr) {
+    const style::SampledPaintValues* const overlay = style.paint_overlay();
+    // A sampled (animated) gradient mask wins over the declared `url()`.
+    const std::string_view url = overlay != nullptr && overlay->mask_image
+                                     ? std::string_view{}
+                                     : std::string_view{parsed_paint_style(style).mask_url};
+    const style::BackgroundLayerList* const list =
+        url.empty() ? mask_layers(style, cache, storage) : nullptr;
+    if (list == nullptr && url.empty()) {
         return;
     }
     MaskGeometry geometry;
-    const style::SampledPaintValues* const overlay = style.paint_overlay();
     const auto read = [&style, overlay](style::PropertyId id, style::AggregateKind kind,
                                         auto& out) {
         using List = std::decay_t<decltype(out)>;
@@ -317,6 +352,10 @@ void paint_mask_image(const Node& node, const style::ComputedStyle& style, const
     resolve_mask_boxes(node, style, rect, geometry);
     // The mask areas are never rounded by border-radius, and the mask's own alpha is the whole
     // value, so there is no node opacity to fold in.
+    if (list == nullptr) {
+        emit_mask_url(url, sink, stats, geometry);
+        return;
+    }
     emit_layers(*list, rect, RoundedClip{rect, 0.0f, 0.0f, 0.0f, 0.0f}, 1.0f, sink, stats,
                 &geometry);
 }

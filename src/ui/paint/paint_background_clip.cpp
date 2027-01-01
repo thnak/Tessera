@@ -13,8 +13,6 @@
 namespace tessera::ui::paint::detail {
 namespace {
 
-// `cover`, `contain` and `auto` draw the image once (its size is only known to the sink, so
-// `auto` does not tile); a px or % size tiles as a gradient layer does.
 void paint_background_url(const style::ComputedStyle& style, const rhi::Rect& rect,
                           const Frame& frame, float opacity, PaintSink& sink, PaintStats& stats) {
     const std::string& asset = parsed_paint_style(style).background_url;
@@ -22,36 +20,13 @@ void paint_background_url(const style::ComputedStyle& style, const rhi::Rect& re
         return;
     }
     const BackgroundGeometry geometry = resolve_background_geometry(style);
-    const style::LayerSize size = geometry.sizes.at_layer(0);
-    const style::LayerPosition position = geometry.positions.at_layer(0);
     const std::optional<RoundedClip> clip = device_clip(corner_clip(style, rect), frame);
     if (clip) {
         sink.push_clip(*clip);
     }
-    ImageDraw draw;
-    draw.rect = rect;
-    draw.asset = asset;
-    draw.tint = rhi::Color{1.0f, 1.0f, 1.0f, opacity};
-    const bool automatic = size.width.kind == style::LayerLength::Kind::Auto &&
-                           size.height.kind == style::LayerLength::Kind::Auto;
-    if (size.cover || size.contain || automatic) {
-        draw.fit = size.cover ? ImageFit::Cover : size.contain ? ImageFit::Contain : ImageFit::None;
-        draw.position = {{position.x.fraction, position.x.px},
-                         {position.y.fraction, position.y.px}};
-        sink.draw_image(draw);
-        ++stats.images;
-    } else {
-        const MaskTiling tiling =
-            compute_mask_tiles(rect, size, position, geometry.repeats.at_layer(0));
-        if (tiling.truncated) {
-            ++stats.background_layers_truncated;
-        }
-        draw.fit = ImageFit::Fill;
-        for (std::size_t tile = 0; tile < tiling.count; ++tile) {
-            draw.rect = tiling.tiles[tile];
-            sink.draw_image(draw);
-            ++stats.images;
-        }
+    if (emit_url_image(asset, rect, geometry.sizes.at_layer(0), geometry.positions.at_layer(0),
+                       geometry.repeats.at_layer(0), opacity, sink, stats)) {
+        ++stats.background_layers_truncated;
     }
     if (clip) {
         sink.pop_clip();
@@ -94,6 +69,33 @@ private:
 };
 
 } // namespace
+
+bool emit_url_image(std::string_view asset, const rhi::Rect& area, const style::LayerSize& size,
+                    const style::LayerPosition& position, const style::LayerRepeat& repeat,
+                    float opacity, PaintSink& sink, PaintStats& stats) {
+    ImageDraw draw;
+    draw.rect = area;
+    draw.asset = asset;
+    draw.tint = rhi::Color{1.0f, 1.0f, 1.0f, opacity};
+    const bool automatic = size.width.kind == style::LayerLength::Kind::Auto &&
+                           size.height.kind == style::LayerLength::Kind::Auto;
+    if (size.cover || size.contain || automatic) {
+        draw.fit = size.cover ? ImageFit::Cover : size.contain ? ImageFit::Contain : ImageFit::None;
+        draw.position = {{position.x.fraction, position.x.px},
+                         {position.y.fraction, position.y.px}};
+        sink.draw_image(draw);
+        ++stats.images;
+        return false;
+    }
+    const MaskTiling tiling = compute_mask_tiles(area, size, position, repeat);
+    draw.fit = ImageFit::Fill;
+    for (std::size_t tile = 0; tile < tiling.count; ++tile) {
+        draw.rect = tiling.tiles[tile];
+        sink.draw_image(draw);
+        ++stats.images;
+    }
+    return tiling.truncated;
+}
 
 void paint_box_background(const Node& node, const style::ComputedStyle& style,
                           const rhi::Rect& rect, const Frame& frame, float opacity,

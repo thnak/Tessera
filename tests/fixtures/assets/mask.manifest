@@ -1,0 +1,2 @@
+# Alpha-mask fixture of the `mask-image: url()` GPU test (make_mask_fixture.py).
+images/mask_quads.png = mask_quads.png
