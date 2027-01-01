@@ -148,9 +148,41 @@ badge, call counter, refuse switch, capability switch). `NotificationService`
 `register_push_token`, `on_push_payload` and `set_push_event_handler`. The module is
 `tessera_appfw_notification`, over the permission and navigation modules.
 
+### 8.1 Linux desktop back end
+
+`FreedesktopNotificationBackend` (`notification_freedesktop.hpp`, library
+`tessera_appfw_notification_freedesktop`) speaks `org.freedesktop.Notifications` over the in-tree
+D-Bus client.
+
+1. `post`, `cancel` and `cancel_all` queue work for one joined worker thread, so the UI thread
+   never waits on the bus. `post` returns false once there is no bus or no server; a queued post
+   that fails later is counted in `failed_posts()`.
+2. A tap is queued, announced through `wake` (called on the worker) and handed out by `drain` on
+   the UI thread; pass each one to `NotificationService::on_activation`.
+3. Replies and signals count only from the name's current owner (or the bus daemon); an id or action
+   key the back end did not send is dropped.
+4. Server capabilities: no `actions` means no buttons and no body tap; `body-markup` means the body
+   is escaped. Text is made valid UTF-8 and cut to the codec's 512-byte string bound. At most 8
+   actions are sent, and the action id `default` is the body tap.
+5. `cancel` and replacement work only for notifications sent by this process to the current server.
+   A lost bus connection is final; a server that leaves and returns is picked up.
+6. The destructor drops work not yet sent.
+
+### 8.2 Windows back end
+
+`Win32NotificationBackend` (`notification_win32.hpp`, library `tessera_appfw_notification_win32`)
+shows a notification-area balloon (`Shell_NotifyIconW`), which Windows 10 and 11 present as a
+toast and which needs no package identity, AppUserModelID or shortcut. One notification shows at a
+time, and it has no actions, scheduling, badge or push (`Unsupported`). It is UI-thread only and
+needs that thread's message loop for taps; `Shell_NotifyIconW` is a synchronous call into Explorer.
+The icon stays until the back end is destroyed. WinRT toasts (buttons, history, scheduled delivery,
+cold activation) are not built.
+
 ## 9. What needs OS delivery and is not built
 
-- **Per-platform back ends** (section 7): each needs its OS and a device or CI lane.
+- **Per-platform back ends** (section 7): macOS, iOS and Android; Windows WinRT toasts (section 8.2
+  ships the balloon); cold activation from a tap after the app has exited on either desktop. Each
+  needs its OS and a device or CI lane. Wiring a back end into an app host is the app's code.
 - **Push provider adapters** (FCM, APNs, WNS) and credentials: the provider-neutral token and
   payload normalization, held-event bound and fake capability ship; real provider back ends and
   credential handling are tracked in #1036. A provider implementation also needs its ADR first.
@@ -160,7 +192,8 @@ badge, call counter, refuse switch, capability switch). `NotificationService`
 ## 10. Tests
 
 `tests/unit/appfw_notification_*` (ctest `appfw_notification`, split into the local cases and the
-push cases with a shared fixture): schedule then cancel and delivery; deduplication for armed and
+push cases with a shared fixture;
+the OS back ends are `appfw_notification_freedesktop`, `_freedesktop_bus` and `_win32`): schedule then cancel and delivery; deduplication for armed and
 shown ids; channel, bound and capability rules; denied, permanently denied and undeclared
 permission return a value and never call the back end; revocation; a cold tap held then routed to a
 synthesized stack; a hot tap pushed onto the live stack; hostile and empty links; the
