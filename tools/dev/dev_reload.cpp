@@ -113,7 +113,8 @@ std::uint64_t project_signature(const fs::path& project, const std::vector<fs::p
         const auto time = fs::last_write_time(path, error);
         mix(path.generic_string());
         mix(std::to_string(error ? 0 : size));
-        mix(std::to_string(error ? 0 : time.time_since_epoch().count()));
+        // libc++ counts file time in __int128, which std::to_string cannot take.
+        mix(std::to_string(error ? 0LL : static_cast<long long>(time.time_since_epoch().count())));
     };
     std::error_code error;
     std::size_t seen = 0;

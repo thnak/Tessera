@@ -60,8 +60,8 @@ std::uint32_t WindowHost::Impl::incomplete_frames() const noexcept {
     if (group == nullptr) {
         return count;
     }
-    for (const WindowHost* const window : group->windows()) {
-        for (const auto& commands : window->impl_->in_flight) {
+    for (const WindowHost* const other : group->windows()) {
+        for (const auto& commands : other->impl_->in_flight) {
             count += commands != nullptr && !commands->is_complete() ? 1U : 0U;
         }
     }
