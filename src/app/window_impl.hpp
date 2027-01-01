@@ -122,9 +122,8 @@ struct WindowHost::Impl {
     void live_resize_frame_body();
     bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick
     LiveRecreateBudget live_budget_; // swapchain recreations during a drag
-    // --- the shared caches (issue #228) ------------------------------------------------------
-    // Views into `group`, never owned: accessors, so the frame path cannot hold a stale pointer
-    // across a device generation.
+    // The shared caches (issue #228), viewed in `group` and never owned: accessors, so the frame
+    // path cannot hold a stale pointer across a device generation.
     [[nodiscard]] rendering::gpu::Batched2DRenderer* renderer() noexcept {
         return group != nullptr ? group->renderer() : nullptr;
     }
@@ -137,6 +136,7 @@ struct WindowHost::Impl {
     [[nodiscard]] detail::VectorStack* vector() noexcept {
         return group != nullptr ? group->vector() : nullptr;
     }
+    [[nodiscard]] std::uint32_t incomplete_frames() const noexcept;
     [[nodiscard]] rhi::Pipeline* present_pipeline() noexcept {
         return group != nullptr ? group->present_pipeline() : nullptr;
     }

@@ -243,9 +243,8 @@ bool WebGpuStack::paint(AppHost& host, const hal::web::WebSurfaceMetrics& metric
         s.renderer->end();
         commands->submit_async();
         s.in_flight.push_back(std::move(commands));
-        // Only this frame is outstanding when every older one has completed, which is when a
-        // texture evicted during the frame may be destroyed.
-        s.vectors->end_frame(s.in_flight.size() == 1);
+        // A texture an older, still running frame may sample stays parked.
+        s.vectors->end_frame(static_cast<std::uint32_t>(s.in_flight.size() - 1));
         return true;
     } catch (const std::exception& failure) {
         // Never throw across the FFI boundary (ADR-025): report once and stop painting.
