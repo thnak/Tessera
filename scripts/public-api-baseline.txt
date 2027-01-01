@@ -42,6 +42,11 @@ header include/tessera/app/bench_report.hpp
 function include/tessera/app/bench_report.hpp tessera::app::format_bench_json
 function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
 
+header include/tessera/app/capture_behaviors.hpp
+class include/tessera/app/capture_behaviors.hpp tessera::app::CaptureBehaviorBinding
+class include/tessera/app/capture_behaviors.hpp tessera::app::CaptureBehaviorHost
+function include/tessera/app/capture_behaviors.hpp tessera::app::capture_behaviors
+
 header include/tessera/app/caret_seam.hpp
 class include/tessera/app/caret_seam.hpp tessera::app::CaretSeam
 
@@ -168,6 +173,7 @@ struct include/tessera/app/window.hpp tessera::app::WindowOptions
 struct include/tessera/app/window.hpp tessera::ui::InputEvent
 
 header include/tessera/app/window_capture.hpp
+class include/tessera/app/window_capture.hpp tessera::app::CaptureBinding
 class include/tessera/app/window_capture.hpp tessera::rendering::path::PathRasterizer
 class include/tessera/app/window_capture.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window_capture.hpp tessera::ui::Node
@@ -179,6 +185,7 @@ struct include/tessera/app/window_capture.hpp tessera::app::CaptureOptions
 struct include/tessera/app/window_capture.hpp tessera::app::CapturedFrame
 function include/tessera/app/window_capture.hpp tessera::app::capture_frame
 function include/tessera/app/window_capture.hpp tessera::app::capture_sequence
+constant include/tessera/app/window_capture.hpp tessera::app::kCaptureSettleFrames
 
 header include/tessera/app/window_chrome.hpp
 class include/tessera/app/window_chrome.hpp tessera::app::WindowChrome

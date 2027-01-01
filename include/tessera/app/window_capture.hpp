@@ -40,6 +40,18 @@ class Device;
 // inside the file-size limit; `window.hpp` includes it.
 namespace tessera::app {
 
+// The behavior hooks bound for the length of a capture (`capture_behaviors.hpp`).
+class CaptureBinding {
+public:
+    virtual ~CaptureBinding() = default;
+    // The rig's per-frame clock, called before each frame as the window calls its frame tick hook.
+    virtual void frame_tick(double now_s) = 0;
+};
+
+// The most extra frames `capture_frame` runs while state changes are still queued (a measured size
+// that renders a node which is measured in turn). A scene that never settles is captured as it is.
+inline constexpr int kCaptureSettleFrames = 8;
+
 struct CaptureOptions {
     std::uint32_t width = 380;
     std::uint32_t height = 260;
@@ -53,6 +65,11 @@ struct CaptureOptions {
     // Runs once on the freshly built host, before the first frame: where a tool installs the
     // embedded stylesheets and theme asset or activates a theme (`AppHost::set_theme`).
     std::function<void(AppHost&)> configure_host;
+    // Binds the app's behavior hooks (`useElementSize`, `useOverflow`, `onSizeChange`, ...) for the
+    // capture, after `configure_host`; the binding dies before `before_teardown`. Set it with
+    // `capture_behaviors(options, app)` of `capture_behaviors.hpp`: without it a component that
+    // measures itself is captured with sizes of 0x0. State it changes needs `scheduler`.
+    std::function<std::unique_ptr<CaptureBinding>(AppHost&)> bind_behaviors;
     // Runs once after the captured frame, while the host is still alive: where a tool unmounts what
     // borrowed the host (an overlay page whose bindings close their entries on it).
     std::function<void(AppHost&)> before_teardown;

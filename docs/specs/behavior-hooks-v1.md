@@ -262,6 +262,16 @@ mechanism: the option is a 1-based handler id, and a component with a callback o
 handler in a switch (a `CallbackPayload`, section 9.1, is read from the same behavior right after) (the owner passes `InputDispatchResult::accelerator_fired` after a dispatch). A value option is evaluated once at attach, not per pointer move: a behavior's options are
 component state, and the scene-driven `refresh` trigger is what covers interaction state.
 
+**Windowless capture.** `capture_frame` and `capture_sequence` bind behaviors when
+`CaptureOptions::bind_behaviors` is set, which `capture_behaviors(options, component)`
+(`tessera/app/capture_behaviors.hpp`) does. The rig binds after `configure_host`, calls
+`tick_behaviors` before every frame on its manual clock, runs the post-layout refresh as a window
+does, and detaches before `before_teardown`. `capture_frame` then runs up to
+`kCaptureSettleFrames` (8) extra frames while state changes are queued, so a chain of measured
+sizes is painted settled; this needs `CaptureOptions::scheduler`. Window services (title,
+clipboard, file dialogs, media, the device a `Lottie` element paints with) are absent. The
+`--capture` of a `tessera new` app and the gallery use it. Verified by `app_capture_behaviors`.
+
 ### 9.1 Callback payload
 
 A callback with a `payload` list is called with a `CallbackPayload` (`behavior.hpp`): up to four

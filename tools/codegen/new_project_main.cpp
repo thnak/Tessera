@@ -51,6 +51,7 @@ std::string main_source(const Options& options, bool library) {
     text += "#endif\n";
     text += "\n";
     text += "#include \"tessera/app/app_runtime.hpp\"\n";
+    text += "#include \"tessera/app/capture_behaviors.hpp\"\n";
     text += "#include \"tessera/app/mounted_app.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
     text += "#include \"tessera/diagnostics/memory.hpp\"\n";
@@ -300,6 +301,8 @@ std::string main_source(const Options& options, bool library) {
     text += "        shot.font_path = font;\n";
     text += "        shot.vector_bundles = options.vector_bundles;\n";
     text += "        shot.scheduler = &scheduler;\n";
+    // As in the window: `useElementSize` and the like measure in the captured frame.
+    text += "        tessera::app::capture_behaviors(shot, app);\n";
     if (library) {
         text += "        shot.configure_host = [](tessera::app::AppHost& host) { "
                 "configure_theme(host); };\n";
