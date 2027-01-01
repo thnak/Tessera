@@ -7,36 +7,33 @@
 
 #include "vulkan_internal.hpp"
 
+#include <memory>
+#include <utility>
+
 namespace tessera::rendering::vulkan {
 
 class VulkanComputePipeline final : public rhi::ComputePipeline {
 public:
     VulkanComputePipeline(VulkanDevice* owner, std::uint32_t epoch, VkDevice device,
-                          VkPipeline pipeline, VkPipelineLayout layout,
-                          VkDescriptorSetLayout set_layout, VkDescriptorPool pool,
-                          VkDescriptorSet set, std::uint32_t storage_buffer_count,
-                          std::uint32_t push_constant_size)
+                          std::shared_ptr<ComputeProgram> program, VkDescriptorPool pool,
+                          VkDescriptorSet set)
         : owner_(owner),
           epoch_(epoch),
           device_(device),
-          pipeline_(pipeline),
-          layout_(layout),
-          set_layout_(set_layout),
+          program_(std::move(program)),
           pool_(pool),
-          set_(set),
-          storage_buffer_count_(storage_buffer_count),
-          push_constant_size_(push_constant_size) {}
+          set_(set) {}
 
     ~VulkanComputePipeline() override;
 
     [[nodiscard]] std::uint32_t storage_buffer_count() const override {
-        return storage_buffer_count_;
+        return program_->storage_buffer_count;
     }
     [[nodiscard]] VkPipeline handle() const {
-        return pipeline_;
+        return program_->pipeline;
     }
     [[nodiscard]] VkPipelineLayout layout() const {
-        return layout_;
+        return program_->layout;
     }
     [[nodiscard]] VkDescriptorSet set() const {
         return set_;
@@ -45,20 +42,16 @@ public:
         return epoch_;
     }
     [[nodiscard]] std::uint32_t push_constant_size() const {
-        return push_constant_size_;
+        return program_->push_constant_size;
     }
 
 private:
     VulkanDevice* owner_ = nullptr;
     std::uint32_t epoch_ = 0;
     VkDevice device_ = VK_NULL_HANDLE;
-    VkPipeline pipeline_ = VK_NULL_HANDLE;
-    VkPipelineLayout layout_ = VK_NULL_HANDLE;
-    VkDescriptorSetLayout set_layout_ = VK_NULL_HANDLE;
+    std::shared_ptr<ComputeProgram> program_;
     VkDescriptorPool pool_ = VK_NULL_HANDLE;
     VkDescriptorSet set_ = VK_NULL_HANDLE;
-    std::uint32_t storage_buffer_count_ = 0;
-    std::uint32_t push_constant_size_ = 0;
 };
 
 } // namespace tessera::rendering::vulkan

@@ -5,6 +5,7 @@
 // Internal Vulkan device definition, included at the end of vulkan_internal.hpp (which supplies the
 // RHI wrapper classes, CommandResources, and InjectedDeviceFault). Do not include it directly.
 
+#include "vulkan_compute_program.hpp"
 #include "vulkan_pipeline_wrapper.hpp"
 #include "vulkan_texture_timer.hpp"
 
@@ -318,6 +319,9 @@ private:
     // RHI 1.18 (vulkan_compute.cpp): fills `compute_caps_` once `storage_buffer_capacity_` is
     // known.
     void probe_compute_capabilities(const VkPhysicalDeviceLimits& limits);
+    // The shared pipeline and layouts of `desc`, built on first use (vulkan_compute.cpp).
+    [[nodiscard]] std::shared_ptr<ComputeProgram>
+    compute_program(const rhi::ComputePipelineDesc& desc);
     // RHI 1.28 (vulkan_draw3d.cpp): fills `draw3d_caps_` from the physical device's format
     // features and sample counts.
     void probe_draw3d_capabilities();
@@ -395,6 +399,7 @@ private:
     VkDevice device_ = VK_NULL_HANDLE;
     VkQueue queue_ = VK_NULL_HANDLE;
     VkPipelineCache pipeline_cache_ = VK_NULL_HANDLE;
+    ComputeProgramCache compute_programs_;
     std::uint32_t queue_family_ = 0;
     VmaAllocator allocator_ = nullptr;
     // VK_EXT_memory_budget was enabled on this device generation (RHI 1.23 heap budgets).

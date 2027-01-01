@@ -177,7 +177,9 @@ renderer yet:
   returns the buffers and the pipeline set once the GPU is done. Buffers are pooled by capacity and
   bounded (`max_pooled_bytes`), a pipeline set is one per batch in flight (a compute pipeline owns its
   descriptor set, RHI 1.16, so a running batch's set cannot be rebound), and `warm()` builds sets at
-  startup (a set is about 2 ms of pipeline creation). Test: `path_raster_batch_gpu`.
+  startup (a set is about 2 ms of pipeline creation). The Vulkan backend shares the compiled pipeline
+  and its layouts between pipelines of one description (#1942), so a further set costs its descriptor
+  sets only; `warm()` stays eager because a lazy first build would compile on the frame path. Test: `path_raster_batch_gpu`.
 - `choose_raster_route` (`raster_route.hpp`): the CPU/GPU policy as a pure function (size line,
   bin-node bound), tested without a device.
 

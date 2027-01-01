@@ -21,28 +21,18 @@ constexpr std::uint32_t kMaxDispatchCount = 65535;
 } // namespace
 
 VulkanComputePipeline::~VulkanComputePipeline() {
-    const auto release = [this] {
-        if (pipeline_ != VK_NULL_HANDLE) {
-            vkDestroyPipeline(device_, pipeline_, nullptr);
-        }
-        if (layout_ != VK_NULL_HANDLE) {
-            vkDestroyPipelineLayout(device_, layout_, nullptr);
-        }
+    const bool destroyable = owner_ == nullptr || owner_->destroyable_epoch(epoch_);
+    if (destroyable) {
         if (pool_ != VK_NULL_HANDLE) {
             vkDestroyDescriptorPool(device_, pool_, nullptr); // frees the set with it
         }
-        if (set_layout_ != VK_NULL_HANDLE) {
-            vkDestroyDescriptorSetLayout(device_, set_layout_, nullptr);
-        }
-    };
-    if (owner_ != nullptr) {
-        if (owner_->destroyable_epoch(epoch_)) {
-            release();
-        }
-        owner_->resource_destroyed();
-        return;
+    } else {
+        program_->abandoned = true;
     }
-    release();
+    program_.reset(); // the last user destroys the shared objects, before the device may go
+    if (owner_ != nullptr) {
+        owner_->resource_destroyed();
+    }
 }
 
 // Core Vulkan 1.0 limits plus the 1.1 subgroup size, which is optional information (0 when absent).
@@ -72,26 +62,29 @@ void VulkanDevice::probe_compute_capabilities(const VkPhysicalDeviceLimits& limi
     compute_caps_.buffer_atomics = true;
 }
 
-std::unique_ptr<rhi::ComputePipeline>
-VulkanDevice::create_compute_pipeline(const rhi::ComputePipelineDesc& desc) {
-    require_ready("create_compute_pipeline");
-    if (storage_buffer_capacity_ == 0) {
-        throw std::runtime_error("create_compute_pipeline: this device has no storage buffers "
-                                 "(supports_compute() is false)");
+std::shared_ptr<ComputeProgram>
+VulkanDevice::compute_program(const rhi::ComputePipelineDesc& desc) {
+    const auto* words = reinterpret_cast<const std::uint32_t*>(desc.spirv);
+    const std::size_t word_count = desc.spirv_size / 4;
+    const std::lock_guard<std::mutex> lock(compute_programs_.mutex);
+    auto& entries = compute_programs_.entries;
+    std::erase_if(entries, [](const auto& entry) { return entry.expired(); });
+    for (const auto& entry : entries) {
+        const std::shared_ptr<ComputeProgram> program = entry.lock();
+        if (program != nullptr && program->epoch == epoch_ &&
+            program->storage_buffer_count == desc.storage_buffer_count &&
+            program->push_constant_size == desc.push_constant_size &&
+            std::equal(program->spirv.begin(), program->spirv.end(), words, words + word_count)) {
+            return program;
+        }
     }
-    if (desc.spirv == nullptr || desc.spirv_size == 0 || desc.spirv_size % 4 != 0) {
-        throw std::invalid_argument("create_compute_pipeline: SPIR-V is empty or not word-sized");
-    }
-    if (desc.storage_buffer_count == 0 ||
-        desc.storage_buffer_count > rhi::kMaxComputeStorageBuffers ||
-        desc.storage_buffer_count > storage_buffer_capacity_) {
-        throw std::invalid_argument("create_compute_pipeline: storage_buffer_count " +
-                                    std::to_string(desc.storage_buffer_count) + " is out of range");
-    }
-    if (desc.push_constant_size % 4 != 0 || desc.push_constant_size > 128) {
-        throw std::invalid_argument(
-            "create_compute_pipeline: push_constant_size must be a multiple of 4 and at most 128");
-    }
+
+    auto program = std::make_shared<ComputeProgram>(); // its destructor covers a partial build
+    program->spirv.assign(words, words + word_count);
+    program->epoch = epoch_;
+    program->storage_buffer_count = desc.storage_buffer_count;
+    program->push_constant_size = desc.push_constant_size;
+    program->device = device_;
 
     VkShaderModuleCreateInfo shader_info{};
     shader_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
@@ -121,12 +114,58 @@ VulkanDevice::create_compute_pipeline(const rhi::ComputePipelineDesc& desc) {
     set_layout_info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
     set_layout_info.bindingCount = desc.storage_buffer_count;
     set_layout_info.pBindings = bindings;
-    VkDescriptorSetLayout set_layout = VK_NULL_HANDLE;
-    check_vk(vkCreateDescriptorSetLayout(device_, &set_layout_info, nullptr, &set_layout),
+    check_vk(vkCreateDescriptorSetLayout(device_, &set_layout_info, nullptr, &program->set_layout),
              "vkCreateDescriptorSetLayout(compute)");
-    ScopeGuard set_layout_guard(
-        [&] { vkDestroyDescriptorSetLayout(device_, set_layout, nullptr); });
+    VkPushConstantRange push_range{};
+    push_range.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    push_range.offset = 0;
+    push_range.size = desc.push_constant_size;
+    VkPipelineLayoutCreateInfo layout_info{};
+    layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    layout_info.setLayoutCount = 1;
+    layout_info.pSetLayouts = &program->set_layout;
+    layout_info.pushConstantRangeCount = desc.push_constant_size > 0 ? 1U : 0U;
+    layout_info.pPushConstantRanges = desc.push_constant_size > 0 ? &push_range : nullptr;
+    check_vk(vkCreatePipelineLayout(device_, &layout_info, nullptr, &program->layout),
+             "vkCreatePipelineLayout(compute)");
 
+    VkComputePipelineCreateInfo pipeline_info{};
+    pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+    pipeline_info.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+    pipeline_info.stage.module = module;
+    pipeline_info.stage.pName = "main";
+    pipeline_info.layout = program->layout;
+    check_vk(vkCreateComputePipelines(device_, pipeline_cache_, 1, &pipeline_info, nullptr,
+                                      &program->pipeline),
+             "vkCreateComputePipelines");
+
+    entries.push_back(program);
+    return program;
+}
+
+std::unique_ptr<rhi::ComputePipeline>
+VulkanDevice::create_compute_pipeline(const rhi::ComputePipelineDesc& desc) {
+    require_ready("create_compute_pipeline");
+    if (storage_buffer_capacity_ == 0) {
+        throw std::runtime_error("create_compute_pipeline: this device has no storage buffers "
+                                 "(supports_compute() is false)");
+    }
+    if (desc.spirv == nullptr || desc.spirv_size == 0 || desc.spirv_size % 4 != 0) {
+        throw std::invalid_argument("create_compute_pipeline: SPIR-V is empty or not word-sized");
+    }
+    if (desc.storage_buffer_count == 0 ||
+        desc.storage_buffer_count > rhi::kMaxComputeStorageBuffers ||
+        desc.storage_buffer_count > storage_buffer_capacity_) {
+        throw std::invalid_argument("create_compute_pipeline: storage_buffer_count " +
+                                    std::to_string(desc.storage_buffer_count) + " is out of range");
+    }
+    if (desc.push_constant_size % 4 != 0 || desc.push_constant_size > 128) {
+        throw std::invalid_argument(
+            "create_compute_pipeline: push_constant_size must be a multiple of 4 and at most 128");
+    }
+
+    const std::shared_ptr<ComputeProgram> program = compute_program(desc);
     VkDescriptorPoolSize pool_size{};
     pool_size.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     pool_size.descriptorCount = desc.storage_buffer_count;
@@ -145,47 +184,15 @@ VulkanDevice::create_compute_pipeline(const rhi::ComputePipelineDesc& desc) {
     allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     allocate.descriptorPool = pool;
     allocate.descriptorSetCount = 1;
-    allocate.pSetLayouts = &set_layout;
+    allocate.pSetLayouts = &program->set_layout;
     VkDescriptorSet set = VK_NULL_HANDLE;
     check_vk(vkAllocateDescriptorSets(device_, &allocate, &set),
              "vkAllocateDescriptorSets(compute)");
 
-    VkPushConstantRange push_range{};
-    push_range.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    push_range.offset = 0;
-    push_range.size = desc.push_constant_size;
-    VkPipelineLayoutCreateInfo layout_info{};
-    layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    layout_info.setLayoutCount = 1;
-    layout_info.pSetLayouts = &set_layout;
-    layout_info.pushConstantRangeCount = desc.push_constant_size > 0 ? 1U : 0U;
-    layout_info.pPushConstantRanges = desc.push_constant_size > 0 ? &push_range : nullptr;
-    VkPipelineLayout layout = VK_NULL_HANDLE;
-    check_vk(vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout),
-             "vkCreatePipelineLayout(compute)");
-    ScopeGuard layout_guard([&] { vkDestroyPipelineLayout(device_, layout, nullptr); });
-
-    VkComputePipelineCreateInfo pipeline_info{};
-    pipeline_info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-    pipeline_info.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    pipeline_info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-    pipeline_info.stage.module = module;
-    pipeline_info.stage.pName = "main";
-    pipeline_info.layout = layout;
-    VkPipeline pipeline = VK_NULL_HANDLE;
-    check_vk(
-        vkCreateComputePipelines(device_, pipeline_cache_, 1, &pipeline_info, nullptr, &pipeline),
-        "vkCreateComputePipelines");
-    ScopeGuard pipeline_guard([&] { vkDestroyPipeline(device_, pipeline, nullptr); });
-
     resource_created();
-    auto result = std::make_unique<VulkanComputePipeline>(
-        this, epoch_, device_, pipeline, layout, set_layout, pool, set, desc.storage_buffer_count,
-        desc.push_constant_size);
-    pipeline_guard.dismiss();
-    layout_guard.dismiss();
+    auto result =
+        std::make_unique<VulkanComputePipeline>(this, epoch_, device_, program, pool, set);
     pool_guard.dismiss();
-    set_layout_guard.dismiss();
     return result;
 }
 
