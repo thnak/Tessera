@@ -2,7 +2,7 @@
 
 // `DatePicker`, a date field with a calendar popup of the Instrument library
 // (docs/specs/components/DatePicker.md). The field is a bordered row: by default a `button` named by
-// `label` showing the ISO date `yyyy-mm-dd` or `placeholder`; with `typeable` a `TextInput` named
+// `label` showing the ISO date `yyyy-mm-dd` (`dd/mm/yyyy` with `dayFirst`) or `placeholder`; with `typeable` a `TextInput` named
 // `label` that takes a typed `yyyymmdd` (shown the same way) plus a separate "open calendar" button. Either way a
 // `Calendar` (Calendar.tsx) opens in a declarative `<Overlay>` (ADR-081) anchored under the row: focus
 // moves into the popup, Escape or a press outside closes it and focus returns to the row, picking a
@@ -52,6 +52,7 @@ export type DatePickerProps = {
   presetDays?: int[];
   presetsPlacement?: string;
   presetsLabel?: string;
+  dayFirst?: boolean;
   disabled?: boolean;
   onChange?: (value: int) => void;
 };
@@ -95,6 +96,7 @@ export function DatePicker({
   presetDays = [],
   presetsPlacement = "start",
   presetsLabel = "Presets",
+  dayFirst = false,
   disabled = false,
   onChange,
 }: DatePickerProps) {
@@ -110,6 +112,7 @@ export function DatePicker({
   const m = toInt(floor(rest / 100));
   const d = rest - 100 * m;
   const iso = `${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}`;
+  const dmy = `${d < 10 ? "0" : ""}${d}/${m < 10 ? "0" : ""}${m}/${y}`;
   const text = draft.trim();
   const tkey = parseIntOr(text, 0);
   const ty = toInt(floor(tkey / 10000));
@@ -167,7 +170,7 @@ export function DatePicker({
             className="tdp-trigger tdp-field"
             onClick={() => !disabled && setOpen(!open)}
           >
-            <Text className="tdp-value">{current > 0 ? iso : placeholder}</Text>
+            <Text className="tdp-value">{current > 0 ? (dayFirst ? dmy : iso) : placeholder}</Text>
             <Text aria-hidden={true} className="tdp-glyph">v</Text>
           </View>
         )}

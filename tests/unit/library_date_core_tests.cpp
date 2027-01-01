@@ -80,6 +80,7 @@ int main() {
     if (const ir::Component* picker = find_component(*result, "DatePicker")) {
         check(has_prop(*picker, "typeable", "bool"), "DatePicker typeable is a bool");
         check(has_prop(*picker, "clearable", "bool"), "DatePicker clearable is a bool");
+        check(has_prop(*picker, "dayFirst", "bool"), "DatePicker dayFirst is a bool");
         check(has_prop(*picker, "presetLabels", "list<string>"),
               "DatePicker presetLabels is a string list");
         check(has_prop(*picker, "presetDays", "list<int>"), "DatePicker presetDays is an int list");

@@ -17,7 +17,7 @@ verified_by: [library_date_core, library_calendar_toast, date_core_math (typed p
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `placeholder`, `value`, `defaultValue`, `controlled`, `today`, `min`, `max`, `firstDay`, `months`, `showWeekNumbers`, `markedDays`, `disabledDays`, `weekdays`, `monthNames`, `typeable`, `clearable`, `clearLabel`, `openLabel`, `invalidMessage`, `rangeMessage`, `presetLabels`, `presetDays`, `presetsPlacement`, `presetsLabel`, `disabled`, `onChange` | section 3 |
+| Props | `label`, `placeholder`, `value`, `defaultValue`, `controlled`, `today`, `min`, `max`, `firstDay`, `months`, `showWeekNumbers`, `markedDays`, `disabledDays`, `weekdays`, `monthNames`, `typeable`, `clearable`, `clearLabel`, `openLabel`, `invalidMessage`, `rangeMessage`, `presetLabels`, `presetDays`, `presetsPlacement`, `presetsLabel`, `dayFirst`, `disabled`, `onChange` | section 3 |
 | Behavior | Field opens a popup, a pick sets the date and closes it; typed text, Clear, presets | FR1 to FR10 |
 | Overlay | `<Overlay layer="overlay" anchor={field}>` (ADR-081), focus into the popup | FR2, FR3 |
 | Accessibility | Named button (or textbox and button) with `aria-expanded`, popup is a named `dialog`, errors are alerts | AR1 to AR5 |
@@ -41,6 +41,7 @@ Own props:
 | `placeholder` | string | "Select a date" | Shown when the value is 0 (the button text, or the input placeholder) |
 | `value`, `defaultValue`, `controlled` | int, int, bool | 0, 0, false | As Rating |
 | `typeable` | bool | false | A text input (`yyyymmdd`, eight digits) plus an open-calendar button, instead of one button |
+| `dayFirst` | bool | false | The button form shows `dd/mm/yyyy` in place of `yyyy-mm-dd`; the typed input is not affected |
 | `clearable` | bool | false | A Clear button while a date is set (or text is typed) |
 | `clearLabel`, `openLabel` | string | "Clear date", "Open calendar" | Button names |
 | `invalidMessage` | string | "Enter a date as yyyymmdd" | Alert for text that is not a date |
@@ -78,7 +79,7 @@ In TSX the page component takes the keys as props (or a state seeded from the na
 
 | Id | Rule | Reason |
 |---|---|---|
-| FR1 | The field MUST show `yyyy-mm-dd` of the date, or `placeholder` when 0. | Locale-neutral text |
+| FR1 | The field MUST show `yyyy-mm-dd` of the date (`dd/mm/yyyy` with `dayFirst`, button form), or `placeholder` when 0. | Locale-neutral by default |
 | FR2 | A click, Enter or Space on the button (the open button when `typeable`) MUST toggle the popup; disabled MUST NOT. ArrowDown in the field opens it. | Button contract |
 | FR3 | The popup MUST be an overlay-layer entry under the field (side bottom, align start, gap 4) that takes focus on open; Escape or a press outside MUST close it and the host MUST return focus to the field. | Host dismiss rules |
 | FR4 | Picking a day or a preset MUST set the date (uncontrolled), call `onChange` if it changed, and close the popup, also when the same day is picked. | `onPick` |

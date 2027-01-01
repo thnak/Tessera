@@ -9461,6 +9461,7 @@ component packages/tessera-ui/DatePicker.tsx DatePicker
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearLabel
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearable
 prop packages/tessera-ui/DatePicker.tsx DatePicker.controlled
+prop packages/tessera-ui/DatePicker.tsx DatePicker.dayFirst
 prop packages/tessera-ui/DatePicker.tsx DatePicker.defaultValue
 prop packages/tessera-ui/DatePicker.tsx DatePicker.disabled
 prop packages/tessera-ui/DatePicker.tsx DatePicker.disabledDays
