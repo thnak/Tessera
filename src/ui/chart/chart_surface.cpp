@@ -19,206 +19,6 @@ namespace tessera::ui::chart {
 
 namespace rhi = tessera::rendering::rhi;
 
-namespace {
-
-class SparklineSource final : public ChartSurface::Source {
-public:
-    SparklineSource(path::PathRasterizer& rasterizer, const SparklineConfig& config)
-        : raster_(rasterizer, config) {}
-    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
-        return raster_.update(rings.front());
-    }
-    void invalidate() noexcept override {
-        raster_.invalidate();
-    }
-    const std::uint8_t* pixels() const noexcept override {
-        return raster_.pixels().data();
-    }
-    std::uint32_t width() const noexcept override {
-        return raster_.width();
-    }
-    std::uint32_t height() const noexcept override {
-        return raster_.height();
-    }
-    ChartRasterQuads quads() const noexcept override {
-        return make_chart_raster_quads(raster_.width(), 0);
-    }
-
-private:
-    SparklineRaster raster_;
-};
-
-class LineSource final : public ChartSurface::Source {
-public:
-    LineSource(path::PathRasterizer& rasterizer, const LineChartConfig& config)
-        : raster_(rasterizer, config) {}
-    // Only the initial reveal animates; every appended sample shows at once (line_chart.hpp).
-    bool advance(double dt_ms) override {
-        return raster_.advance(dt_ms);
-    }
-    bool animating() const noexcept override {
-        return raster_.animating();
-    }
-    void set_reduced_motion(bool reduced) override {
-        raster_.set_reduced_motion(reduced);
-    }
-    float opacity() const noexcept override {
-        return raster_.opacity();
-    }
-    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
-        return raster_.update(rings);
-    }
-    void invalidate() noexcept override {
-        raster_.invalidate();
-    }
-    const std::uint8_t* pixels() const noexcept override {
-        return raster_.pixels().data();
-    }
-    std::uint32_t width() const noexcept override {
-        return raster_.width();
-    }
-    std::uint32_t height() const noexcept override {
-        return raster_.height();
-    }
-    ChartRasterQuads quads() const noexcept override {
-        return raster_.quads();
-    }
-
-private:
-    LineChartRaster raster_;
-};
-
-class PieSource final : public ChartSurface::Source {
-public:
-    PieSource(path::PathRasterizer& rasterizer, const PieChartConfig& config)
-        : raster_(rasterizer, config),
-          values_(config.colors.size(), 0.0f) {}
-    bool advance(double dt_ms) override {
-        return raster_.advance(dt_ms);
-    }
-    bool animating() const noexcept override {
-        return raster_.animating();
-    }
-    void set_reduced_motion(bool reduced) override {
-        raster_.set_reduced_motion(reduced);
-    }
-    bool set_hover_point(path::PointF point) override {
-        return raster_.set_hover_point(point);
-    }
-    bool clear_hover() override {
-        return raster_.clear_hover();
-    }
-    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
-        read(rings);
-        return raster_.update(values_);
-    }
-    void invalidate() noexcept override {
-        raster_.invalidate();
-    }
-    const std::uint8_t* pixels() const noexcept override {
-        return raster_.pixels().data();
-    }
-    std::uint32_t width() const noexcept override {
-        return raster_.width();
-    }
-    std::uint32_t height() const noexcept override {
-        return raster_.height();
-    }
-    ChartRasterQuads quads() const noexcept override {
-        return make_chart_raster_quads(raster_.width(), 0);
-    }
-    std::string describe(std::span<const ChartSeriesRing> rings) const override {
-        std::vector<float> values(rings.size(), 0.0f);
-        double total = 0.0;
-        for (std::size_t i = 0; i < rings.size(); ++i) {
-            const float v = rings[i].empty() ? 0.0f : rings[i].newest().value;
-            values[i] = (std::isfinite(v) && v > 0.0f) ? v : 0.0f;
-            total += values[i];
-        }
-        if (!(total > 0.0)) {
-            return "no data";
-        }
-        const auto& labels = raster_.config().labels;
-        std::string text;
-        for (std::size_t i = 0; i < values.size(); ++i) {
-            if (!text.empty()) {
-                text += "; ";
-            }
-            const std::string name = i < labels.size() && !labels[i].empty()
-                                         ? labels[i]
-                                         : std::format("slice {}", i + 1);
-            text += std::format("{}: {:g} ({:.0f}%)", name, values[i], 100.0 * values[i] / total);
-        }
-        return text;
-    }
-
-private:
-    void read(std::span<const ChartSeriesRing> rings) noexcept {
-        for (std::size_t i = 0; i < rings.size() && i < values_.size(); ++i) {
-            values_[i] = rings[i].empty() ? 0.0f : rings[i].newest().value;
-        }
-    }
-
-    PieChartRaster raster_;
-    std::vector<float> values_;
-};
-
-class OptionsSource final : public ChartSurface::Source {
-public:
-    OptionsSource(path::PathRasterizer& rasterizer, const OptionsChartConfig& config)
-        : raster_(rasterizer, config) {}
-    ChartRasterUpdate update(std::span<const ChartSeriesRing>) override {
-        return raster_.update();
-    }
-    void invalidate() noexcept override {
-        raster_.invalidate();
-    }
-    const std::uint8_t* pixels() const noexcept override {
-        return raster_.pixels().data();
-    }
-    std::uint32_t width() const noexcept override {
-        return raster_.width();
-    }
-    std::uint32_t height() const noexcept override {
-        return raster_.height();
-    }
-    ChartRasterQuads quads() const noexcept override {
-        return make_chart_raster_quads(raster_.width(), 0);
-    }
-    std::string describe(std::span<const ChartSeriesRing>) const override {
-        return describe_options_chart(raster_.spec());
-    }
-    bool set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) override {
-        return raster_.set_spec(spec, diagnostics);
-    }
-    bool advance(double dt_ms) override {
-        return raster_.advance(dt_ms);
-    }
-    bool animating() const noexcept override {
-        return raster_.animating();
-    }
-    void set_reduced_motion(bool reduced) override {
-        raster_.set_reduced_motion(reduced);
-    }
-    bool set_hover_point(path::PointF point) override {
-        return raster_.set_hover_point(point);
-    }
-    bool clear_hover() override {
-        return raster_.clear_hover();
-    }
-    const OptionsChartRaster* options_raster() const noexcept override {
-        return &raster_;
-    }
-    bool set_overlay(const ChartOverlayModel& model) override {
-        return raster_.set_overlay(model);
-    }
-
-private:
-    OptionsChartRaster raster_;
-};
-
-} // namespace
-
 ChartSurface::ChartSurface(std::size_t series_capacity, std::size_t series_count, std::string label)
     : label_(std::move(label)) {
     rings_.reserve(series_count);
@@ -235,7 +35,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_sparkline(rhi::Device& device,
                                                            std::size_t series_capacity,
                                                            std::string label) {
     std::unique_ptr<ChartSurface> surface(new ChartSurface(series_capacity, 1, std::move(label)));
-    surface->source_ = std::make_unique<SparklineSource>(rasterizer, config);
+    surface->source_ = make_sparkline_source(rasterizer, config);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
@@ -249,7 +49,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_line(rhi::Device& device,
                                                       std::string label) {
     std::unique_ptr<ChartSurface> surface(
         new ChartSurface(series_capacity, 1 + config.extra_series.size(), std::move(label)));
-    surface->source_ = std::make_unique<LineSource>(rasterizer, config);
+    surface->source_ = make_line_source(rasterizer, config);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
@@ -272,7 +72,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_pie(rhi::Device& device,
                                                      std::string label) {
     std::unique_ptr<ChartSurface> surface(
         new ChartSurface(1, config.colors.size(), std::move(label)));
-    surface->source_ = std::make_unique<PieSource>(rasterizer, config);
+    surface->source_ = make_pie_source(rasterizer, config);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
@@ -284,7 +84,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
                                                          const OptionsChartConfig& config,
                                                          std::string label) {
     std::unique_ptr<ChartSurface> surface(new ChartSurface(1, 0, std::move(label)));
-    surface->source_ = std::make_unique<OptionsSource>(rasterizer, config);
+    surface->source_ = make_options_source(rasterizer, config);
     surface->interaction_ = std::make_unique<ChartInteraction>(config.spec);
     surface->interaction_->set_text_context(config.text);
     if (!surface->create_texture(device)) {
@@ -367,6 +167,20 @@ bool ChartSurface::create_texture(rhi::Device& device) noexcept {
     ++stats_.texture_creations;
     source_->invalidate();
     return true;
+}
+
+bool ChartSurface::resize(rhi::Device& device, std::uint32_t width, std::uint32_t height) noexcept {
+    if (width == source_->width() && height == source_->height()) {
+        return true;
+    }
+    try {
+        if (width == 0 || height == 0 || !source_->resize(width, height)) {
+            return false;
+        }
+    } catch (const std::exception&) {
+        return false; // the raster refused the size: the old one is kept
+    }
+    return recreate_texture(device);
 }
 
 bool ChartSurface::recreate_texture(rhi::Device& device) noexcept {

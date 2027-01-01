@@ -70,6 +70,7 @@ add_library(tessera_chart STATIC
     chart_time_input.cpp
     chart_time_view.cpp
     chart_surface.cpp
+    chart_surface_sources.cpp
     chart_tooltip.cpp
     chart_viewport.cpp
     chart_window.cpp
