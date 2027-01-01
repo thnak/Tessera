@@ -161,9 +161,7 @@ table answers `Platform::displays()`. The app driver (`src/app/window_lifecycle.
 metrics snapshot per tick, follows a refresh change through the pacer's rate-change path and
 re-reads topology when an event says it is stale. The synthetic injector is
 `include/tessera/hal/synthetic_events.hpp` (`SyntheticEventInjector`). Evidence: `os_event`,
-`os_event_display`, `window_win32`/`window_x11`/`window_wayland*`.
-Under Windows Dynamic Refresh Rate `refresh_hz` is the signal rate (`window_refresh_win.*`), not
-the virtualized 60 Hz `EnumDisplaySettings` answers, so the pacer does not cap presents at 60.
+`os_event_display`, `window_win32`/`window_x11`/`window_wayland*`. Windows DRR: `refresh_hz` is the signal rate.
 
 ### 2.2 OS appearance and process system events
 
