@@ -53,15 +53,17 @@ public:
     // True when `z_index()` is non-zero. Sibling walks test this first: when no child has one, the
     // stacking order is plain child order and the values are never read.
     [[nodiscard]] bool has_z_index() const;
-
-    // Horizontal `position: sticky` (CSS `left`/`right` in px, NaN is `auto`), written by
-    // paint::sync_scene_style. The node's box shifts inside its containing block so that it stays
-    // that far inside the scrollport of the nearest horizontally scrolling ancestor; `bounds()`
-    // is the shifted box, so paint, hit testing and accessibility follow. `resolve_sticky`
-    // recomputes the shift; the scroll setters and the layout apply call it (`sticky.hpp`).
-    void set_sticky_x(float left, float right);
-    [[nodiscard]] bool sticky_x() const;
-    void resolve_sticky();
+    // `position: sticky`, set by `sticky::set` (and on the component hosts around a sticky box by
+    // the style sync). A sticky node also answers `has_z_index()`, so sibling walks order it above
+    // in-flow siblings (z_order.hpp).
+    [[nodiscard]] bool sticky() const;
+    void set_sticky(bool sticky);
+    // The shift `sticky.cpp` holds the box at. `set_bounds` is given flow boxes and adds it, so
+    // `bounds()` is the stuck box for paint, hit testing and accessibility. Marks nothing: the
+    // `set_bounds` that follows does.
+    [[nodiscard]] float sticky_shift_x() const;
+    [[nodiscard]] float sticky_shift_y() const;
+    void set_sticky_shift(float x, float y);
 
     // How far this node paints beyond its border box (see `PaintOutsets`).
     void set_paint_outsets(const PaintOutsets& outsets);

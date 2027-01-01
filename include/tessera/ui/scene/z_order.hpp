@@ -5,6 +5,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -41,13 +42,17 @@ template<typename Fn> bool for_each_by_z(const ChildList& children, bool descend
         return false;
     }
 
+    // A sticky node is positioned: it stacks above in-flow siblings of the same z-index.
+    const auto level_of = [](const Node& child) {
+        return static_cast<std::int64_t>(child.z_index()) * 2 + (child.sticky() ? 1 : 0);
+    };
     bool have_previous = false;
-    int previous = 0;
+    std::int64_t previous = 0;
     for (;;) {
         bool found = false;
-        int level = 0;
+        std::int64_t level = 0;
         for (const auto& child : children) {
-            const int z = child->z_index();
+            const std::int64_t z = level_of(*child);
             if (have_previous && (descending ? z >= previous : z <= previous)) {
                 continue;
             }
@@ -61,13 +66,13 @@ template<typename Fn> bool for_each_by_z(const ChildList& children, bool descend
         }
         if (descending) {
             for (auto it = children.rbegin(); it != children.rend(); ++it) {
-                if ((*it)->z_index() == level && fn(**it)) {
+                if (level_of(**it) == level && fn(**it)) {
                     return true;
                 }
             }
         } else {
             for (const auto& child : children) {
-                if (child->z_index() == level && fn(*child)) {
+                if (level_of(*child) == level && fn(*child)) {
                     return true;
                 }
             }

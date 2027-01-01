@@ -432,8 +432,9 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     }
 
     // Insets: physical + logical, auto kept distinct (an auto start/end inset overrides its
-    // physical partner, as the old engine's Style does).
-    {
+    // physical partner, as the old engine's Style does). A sticky box's insets are not offsets:
+    // it lays out in flow and the scroll pass applies them (scene/sticky.hpp).
+    if (!position.is("sticky")) {
         Length inset_edges[6];
         for (std::size_t i = 0; i < 6; ++i) {
             const std::optional<Length> length =
@@ -445,12 +446,6 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
         out.inset_top = insets.top;
         out.inset_right = insets.right;
         out.inset_bottom = insets.bottom;
-        // A sticky box keeps its flow position: `left`/`right` are scroll thresholds that the
-        // scene resolves (ui::resolve_sticky_subtree), not a relative offset.
-        if (position.is("sticky")) {
-            out.inset_left = Length{};
-            out.inset_right = Length{};
-        }
     }
 
     out.row_gap = limit_length(typed_length(computed, "row-gap", element_viewport));

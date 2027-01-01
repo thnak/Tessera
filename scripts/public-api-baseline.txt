@@ -7819,8 +7819,13 @@ function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_sc
 constant include/tessera/ui/scene/static_selection.hpp tessera::ui::kMaxStaticSelectionSegments
 
 header include/tessera/ui/scene/sticky.hpp
-function include/tessera/ui/scene/sticky.hpp tessera::ui::has_sticky_nodes
-function include/tessera/ui/scene/sticky.hpp tessera::ui::resolve_sticky_subtree
+struct include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::Inset
+struct include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::Insets
+function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::forget
+function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::scrolled
+function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::set
+function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::size
+function include/tessera/ui/scene/sticky.hpp tessera::ui::sticky::update_under
 
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap

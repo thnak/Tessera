@@ -26,7 +26,6 @@
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
-#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -88,18 +87,6 @@ bool is_keyword(const style::ComputedStyle& style, style::PropertyId id, style::
     return value != nullptr && *value == text;
 }
 
-// `position: sticky` with a px `left`/`right` (ui/scene/sticky.hpp). Anything else is `auto`.
-void sync_sticky(Node& node, const style::ComputedStyle& style) {
-    constexpr float kAuto = std::numeric_limits<float>::quiet_NaN();
-    float left = kAuto;
-    float right = kAuto;
-    if (is_keyword(style, style::PropertyId::Position, style::Keyword::Sticky, "sticky")) {
-        left = detail::typed_px_length_or_number(style, style::PropertyId::Left).value_or(kAuto);
-        right = detail::typed_px_length_or_number(style, style::PropertyId::Right).value_or(kAuto);
-    }
-    node.set_sticky_x(left, right);
-}
-
 // A sticky box stacks above the in-flow boxes it slides over, and a component host
 // (`display: contents`, no box of its own) around it stacks with it among its siblings. Read
 // from the host's style before its children are synced: `resolve` may reuse the storage.
@@ -116,16 +103,19 @@ HostStacking host_stacking(const style::ComputedStyle& style) {
 }
 
 void lift_sticky_host(Node& node, const HostStacking& stacking) {
-    if (!stacking.host || !has_sticky_nodes()) {
+    // A host flagged earlier is revisited even when the last sticky box is gone.
+    if (!stacking.host || (sticky::size() == 0 && !node.sticky())) {
         return;
     }
     int z_index = stacking.z_index;
+    bool lifted = false;
     for (const auto& child : node.live_children()) {
-        const bool host = child->bounds().width == 0.0f && child->bounds().height == 0.0f;
-        if (child->sticky_x() || (host && child->z_index() > 0)) {
+        if (child->sticky()) {
+            lifted = true;
             z_index = std::max(z_index, child->z_index());
         }
     }
+    node.set_sticky(lifted);
     node.set_z_index(z_index);
 }
 
@@ -216,11 +206,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // the node here, so a window honours them, not only the tests that call the sync directly.
     (void)style_apply::apply_scroll_style(node, style);
 
-    sync_sticky(node, style);
-    int z_index = z_index_value(style);
-    if (z_index == 0 && node.sticky_x()) {
-        z_index = 1; // positioned boxes paint above their in-flow siblings
-    }
+    const int z_index = z_index_value(style);
     if (z_index != node.z_index()) {
         node.set_z_index(z_index);
         ++result.changed_z_index;
@@ -417,7 +403,7 @@ SceneStyleSyncResult sync_scene_style_scoped(StyleProvider& styles,
         // Only the subtree refold is owed here: the ancestor's own style and box are unchanged, so
         // its z-index/transform/outsets are already applied. Re-running the full sync would be
         // correct but would re-derive what the memo already proves.
-        if (has_sticky_nodes()) {
+        if (sticky::size() != 0) {
             lift_sticky_host(*ancestor, host_stacking(styles.resolve(*ancestor)));
         }
         fold_subtree(*ancestor,

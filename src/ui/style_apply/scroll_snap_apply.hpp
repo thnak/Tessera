@@ -4,7 +4,10 @@
 
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/scroll_snap.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
+
+#include <optional>
 
 namespace tessera::ui::style_apply {
 
@@ -26,5 +29,10 @@ struct SnapInputs {
 // when a record changed, so a caller that memoises "already applied" can tell a change from no
 // change.
 bool apply_scroll_snap_inputs(Node& node, const SnapInputs& inputs);
+
+// The insets of a `position: sticky` style, or nothing for any other position
+// (include/tessera/ui/scene/sticky.hpp).
+[[nodiscard]] std::optional<sticky::Insets>
+resolve_sticky_insets(const style::ComputedStyle& style);
 
 } // namespace tessera::ui::style_apply

@@ -93,12 +93,9 @@ const NodeClip& NodeGeometryApi::clip_shape() const {
 void NodeGeometryApi::set_bounds(const rhi::Rect& bounds) {
     Node& self = node();
     rhi::Rect next = bounds;
-    // A sticky node is given its flow box; it keeps the shift until the next resolve (sticky.cpp).
-    if (NodePlacement* placed = self.parts_->find<NodePlacement>();
-        placed != nullptr && placed->sticky_x()) {
-        placed->set_sticky_position(bounds.x, placed->sticky_shift());
-        next.x += placed->sticky_shift();
-    }
+    // A sticky node is given its flow box and keeps its shift (sticky.cpp).
+    next.x += self.sticky_shift_x();
+    next.y += self.sticky_shift_y();
     if (same_rect(self.bounds_, next)) {
         return;
     }
@@ -144,7 +141,7 @@ void NodeGeometryApi::set_z_index(int z_index) {
     if (!changed) {
         return;
     }
-    self.hints_.set_has_z_index(z_index != 0);
+    self.hints_.set_has_z_index(z_index != 0 || self.peek<NodePlacement>().sticky());
     self.mark_dirty(Dirty::Paint | Dirty::Render);
 }
 

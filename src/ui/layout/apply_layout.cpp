@@ -197,9 +197,7 @@ LayoutApplyResult apply_impl(const LayoutResult& result, Node& root,
     BoxIndex boxes(result, ordered);
     LayoutApplyResult applied;
     apply_node(root, boxes, 0.0f, 0.0f, applied, resized, false);
-    if (has_sticky_nodes()) {
-        resolve_sticky_subtree(root); // needs every box in place
-    }
+    sticky::update_under(root); // needs every box in place
     if (result.boxes.size() > boxes.matched()) {
         applied.extra = result.boxes.size() - boxes.matched();
     }
@@ -290,9 +288,7 @@ LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
     if (!walk.ok || walk.next != result.changed.size()) {
         return apply_layout(result, root, resized); // the full apply heals whatever was missed
     }
-    if (has_sticky_nodes()) {
-        resolve_sticky_subtree(root);
-    }
+    sticky::update_under(root);
     return walk.applied;
 }
 

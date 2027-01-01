@@ -80,8 +80,8 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 | FR7 | `loading` MUST show the loading overlay over the body and set `aria-busy`; `total === 0` and not loading MUST show the empty overlay. | Two distinct empty-ish states. |
 | FR8 | With `pageSize` above 0 the footer MUST show "first-last of total" and a `Pagination` of `ceil(total / pageSize)` pages; `onPageChange(page)` is the only output. | Client paging slices the caller's list; server paging fetches. |
 | FR9 | A virtualized body MUST realize only the window of rows (virtualization-v1); selection and focus targets in unrealized rows belong to the models. | O(window) nodes. |
-| FR10 | With `scroll` the header MUST stay outside the scroll container, so it does not move while the body scrolls. | The sticky header, without a `position: sticky` engine feature. |
-| FR13 | Inside a `DataGridScroll` the header and the body MUST scroll sideways together, and the select column and every pinned cell MUST stay in view over the cells scrolled under them, painted and hit above them. A pinned cell never leaves its row. | Pinned columns, by horizontal `position: sticky`. |
+| FR10 | With `scroll` the header MUST stay outside the scroll container, so it does not move while the body scrolls. | The sticky header, without using `position: sticky`. |
+| FR13 | Inside a `DataGridScroll` the header and the body MUST scroll sideways together, and the select column and every pinned cell MUST stay in view over the cells scrolled under them, painted and hit above them. A pinned cell never leaves its row. | Pinned columns, by `position: sticky`. |
 | FR11 | A reorder MUST be the caller applying `onMove(delta)` with `ColumnLayout::move_by`; a column MUST NOT cross a pin edge; the head cell and the body cells of a column MUST be rendered in the same order. | One order state. |
 | FR12 | Inline editing MUST be one cell at a time named by row id and column (`EditSession`); Enter MUST commit, Escape MUST cancel, and the editor MUST keep its own arrow keys. | An edit survives a sort under it. |
 | AV1 | A theme may change colors, spacing, glyphs and the two row heights; it may not change roles or the controlled contract. | Behavior is layout. |
@@ -179,5 +179,5 @@ record props exist.
 - DEC1 ([ADR-109](../../../decisions/ADR-109-data-grid.md)): controlled parts plus plain C++ models, no `DataGrid<T>`.
 - DEC2: client paging uses an eager body (a page is small); a `VirtualList` source cannot be derived, so a long scrolling grid does not page.
 - DEC3 (ADR-109 update): the grid uses `grid`/`gridcell` tokens that alias the table roles; cell navigation is a `focusGroup="grid"` engine mode, not a model the TSX calls.
-- DEC4: the sticky header is structural (the header sits outside the scroll container), because the engine lays `position: sticky` out as `relative`.
+- DEC4: the sticky header is structural (the header sits outside the scroll container), chosen when the engine laid `position: sticky` out as `relative`.
 - Open: a numeric `ceil` helper is spelled `floor((a + b - 1) / b)` because the expression language has no integer division.

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// Horizontal `position: sticky`: the shift a scroller puts on a sticky box, what keeps it inside
-// its containing block, and that paint order, hit testing and a relayout follow (issue #1909).
+// `position: sticky` sideways, over hand-built boxes: the shift a scroller puts on a sticky box,
+// what keeps it inside its containing block, and that paint order, hit testing and a relayout
+// follow (issue #1909).
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
@@ -85,7 +86,7 @@ bool pinned_cells() {
 
     bool ok = expect(near(start.world_bounds().x, 0), "the start cell is in place unscrolled") &&
               expect(near(end.world_bounds().x, 100), "the end cell is held at the right edge") &&
-              expect(start.z_index() == 1 && start_host.z_index() == 1,
+              expect(start.sticky() && start_host.sticky(),
                      "a sticky cell and its host stack above their siblings");
 
     (void)scroller.set_scroll_offset(150, 0);
@@ -97,7 +98,7 @@ bool pinned_cells() {
 
     // A relayout hands the node its flow box again; the shift survives it.
     start.set_bounds({0, 0, 100, 40});
-    tessera::ui::resolve_sticky_subtree(root);
+    tessera::ui::sticky::update_under(root);
     ok = expect(near(start.bounds().x, 150), "a relayout keeps the cell stuck") && ok;
 
     (void)scroller.set_scroll_offset(300, 0);
@@ -105,12 +106,12 @@ bool pinned_cells() {
 
     // The containing block (the row, not the empty host) ends the stickiness.
     row.set_bounds({0, 0, 150, 40});
-    tessera::ui::resolve_sticky_subtree(root);
+    tessera::ui::sticky::update_under(root);
     ok = expect(near(start.bounds().x, 50), "a sticky box never leaves its containing block") && ok;
 
     styles.set(5, styled({{"position", "static"}, {"left", "0px"}}));
     (void)tessera::ui::paint::sync_scene_style(root, styles);
-    return expect(near(start.bounds().x, 0) && !start.sticky_x() && start_host.z_index() == 0,
+    return expect(near(start.bounds().x, 0) && !start.sticky() && !start_host.sticky(),
                   "unpinning restores the flow box and the stacking") &&
            ok;
 }
