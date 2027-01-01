@@ -7,9 +7,10 @@ Status: implemented. Text stack: [text.md](text.md); decision: [ADR-006](../../d
 An app registers faces where it already does: `WindowOptions::font_path` and `extra_font_paths`
 (or `font_data`), the same fields of `CaptureOptions` and `DeviceOptions`, and the web driver's
 `font_paths`. Each file carries its own family name (the typographic family, so `Phudu ExtraBold`
-is family `Phudu`) and weight. There is no separate registration table and no `@font-face`. A font
-pack or `tessera.json` `assets.fontPack` does not load faces by itself; it pins them
-([theme-versions-v1.md](../specs/theme-versions-v1.md) section 5).
+is family `Phudu`) and weight. There is no separate registration table and no `@font-face`. `app::add_font_packs`
+(`tessera/app/font_packs.hpp`) fills those fields from the `font-pack.json` manifests of font packs,
+so an app does not list the files. A theme pin or `tessera.json` `assets.fontPack` does not load faces
+by itself ([theme-versions-v1.md](../specs/theme-versions-v1.md) section 5).
 
 The family of the **first** face is the default family.
 

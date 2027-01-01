@@ -61,6 +61,11 @@ class include/tessera/app/context_menu.hpp tessera::app::DefaultContextMenu
 class include/tessera/app/context_menu.hpp tessera::hal::Clipboard
 class include/tessera/app/context_menu.hpp tessera::ui::Node
 
+header include/tessera/app/font_packs.hpp
+function include/tessera/app/font_packs.hpp tessera::app::add_font_packs
+function include/tessera/app/font_packs.hpp tessera::app::font_pack_faces
+constant include/tessera/app/font_packs.hpp tessera::app::kMaxFontPackManifestBytes
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
