@@ -52,8 +52,8 @@ struct ImageTextureCacheConfig {
 
 // The texture pointer is valid until end_frame() after the entry is evicted (or until
 // invalidate_all()/device loss): eviction parks the texture rather than destroying it, so draws
-// already recorded this frame stay valid. The parking lot is bounded by the cache limits; past that
-// the oldest parked texture is destroyed early (Stats::forced_releases).
+// already recorded this frame stay valid. The parking lot has no bound of its own: destroying one
+// early would leave the draw list or the GPU with a destroyed texture.
 struct CachedImageTexture {
     rhi::Texture* texture = nullptr;
     rhi::Extent2D extent; // uploaded raster extent (== key.width/height)
@@ -76,16 +76,15 @@ public:
         std::uint64_t hits = 0;
         std::uint64_t misses = 0;
         std::uint64_t evictions = 0;
-        std::uint64_t uploads = 0;         // rhi::Texture creations
-        std::uint64_t resamples = 0;       // CPU resample passes (raster extent != decoded extent)
-        std::uint64_t invalidations = 0;   // loss/notify/invalidate_all events
-        std::uint64_t forced_releases = 0; // parked textures destroyed early to stay bounded
+        std::uint64_t uploads = 0;       // rhi::Texture creations
+        std::uint64_t resamples = 0;     // CPU resample passes (raster extent != decoded extent)
+        std::uint64_t invalidations = 0; // loss/notify/invalidate_all events
         // Uploads that failed once and succeeded after evicting everything idle (issue #705). A
         // non-zero value is not a bug: it is the degradation path working. A value that keeps
         // climbing means the device is persistently short and the budget needs attention.
         std::uint64_t oom_retries = 0;
         std::uint32_t entries = 0;
-        std::uint32_t retired = 0; // evicted textures parked until end_frame()
+        std::uint32_t retired = 0; // evicted textures parked until a frame boundary
         std::uint64_t bytes = 0;
     };
 
@@ -106,17 +105,15 @@ public:
 
     // Frame boundary: destroys textures that were evicted while their draws could still be pending.
     // Call after the frame's commands that used this cache's textures have been submitted and are
-    // no longer in flight. Eviction parks the texture (bounded by the cache limits) instead of
-    // destroying it, so a frame may draw more distinct keys than `max_entries` safely as long as
-    // end_frame() runs between frames.
+    // no longer in flight. Eviction parks the texture instead of destroying it, so a frame may draw
+    // any number of distinct keys safely.
     void end_frame();
 
-    // The same boundary for a driver that never has the GPU idle: call it after a frame is
-    // submitted, once every frame submitted before that one has completed. It destroys the
-    // textures parked before the previous call and keeps those parked since, which the frame just
-    // submitted may still sample. A driver that calls neither keeps up to a second `max_bytes` of
-    // evicted textures alive (V-19).
-    void advance_frame();
+    // The same boundary for a driver that never has the GPU idle: call it after every submit, with
+    // the number of frames submitted before that one which are still running. It destroys the
+    // textures parked by frames that have finished together with every frame before them. A driver
+    // that calls neither keeps every evicted texture alive.
+    void advance_frame(std::uint32_t older_frames_running);
 
     // Drops every entry (textures are destroyed through the RHI). Call before Device::recover().
     void invalidate_all();

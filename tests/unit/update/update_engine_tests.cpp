@@ -214,8 +214,8 @@ void test_wrong_identity_and_channels() {
 
 void test_min_os_and_empty_source() {
     World world;
-    CHECK(world.fetch()->decision.reason == "source.not-found" ||
-          world.fetch().error().code == UpdateErrorCode::Unavailable);
+    const auto empty = world.fetch(); // nothing published: an error, not a decision
+    CHECK(!empty && empty.error().code == UpdateErrorCode::Unavailable);
     PublishRequest needs;
     needs.min_os = "10.0.19041";
     CHECK(world.publish("1.1.0", needs).has_value());

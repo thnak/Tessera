@@ -17,6 +17,7 @@
 #include "tessera/ui/paint/async_image_decode.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 
@@ -70,9 +71,9 @@ public:
     // allocate on the first post; the device catches a failure at that boundary.
     void prefetch_assets();
 
-    // Frame boundary, after a submit: destroys textures evicted before the previous call. Call only
-    // once every frame submitted before this one, by any window of the group, has completed.
-    void advance_frame();
+    // Frame boundary, after a submit, with the older frames of any window of the group still
+    // running: destroys the evicted textures no running frame can sample.
+    void advance_frame(std::uint32_t older_frames_running);
 
     // Destroys every evicted texture. Call only with no submitted frame still in flight.
     void release_retired();

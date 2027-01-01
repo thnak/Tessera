@@ -142,9 +142,9 @@ ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
     return config;
 }
 
-void ImageStack::advance_frame() {
+void ImageStack::advance_frame(std::uint32_t older_frames_running) {
     if (textures_ != nullptr) {
-        textures_->advance_frame();
+        textures_->advance_frame(older_frames_running);
     }
 }
 

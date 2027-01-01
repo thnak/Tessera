@@ -70,10 +70,14 @@ That is why `ImageTextureCache` has two eviction entry points, not one:
 
 A parked texture is only freed by a frame boundary, and the window driver called none for images, so
 a window that had shown more than 64 MiB of pictures kept up to a second 64 MiB of evicted textures
-for good. The driver now calls `advance_frame()` after a submit once every earlier frame of the
-device group has completed (it frees what was parked before the previous call; the frame just
-submitted may still sample the rest), and `end_frame()` from the settled-scene branch of a
-single-window group, which leaves a static UI holding no evicted texture. Neither waits on the GPU.
+for good. The driver now calls `advance_frame(n)` after each submit, where `n` counts the older
+frames of the device group still running (the vector rule below), and `end_frame()` from the
+settled-scene branch, which leaves a static UI holding no evicted texture. Neither waits on the GPU.
+
+The parking lot has no bound of its own. It used to destroy the oldest parked texture once it held
+more than the cache budget, so one frame drawing more than twice the budget of distinct images
+destroyed textures its own draw list sampled (a segfault on lavapipe).
+`app_window_image_memory` covers that under synchronization validation.
 
 Measured on lavapipe, a 1200 x 800 window walking through 48 images of 1280 x 800:
 
@@ -96,11 +100,6 @@ older frames of the device group still running. A texture is destroyed once the 
 it and every frame before it have finished, so what is parked is what the frames in flight drew,
 also when the GPU is always busy. A settled scene holds none. `app_window_vector_memory` covers
 both overflows under synchronization validation.
-
-## Vector textures and images differ
-
-`ImageTextureCache` still bounds its parking lot and destroys past the bound, so one frame that
-draws more than twice its budget of distinct images is not covered by the rule above.
 
 ## The bug this found in `ImageTextureCache`
 

@@ -75,20 +75,16 @@ void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
     // The pools are shared by the windows of a group, so only a lone window may empty them.
     const bool sole = group != nullptr && group->window_count() == 1;
     const bool pressed = memory_pressure_pending;
-    // Evicted image textures the last frames parked: a settled scene holds none.
-    if (detail::ImageStack* const images = sole ? group->image() : nullptr; images != nullptr) {
-        bool idle = true;
-        for (const auto& commands : in_flight) {
-            idle = idle && (commands == nullptr || commands->is_complete());
-        }
-        if (idle) {
+    // Evicted textures the last frames parked: a settled scene holds none. The count covers every
+    // window of the group.
+    if (incomplete_frames() == 0U) {
+        if (detail::ImageStack* const images = group != nullptr ? group->image() : nullptr;
+            images != nullptr) {
             images->release_retired();
         }
-    }
-    // The same for vector textures; every window's frames are looked at, so a group does too.
-    if (detail::VectorStack* const vectors = vector();
-        vectors != nullptr && incomplete_frames() == 0U) {
-        vectors->release_retired();
+        if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {
+            vectors->release_retired();
+        }
     }
     rendering::gpu::Batched2DRenderer* const batched = renderer();
     const bool offscreen_due = sole && batched != nullptr && stats.offscreen_bytes != 0 &&

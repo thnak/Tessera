@@ -323,17 +323,23 @@ bool advance_frame_keeps_only_the_last_frames_evictions() {
             .has_value();
     };
     bool ok = expect(acquire(0xA) && acquire(0xB), "both uploads succeed");
-    cache.advance_frame(); // the frame that evicted `a` is only now submitted
+    cache.advance_frame(0); // the frame that evicted `a` is only now submitted
     ok = expect(cache.stats().retired == 1 && FakeTexture::live_count == baseline + 2,
                 "a texture evicted in the submitted frame survives it") &&
          ok;
-    cache.advance_frame();
+    // That frame is still running behind the next one, which evicts one more.
+    ok = expect(acquire(0xC), "upload succeeds") && ok;
+    cache.advance_frame(1);
+    ok = expect(cache.stats().retired == 2, "an older running frame keeps them") && ok;
+    cache.advance_frame(1);
+    ok = expect(cache.stats().retired == 1, "that frame finished, the next one's are kept") && ok;
+    cache.advance_frame(0);
     ok = expect(cache.stats().retired == 0 && FakeTexture::live_count == baseline + 1,
-                "and is destroyed once that frame has finished") &&
+                "all finished, only the cached texture is left") &&
          ok;
     for (std::uint64_t hash = 1; hash <= 16; ++hash) {
         ok = expect(acquire(hash), "upload succeeds") && ok;
-        cache.advance_frame();
+        cache.advance_frame(0);
         ok = expect(cache.stats().retired <= 1, "steady churn parks one texture, not a budget") &&
              ok;
     }
@@ -368,14 +374,13 @@ bool evicted_texture_outlives_the_frame() {
                 "end_frame destroys the parked texture") &&
          ok;
 
-    // The parking lot is bounded: a frame that evicts more than the cache holds still releases the
-    // oldest parked texture early instead of growing without limit.
+    // Far past twice the budget: nothing is destroyed until a boundary.
     const auto third = cache.acquire(c, key(c));
     const auto again = cache.acquire(a, key(a));
     const auto more = cache.acquire(b, key(b));
     ok = expect(third.has_value() && again.has_value() && more.has_value(), "uploads succeed") &&
-         expect(cache.stats().retired == 1 && cache.stats().forced_releases >= 1,
-                "the parking lot stays bounded and counts forced releases") &&
+         expect(cache.stats().retired == 3 && FakeTexture::live_count == baseline + 4,
+                "every texture evicted this frame stays alive") &&
          ok;
     cache.invalidate_all();
     ok = expect(FakeTexture::live_count == baseline, "invalidate_all releases parked textures") &&
