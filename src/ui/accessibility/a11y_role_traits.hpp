@@ -328,6 +328,12 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .uia = UiaControlType::MenuBar,
      .layer = AtspiLayer::Widget,
      .selection_container = true},
+    // Grid (ARIA `grid`): Core-AAM maps it to a UIA DataGrid and an AT-SPI table.
+    {.name = "grid",
+     .atspi = AtspiRole::Table,
+     .atspi_name = "table",
+     .uia = UiaControlType::DataGrid,
+     .layer = AtspiLayer::Background},
 }};
 
 static_assert(kRoleTable.size() == static_cast<std::size_t>(Role::kCount),
@@ -352,9 +358,7 @@ inline constexpr RoleAlias kRoleAliases[] = {
     {"scrollview", Role::ScrollView},
     {"none", Role::Presentation},
     {"radiogroup", Role::Group},
-    // The ARIA grid is a table whose cells take focus (ADR-109): the tree needs no second role, so
-    // the table derivation, counts and platform mappings apply unchanged.
-    {"grid", Role::Table},
+    // A grid cell is a table cell to every platform; `grid` itself is its own role (`Role::Grid`).
     {"gridcell", Role::Cell},
 };
 

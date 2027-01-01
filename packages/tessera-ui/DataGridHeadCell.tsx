@@ -14,9 +14,8 @@
 // The width is the caller's state, so the header and its cells stay in step. In a right-to-left
 // page the handle is on the left edge and the drags and arrows of both handles mirror.
 //
-// Accessibility: a `columnheader` named `label`; the sort button is named "<label>, sorted
-// ascending|descending" or just the label (the engine has no `aria-sort` consumer yet, so the state
-// is in the name), the handle is a `separator` named "<resizeLabel> <label>" with `aria-valuenow` (the
+// Accessibility: a `columnheader` named `label` with `aria-sort`; the sort button is named "<label>,
+// sorted ascending|descending" or just the label (focus lands on the button, not the header), the handle is a `separator` named "<resizeLabel> <label>" with `aria-valuenow` (the
 // width) and its bounds; the move handle is a `button` named "<moveLabel> <label>". Parts: `tdg-cell`,
 // `tdg-hcell`, `tdg-sortbtn`, `tdg-sorticon`, `tdg-grip`, `tdg-mover`, `tdg-align-<align>`,
 // `tdg-pin-start`, `tdg-pin-end`, from `datagrid.css`.
@@ -69,6 +68,7 @@ export function DataGridHeadCell({
     <View
       role="columnheader"
       aria-label={label}
+      aria-sort={sort}
       aria-colindex={colIndex}
       className={`tdg-cell tdg-hcell ${width > 0 ? "tdg-fixed" : "tdg-flex"} tdg-align-${align} tdg-pin-${pin}`}
       style={{ width: width > 0 ? `${width}px` : "auto" }}

@@ -37,6 +37,7 @@ static_assert(kUiaValueIsReadOnlyPropertyId == UIA_ValueIsReadOnlyPropertyId);
 static_assert(kUiaSelectionItemIsSelectedPropertyId == UIA_SelectionItemIsSelectedPropertyId);
 static_assert(kUiaAriaPropertiesPropertyId == UIA_AriaPropertiesPropertyId);
 static_assert(kUiaLevelPropertyId == UIA_LevelPropertyId);
+static_assert(kUiaItemStatusPropertyId == UIA_ItemStatusPropertyId);
 
 // Pattern ids.
 static_assert(kUiaInvokePatternId == UIA_InvokePatternId);

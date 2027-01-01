@@ -142,6 +142,7 @@ std::expected<UiaElementInfo, UiaError> UiaProvider::element(A11yIndex index) co
     info.expanded = has_state(source->states, State::Expanded);
     info.table = source->table();
     info.level = source->level();
+    info.sort = source->sort();
     return info;
 }
 

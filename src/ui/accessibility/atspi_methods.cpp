@@ -105,6 +105,12 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
                 array.write_string(std::to_string(node.level()));
                 array.end_struct();
             }
+            if (node.sort() != Sort::None) {
+                array.begin_struct();
+                array.write_string("sort");
+                array.write_string(std::string(sort_token(node.sort())));
+                array.end_struct();
+            }
         });
     } else if (member == "GetRelationSet") {
         start_reply(call.header, "a(ua(so))").write_array('(', [](MessageWriter&) {});

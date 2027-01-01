@@ -109,12 +109,12 @@ component instance, #1219; see `samples/gallery/DataGridDemoRow.tsx`).
 
 | Id | Rule | Criterion |
 |---|---|---|
-| AR1 | The container is `role="grid"` (`role="treegrid"` with `tree`, as [`TreeTable`](TreeTable.md) uses it) named by `label` with `aria-rowcount` (rows plus the header), `aria-colcount`, `aria-multiselectable` and `aria-busy`. The tokens `grid` and `gridcell` are aliases of the table and cell roles in the accessibility tree ([ADR-109](../../../decisions/ADR-109-data-grid.md)), so counts and positions are derived as for a table. | 1.3.1, 4.1.2 |
-| AR2 | Rows are `row` with `aria-rowindex` (header 1, data `index + 2`) and `aria-selected`; head cells `columnheader` (with `aria-colindex`); body cells `gridcell`; the body `rowgroup`. | 1.3.1 |
+| AR1 | The container is `role="grid"` (`role="treegrid"` with `tree`, as [`TreeTable`](TreeTable.md) uses it) named by `label` with `aria-rowcount` (rows plus the header), `aria-colcount`, `aria-multiselectable` and `aria-busy`. `grid` is its own role in the accessibility tree (a UIA DataGrid, an AT-SPI table) and `gridcell` is a cell ([ADR-109](../../../decisions/ADR-109-data-grid.md)); counts and positions are derived as for a table. | 1.3.1, 4.1.2 |
+| AR2 | Rows are `row` with `aria-rowindex` (header 1, data `index + 2`) and `aria-selected`; head cells `columnheader` (with `aria-colindex` and `aria-sort`); body cells `gridcell`; the body `rowgroup`. | 1.3.1 |
 | AR3 | Each body row of a paged (eager) body is one stop of a `focusGroup="vertical"`: Up, Down, Home, End move; Space selects; Enter activates. A `VirtualList` body has no focus group, so its realized rows are ordinary tab stops until the engine gives a virtual list one (`move_row_cursor` is the model). | 2.1.1 |
 | AR7 | With cell navigation each cell is a stop of a `focusGroup="grid"` body: one Tab stop, Left and Right move in the row, Up and Down keep the column, Home and End are the row ends, Ctrl+Home and Ctrl+End the first and last cell, Page Up and Down ten rows, no wrap. A focused `textbox` (the cell editor) keeps its keys. Enter or F2 starts editing. | 2.1.1 |
 | AR8 | The editor is a `TextInput` (`tdg-editor`) the caller swaps into the cell (see `DataGridEditRow`: a callback prop cannot carry a string, so the caller holds the draft); it is a `textbox` that takes focus when it appears; the move handle is a `button` named "<moveLabel> <label>". | 2.1.1, 4.1.2 |
-| AR4 | The sort control is a `button` named "<label>" or "<label>, sorted ascending|descending" (no bridge maps `aria-sort` yet); the resize handle is a focusable `separator` named "<resizeLabel> <label>" with `aria-valuenow/min/max`. | 2.1.1, 4.1.2 |
+| AR4 | The sort control is a `button` named "<label>" or "<label>, sorted ascending|descending" (focus lands on the button, so its name states what the header's `aria-sort` states); the resize handle is a focusable `separator` named "<resizeLabel> <label>" with `aria-valuenow/min/max`. | 2.1.1, 4.1.2 |
 | AR5 | The select-all box is a `checkbox` named by `selectAllLabel` with `aria-checked` true, mixed or false; the per-row mark is `aria-hidden` (the row carries `aria-selected`). | 4.1.2 |
 | AR6 | The loading and empty overlays are `status` regions named by `loadingLabel` and `emptyLabel`. | 4.1.3 |
 
@@ -162,8 +162,8 @@ Implemented: the seven TSX parts, the stylesheet, the models, the gallery page (
 `aria-*` schema props, the `grid` and `gridcell` role tokens, `focusGroup="grid"` two-dimensional roving, the fixed-header scrolling frame,
 column reorder, pinned zones (order and edge), inline editing and a one-million-row model check.
 
-Not done: a distinct `Role::Grid` and platform mapping of `aria-sort`, `aria-rowcount` and `aria-rowindex` (the attributes are stored
-on the node; `grid` reuses the table role); a `VirtualList` takes no `focusGroup`, so a virtualized body keeps tab stops and
+Not done: platform mapping of `aria-rowcount`, `aria-colcount`, `aria-rowindex` and `aria-colindex` (the attributes are stored on the
+node; a bridge reports the counts of the rows actually built); Android does not report `aria-sort`; a `VirtualList` takes no `focusGroup`, so a virtualized body keeps tab stops and
 `move_cell_cursor` is the model for it; pinned columns do not stay in view under horizontal scrolling (the engine has no sticky
 positioning, so a pinned zone is an ordering and an edge, and the grid does not scroll sideways); pointer drag of a handle is wired
 but only the key path is tested headless; a typed row adapter once

@@ -68,6 +68,7 @@ bool control_types() {
         {Role::RowHeader, UiaControlType::HeaderItem},
         {Role::RowGroup, UiaControlType::Group},
         {Role::TreeGrid, UiaControlType::DataGrid},
+        {Role::Grid, UiaControlType::DataGrid},
         {Role::MenuBar, UiaControlType::MenuBar},
         {Role::Presentation, UiaControlType::Pane},
     }};

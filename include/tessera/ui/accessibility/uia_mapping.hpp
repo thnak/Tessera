@@ -27,6 +27,7 @@ inline constexpr std::int32_t kUiaValueValuePropertyId = 30045;
 inline constexpr std::int32_t kUiaValueIsReadOnlyPropertyId = 30046;
 inline constexpr std::int32_t kUiaSelectionItemIsSelectedPropertyId = 30079;
 inline constexpr std::int32_t kUiaAriaPropertiesPropertyId = 30102;
+inline constexpr std::int32_t kUiaItemStatusPropertyId = 30026;
 inline constexpr std::int32_t kUiaLevelPropertyId = 30154;
 
 // Pattern ids passed to `IRawElementProviderSimple::GetPatternProvider`. Only the patterns the
