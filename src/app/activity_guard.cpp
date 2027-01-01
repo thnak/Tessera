@@ -170,11 +170,12 @@ void ActivityGuard::release() noexcept {
         detail::ActivityCore::Slot& slot = core->slots[index];
         const std::uint32_t before = slot.holders.fetch_sub(1, std::memory_order_relaxed);
         if (before == 1) {
-            // Last holder: free the stamp for reuse. Only a release that observed 1 -> 0 may
-            // zero the id, and exactly one release can observe it (atomic RMW), so no other
-            // thread frees the same slot twice.
+            // Last holder: free the stamp for reuse. An acquire of the same reason may have
+            // joined the slot between the decrement above and this lock, so free it only while
+            // it still has no holder; that holder's own last release frees it later.
             const std::lock_guard<std::mutex> lock(core->mutex);
-            if (slot.id.load(std::memory_order_relaxed) == released_id) {
+            if (slot.id.load(std::memory_order_relaxed) == released_id &&
+                slot.holders.load(std::memory_order_relaxed) == 0) {
                 slot.id.store(0, std::memory_order_release);
                 slot.reason = {};
             }

@@ -388,6 +388,28 @@ int main() {
         }
     }
 
+    // --- 10. A last release racing an acquire of the same reason ----------------------------
+    // One reason, so every release is a candidate last release while another thread joins the
+    // slot. Each round must end empty: a slot freed under a new holder stays counted for ever.
+    for (int round = 0; round < 200; ++round) {
+        ActivityRegistry registry(4);
+        std::vector<std::thread> workers;
+        for (int thread_index = 0; thread_index < 4; ++thread_index) {
+            workers.emplace_back([&registry]() {
+                for (int iteration = 0; iteration < 500; ++iteration) {
+                    const ActivityGuard guard = registry.acquire("capture");
+                }
+            });
+        }
+        for (auto& worker : workers) {
+            worker.join();
+        }
+        if (!expect(registry.held_slots() == 0 && !registry.has_active(),
+                    "a revived slot is not freed under its new holder")) {
+            return 34;
+        }
+    }
+
     tessera::testing::out() << "app_activity: ok\n";
     return 0;
 }
