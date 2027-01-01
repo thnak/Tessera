@@ -6,6 +6,7 @@
 // Prints "skipped" without a Vulkan device.
 
 #include "ScrollRoute.hpp"
+#include "demo_vector_assets.hpp"
 #include "tessera/app/capture_behaviors.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/testing/err_stream.hpp"
@@ -65,7 +66,9 @@ std::optional<tessera::app::CapturedFrame> capture(bool behaviors, float scroll_
     options.height = 200;
     options.font_path = TESSERA_TEST_FONT;
     options.scheduler = &scheduler;
-    options.path_resources = true;
+    // The `<path>` is a generated vector asset, as in a window.
+    const auto vectors = demo::gen::vector_assets::bundle();
+    options.vector_assets = &vectors;
     if (behaviors) {
         tessera::app::capture_behaviors(options, page);
     }
