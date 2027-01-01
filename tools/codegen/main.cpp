@@ -52,6 +52,9 @@ constexpr std::string_view kUsage =
     "                    with --style-coverage: also analyse this stylesheet, which the app loads "
     "at\n"
     "                    run time (repeatable)\n"
+    "  --stylesheets LIST\n"
+    "                    also compile into the style tables the sheets the app's C++ attaches:\n"
+    "                    LIST names one file per line, relative to the root, in attach order\n"
     "  --diagnostics-json FILE\n"
     "                    write the machine-readable diagnostics document and no C++ (no --out\n"
     "                    needed); an empty `diagnostics` array means the input is valid\n"
@@ -227,9 +230,9 @@ int main(int argc, char** argv) {
                    arg == "--emit-library-cpp" || arg == "--library-package" ||
                    arg == "--library-package-version" || arg == "--diagnostics-json" ||
                    arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
-                   arg == "--coverage-css" || arg == "--list-outputs" || arg == "--used-hooks" ||
-                   arg == "--amalgamate" || arg == "--import-i18next" || arg == "--ns" ||
-                   arg == "--developer-unit" || arg == "--compiled-sources" ||
+                   arg == "--coverage-css" || arg == "--stylesheets" || arg == "--list-outputs" ||
+                   arg == "--used-hooks" || arg == "--amalgamate" || arg == "--import-i18next" ||
+                   arg == "--ns" || arg == "--developer-unit" || arg == "--compiled-sources" ||
                    arg == "--catalog-out" || arg == "--asset-manifest") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
@@ -278,6 +281,8 @@ int main(int argc, char** argv) {
                 options.diagnostics_json_path = value;
             } else if (arg == "--style-coverage") {
                 options.style_coverage_path = value;
+            } else if (arg == "--stylesheets") {
+                options.stylesheet_list_path = value;
             } else if (arg == "--coverage-css") {
                 options.coverage_css_paths.emplace_back(value);
             } else {

@@ -141,6 +141,7 @@ tessera_add_component_library(my_widgets
 | `DEV_DIR <dir>` | developer-class directory for scaffolding/checks (default `<root>/src`) |
 | `GENERATED_DIR <dir>` | build-tree output directory (default `${CMAKE_CURRENT_BINARY_DIR}/generated`) |
 | `PACKAGES_DIR <dir>` | bundled packages root (default: installed/checkout `packages`) |
+| `STYLESHEETS <files or globs...>` | sheets the app's C++ attaches, relative to `ROOT`, in attach order; compiled into the style tables after the imported sheets (see below) |
 | `VARIANT_MANIFEST <file>` | app variant manifest path (default `${CMAKE_CURRENT_BINARY_DIR}/tessera-variant.json`) |
 | `LIBRARIES <targets...>` | link libraries (app default: `Tessera::app_window` when present, else `Tessera::app`, plus `Tessera::harness_image` and `Tessera::element_scene`) |
 
@@ -156,6 +157,12 @@ second command merges that set into the app variant manifest (`VARIANT_MANIFEST`
 TSX/CSS/locales/services/JSON under `ui/`, `src/`, `locales/` and the bundled package, so editing an
 imported TSX or stylesheet reruns codegen. Developer classes are scaffolded once into `DEV_DIR` and
 never rewritten (ADR-040).
+
+**Attached stylesheets.** A sheet that TSX does not import is listed in `STYLESHEETS` instead of
+being read and parsed at startup. A glob expands, sorted, where it stands; an entry that matches
+nothing is a configure error; a file may be outside the project root, and editing it reruns codegen.
+The app includes `<namespace>_style_tables.hpp` and calls
+`AppHost::register_static_stylesheets(<namespace>::kStaticStylesheets)`.
 
 **Developer sources.** The build that scaffolds a class also compiles it. A second fixed-name unit,
 `<gen>/<ident>_developer.cpp` (`--developer-unit`), includes every `DEV_DIR/<Component>.cpp` that

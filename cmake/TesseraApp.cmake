@@ -7,12 +7,19 @@
 #       [ENTRY <ui/App.tsx>] [TSX <files...>] [SOURCES <files...>]
 #       [NAMESPACE <ns>] [ROOT <project root>] [DEV_DIR <developer source dir>]
 #       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [VARIANT_MANIFEST <file>]
-#       [LIBRARIES <targets...>])
+#       [STYLESHEETS <files or globs...>] [LIBRARIES <targets...>])
 #
 #   tessera_add_component_library(<target>
 #       [TSX <files...>] [SOURCES <files...>]
 #       [NAMESPACE <ns>] [ROOT <project root>] [DEV_DIR <developer source dir>]
-#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [LIBRARIES <targets...>])
+#       [GENERATED_DIR <dir>] [PACKAGES_DIR <dir>] [STYLESHEETS <files or globs...>]
+#       [LIBRARIES <targets...>])
+#
+# STYLESHEETS names the sheets the app's C++ attaches, relative to the project root, in attach order;
+# a glob expands, sorted, where it stands (after the bundled packages are staged). They are compiled
+# into <namespace>_style_tables.hpp after the sheets the TSX imports, so the app calls
+# AppHost::register_static_stylesheets(kStaticStylesheets) and parses no CSS at startup. A file may
+# be outside the project root; editing it regenerates.
 #
 # Both run the TSX compiler (`tessera_codegen`) as a build step over the project's TSX import graph
 # and compile the generated code through one fixed-name amalgamation translation unit
@@ -123,12 +130,34 @@ function(_tessera_abs out value base)
     endif ()
 endfunction()
 
+# The STYLESHEETS entries as absolute paths, in the order given; an entry that matches nothing is an
+# error, so a moved directory never silently ships an unstyled app.
+function(_tessera_stylesheet_files out target root entries)
+    set(_files "")
+    foreach (_entry IN LISTS entries)
+        _tessera_abs(_pattern "${_entry}" "${root}")
+        if (_pattern MATCHES "[*?]")
+            file(GLOB _found CONFIGURE_DEPENDS "${_pattern}")
+            list(SORT _found)
+        elseif (EXISTS "${_pattern}")
+            set(_found "${_pattern}")
+        else ()
+            set(_found "")
+        endif ()
+        if (NOT _found)
+            message(FATAL_ERROR "Tessera: ${target}: STYLESHEETS `${_entry}` matches no file")
+        endif ()
+        list(APPEND _files ${_found})
+    endforeach ()
+    set(${out} "${_files}" PARENT_SCOPE)
+endfunction()
+
 # The codegen custom command shared by both helpers. Sets <amalgamation_var> to the fixed-name
 # translation unit that the target compiles, <developer_var> to the unit of the developer classes
 # it does not list, and <stamp_var> to the rule's declared OUTPUT. When
 # `variant_manifest` is non-empty, also reports used hooks (`--used-hooks`) and merges them into
 # that app variant manifest (issue #1559).
-function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs
+function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs stylesheets
                                 variant_manifest amalgamation_var developer_var stamp_var)
     _tessera_codegen_tool(_tool)
     string(MAKE_C_IDENTIFIER "${target}" _ident)
@@ -193,6 +222,18 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         list(APPEND _inputs ${_package_inputs})
     endif ()
 
+    # The attached sheets go through a list file: a large set would not fit on a Windows command line.
+    set(_sheet_flag "")
+    set(_sheet_inputs "")
+    if (NOT stylesheets STREQUAL "")
+        set(_sheet_list "${gen}/${_ident}_stylesheets.txt")
+        _tessera_stylesheet_files(_sheet_inputs "${target}" "${root}" "${stylesheets}")
+        list(JOIN _sheet_inputs "\n" _sheet_names)
+        file(CONFIGURE OUTPUT "${_sheet_list}" CONTENT "@_sheet_names@\n" @ONLY)
+        set(_sheet_flag --stylesheets "${_sheet_list}")
+        list(APPEND _sheet_inputs "${_sheet_list}")
+    endif ()
+
     set(_addon_outputs "")
     set(_addon_inputs "")
     if (COMMAND tessera_add_on_files)
@@ -207,7 +248,7 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
     # the stamp below, which is enough for it.
     file(GLOB_RECURSE _generated CONFIGURE_DEPENDS "${gen}/*")
     list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" "${_developer_unit}"
-        "${_compiled_sources}" "${_developer_listing}"
+        "${_compiled_sources}" "${_developer_listing}" "${gen}/${_ident}_stylesheets.txt"
         ${_addon_outputs} ${_variant_outputs} ${_variant_byproducts})
 
     add_custom_command(
@@ -218,7 +259,8 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         COMMAND "${_tool_file}" --write --out "${gen}" --namespace "${ns}"
                 --root "${root}" --dev-dir "${dev_dir}"
                 --amalgamate "${_amalgamation}" --developer-unit "${_developer_unit}"
-                --compiled-sources "${_compiled_sources}" ${_used_hooks_flag} ${_tsx_abs}
+                --compiled-sources "${_compiled_sources}" ${_used_hooks_flag}
+                ${_sheet_flag} ${_tsx_abs}
         ${_variant_command}
         # Touch only the stamp, the declared OUTPUT: the rule must run when an input changes, and
         # restat then prunes everything downstream that did not change. The generated files follow
@@ -227,7 +269,7 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         # amalgamation forced every project source to recompile).
         COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
         DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs} "${_compiled_sources}"
-            "${_developer_listing}"
+            "${_developer_listing}" ${_sheet_inputs}
         WORKING_DIRECTORY "${root}"
         COMMENT "Generating ${target} from TSX"
         VERBATIM)
@@ -252,7 +294,7 @@ endfunction()
 function(tessera_add_app target)
     cmake_parse_arguments(ARG ""
         "ENTRY;NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR;VARIANT_MANIFEST"
-        "TSX;SOURCES;LIBRARIES" ${ARGN})
+        "TSX;SOURCES;STYLESHEETS;LIBRARIES" ${ARGN})
     if (ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "tessera_add_app(${target}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
@@ -297,7 +339,7 @@ function(tessera_add_app target)
         set(_variant_manifest "${CMAKE_CURRENT_BINARY_DIR}/tessera-variant.json")
     endif ()
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${_tsx}" "${_variant_manifest}" _amalgamation _developer_unit
+        "${_packages}" "${_tsx}" "${ARG_STYLESHEETS}" "${_variant_manifest}" _amalgamation _developer_unit
         _codegen_stamp)
 
     set(_sources ${ARG_SOURCES})
@@ -354,7 +396,7 @@ endfunction()
 function(tessera_add_component_library target)
     cmake_parse_arguments(ARG ""
         "NAMESPACE;ROOT;DEV_DIR;GENERATED_DIR;PACKAGES_DIR"
-        "TSX;SOURCES;LIBRARIES" ${ARGN})
+        "TSX;SOURCES;STYLESHEETS;LIBRARIES" ${ARGN})
     if (ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "tessera_add_component_library(${target}): unknown arguments "
@@ -387,7 +429,7 @@ function(tessera_add_component_library target)
     endif ()
     _tessera_stage_packages("${_root}" "${_packages}")
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${ARG_TSX}" "" _amalgamation _developer_unit _codegen_stamp)
+        "${_packages}" "${ARG_TSX}" "${ARG_STYLESHEETS}" "" _amalgamation _developer_unit _codegen_stamp)
 
     add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}" "${_developer_unit}")
     # Same order-only rule as tessera_add_app (issue #1893).

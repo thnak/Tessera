@@ -57,6 +57,11 @@ struct Options {
     // therefore does not see (guibench loads ui/app.css from main.cpp), added to the ones the
     // sources import.
     std::vector<std::string> coverage_css_paths;
+    // --stylesheets LIST: a file naming, one path per line and relative to the root, the sheets the
+    // app's C++ attaches. They are compiled into `<module>_style_tables.hpp` after the imported
+    // sheets, in the listed order, so the app registers them without parsing CSS at startup
+    // (issue #1942). The paths are build configuration, not TSX input, so they may leave the root.
+    std::string stylesheet_list_path;
     // --line-directives[=on|off]: emit `#line <tsx-line> "<tsx-file>"` into the generated base so a
     // C++ compiler error or a debugger frame points at the TSX statement the code came from, not at
     // a line of the generated header (issue #78, #1843). The CLI default is off: Release builds and

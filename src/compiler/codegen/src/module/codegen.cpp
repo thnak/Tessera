@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <deque>
 #include <expected>
 #include <optional>
 #include <span>
@@ -56,6 +57,9 @@ std::optional<std::string> first_unknown_embed(const ir::IrModule& module,
                                                std::span<const StylesheetEmbed> embeds) {
     std::vector<std::string_view> unknown;
     for (const StylesheetEmbed& embed : embeds) {
+        if (embed.attached) {
+            continue;
+        }
         const bool known =
             std::any_of(module.stylesheets.begin(), module.stylesheets.end(),
                         [&](const ir::StylesheetRef& sheet) { return sheet.path == embed.path; });
@@ -187,6 +191,19 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
         resolved.push_back(internal::ResolvedStylesheet{sheet.id, sheet.path,
                                                         std::span<const std::uint8_t>(embed->bytes),
                                                         std::string_view(embed->table_source)});
+    }
+    // The attached sheets follow in embed order. The id numbers them, so two paths that spell the
+    // same C++ identifier (`../a.css` and `a.css`) do not share a namespace.
+    std::deque<std::string> attached_ids;
+    for (const StylesheetEmbed& embed : embeds) {
+        if (!embed.attached) {
+            continue;
+        }
+        attached_ids.push_back("attached::" + std::to_string(attached_ids.size()) +
+                               "::" + embed.path);
+        resolved.push_back(internal::ResolvedStylesheet{attached_ids.back(), embed.path,
+                                                        std::span<const std::uint8_t>(embed.bytes),
+                                                        std::string_view(embed.table_source)});
     }
     std::vector<internal::ResolvedStylesheet> blob_sheets;
     std::vector<internal::ResolvedStylesheet> table_sheets;

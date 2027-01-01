@@ -33,6 +33,9 @@ struct StylesheetEmbed {
     // the identifier `Sheet`, which `generate` wraps in a namespace of its own. Empty when the
     // caller wants the blob only. When any embed has it, `<module>_style_tables.hpp` is written.
     std::string table_source = {};
+    // A sheet the app's C++ attaches (`--stylesheets`): `path` matches no `ir::StylesheetRef`, and
+    // the registration tables list it after the module's sheets, in `embeds` order.
+    bool attached = false;
 };
 
 // The project's theme asset as the CLI serialized it (issue #81, ADR-048;

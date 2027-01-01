@@ -435,7 +435,8 @@ same for both, and a table materializes into exactly the model a blob loads into
 
 - **Generated file.** `<module>_style_tables.hpp` holds, per sheet, `inline constexpr` arrays in the
   namespace `style_tables_<id>` and `kStaticStylesheets` (a `std::array<StaticStylesheet, N>` of
-  path and `StaticStyleSheetView`, in import-graph order). `AppHost::register_static_stylesheets`
+  path and `StaticStyleSheetView`: the imported sheets in module order, then the sheets
+  `tessera_codegen --stylesheets LIST` names, in list order). `AppHost::register_static_stylesheets`
   materializes each view (`materialize_static_stylesheet`) and combines the results as section 10
   says. Nothing is tokenized, parsed, hashed or validated: there is no header, no string table and no
   payload size to check, because the data is the program.

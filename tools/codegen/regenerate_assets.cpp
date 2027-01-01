@@ -264,7 +264,8 @@ build_stylesheet_embeds(std::span<const StylesheetSource> sheets, const ProjectI
         // decides which of the two the generated code embeds.
         embeds.push_back(StylesheetEmbed{
             sheet.path, style::serialize_stylesheet(prepared),
-            style::write_static_stylesheet_source(style::flatten_stylesheet(prepared), "Sheet")});
+            style::write_static_stylesheet_source(style::flatten_stylesheet(prepared), "Sheet"),
+            sheet.attached});
     }
     return embeds;
 }

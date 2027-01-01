@@ -111,6 +111,9 @@ lowering_stylesheets(const std::vector<StylesheetSource>& sheets) {
     std::vector<tessera::compiler::lowering::StylesheetFile> files;
     files.reserve(sheets.size());
     for (const StylesheetSource& sheet : sheets) {
+        if (sheet.attached) {
+            continue;
+        }
         files.push_back(tessera::compiler::lowering::StylesheetFile{sheet.path, sheet.file_text});
     }
     return files;

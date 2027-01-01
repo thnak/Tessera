@@ -64,6 +64,53 @@ bool is_inside(const fs::path& root, const fs::path& target) {
     return true;
 }
 
+// The sheets of `--stylesheets` (issue #1942). The list is written by the build, so unlike a TSX
+// import its paths are trusted and may name a file outside the project root.
+bool collect_attached(const Options& options, const ProjectIdentity& identity,
+                      std::vector<StylesheetSource>& sheets, Outcome& outcome) {
+    if (options.stylesheet_list_path.empty()) {
+        return true;
+    }
+    const auto fail = [&](const std::string& message) {
+        report(outcome, true, message);
+        outcome.exit_code = 1;
+        return false;
+    };
+    const std::optional<std::string> list = read_file(options.stylesheet_list_path);
+    if (!list) {
+        return fail("tessera_codegen: cannot read `" + options.stylesheet_list_path + "`");
+    }
+    const fs::path root =
+        fs::absolute(identity.root.empty() ? fs::path(".") : identity.root).lexically_normal();
+    for (std::size_t start = 0; start < list->size();) {
+        const std::size_t end = std::min(list->find('\n', start), list->size());
+        std::string_view line = std::string_view(*list).substr(start, end - start);
+        start = end + 1;
+        if (line.ends_with('\r')) {
+            line.remove_suffix(1);
+        }
+        if (line.empty()) {
+            continue;
+        }
+        const fs::path on_disk = (root / fs::path(line)).lexically_normal();
+        // Root-relative, so the generated header does not depend on where the checkout is.
+        const fs::path relative = on_disk.lexically_relative(root);
+        std::string path = (relative.empty() ? on_disk : relative).generic_string();
+        if (already_collected(sheets, path)) {
+            return fail(path + ":1:1: TESSERA_CSS_DUPLICATE_SHEET: the stylesheet `" + path +
+                        "` is listed twice, or listed and imported by a source");
+        }
+        std::optional<std::string> text = read_file(on_disk);
+        if (!text) {
+            return fail(path + ":1:1: TESSERA_CSS_READ: cannot read the stylesheet `" + path + "`");
+        }
+        std::string blob_text = *text;
+        sheets.push_back(StylesheetSource{std::move(path), std::move(*text), std::move(blob_text),
+                                          on_disk, true});
+    }
+    return true;
+}
+
 } // namespace
 
 bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> sources,
@@ -153,7 +200,7 @@ bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> so
                 StylesheetSource{std::move(path), std::move(*text), std::move(blob_text), on_disk});
         }
     }
-    return true;
+    return collect_attached(options, identity, sheets, outcome);
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

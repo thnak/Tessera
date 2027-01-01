@@ -27,6 +27,8 @@ struct StylesheetSource {
     // The file the bytes came from, for resolving its `@import`s (issue #1804). Empty when a
     // caller builds a source from text alone; its imports are then diagnosed as having no base.
     std::filesystem::path on_disk;
+    // Named by `--stylesheets`: the app's C++ attaches it. Lowering does not see it.
+    bool attached = false;
 };
 
 // Reads every stylesheet the sources import, one entry per path in first-import order. A plain
@@ -34,7 +36,10 @@ struct StylesheetSource {
 // both ways is one entry (`blob_text` depends only on the path, so the order cannot change it).
 // A missing file is not offered, so the lowering reports it at the import's span
 // (`TESSERA_IR_STYLESHEET_MISSING`); a file that exists but cannot be read, and a CSS module that
-// does not scan, are build failures reported here. Returns false after reporting, exit code set.
+// does not scan, are build failures reported here. The sheets of `--stylesheets` follow the
+// imported ones in the listed order, compiled as written; a listed file that cannot be read, or
+// that names a sheet already collected, is a failure too. Returns false after reporting, exit code
+// set.
 [[nodiscard]] bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> sources,
                                        const Options& options, const ProjectIdentity& identity,
                                        bool project_paths, std::vector<StylesheetSource>& sheets,
