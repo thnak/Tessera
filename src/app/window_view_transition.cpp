@@ -117,6 +117,11 @@ HostFrame WindowHost::Impl::ViewTransition::begin_host_frame(WindowHost::Impl& o
     owner.host->set_view_transition_window(visible, self->has_pointer, self->pointer_x,
                                            self->pointer_y);
     owner.host->set_view_transition_capture_busy(self->captures_pending());
+    // A slow frame (the first paint of the new page) must not eat the animation: while a
+    // transition runs, advance at most one 30 Hz step, so a hitch delays it instead of jumping it.
+    if (self->needs_frames()) {
+        dt = std::min(dt, 1.0 / 30.0);
+    }
     ViewTransitionGpu& gpu = *self->gpu;
     gpu.set_clear_color(
         detail::frame_clear_color(owner.translucent_presentation, owner.host->canvas_color()));
