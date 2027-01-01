@@ -129,7 +129,9 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     // chrome pair and `var(--token)` behave the same with and without an asset.
     theme_asset = ui::style::default_theme_asset();
     active_theme_id = theme_asset.start;
-    rebuild_cascade();
+    // Resolved on first use: a host that registers its sheets and theme before the first frame pays
+    // for one cascade, not three (`ensure_cascade`). `sheet` is the unresolved base until then.
+    cascade_stale = true;
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
     tree->set_viewport(this->config.width, this->config.height);
     provider = std::make_unique<ui::paint::SceneStyleProvider>(this->sheet, *tree);
@@ -230,21 +232,6 @@ void AppHost::Impl::rebuild_cascade() {
     sheet = std::move(combined);
 }
 
-// A theme or sheet generation change: every node can resolve different tokens through inheritance,
-// so the whole subtree is marked and the style tree and paint cache are rebuilt. The caller
-// chooses whether layout is marked: a stylesheet can change any property, while a theme switch
-// only changes tokens (a token used by a layout property still re-resolves because begin_frame()
-// runs the layout pass whenever style work is due).
-void AppHost::Impl::apply_style_generation(ui::Dirty dirty_mask) {
-    rebuild_cascade();
-    pipeline->set_style_keyframes(&this->sheet.keyframes());
-    animations.set_property_registrations(&this->sheet.property_registrations());
-    rebuild_style_tree();
-    pipeline->invalidate_paint_cache();
-    detail::mark_subtree(root, dirty_mask);
-    loop.mark_render_dirty();
-}
-
 // The window minus every inset an overlay must keep clear of: bars, cutout, keyboard, gesture
 // zones and hinge (safe-area-v1.md). Before the first metrics arrive the whole window is usable.
 rendering::rhi::Rect AppHost::Impl::overlay_viewport() const {
@@ -331,6 +318,8 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     state.last_record_ms = 0.0;
     state.last_submit_ms = 0.0;
     state.enter_frame_boundary();
+    state.ensure_cascade();
+    state.frames_started = true; // later generation changes apply at once
     // Insets ease before the tick so the layout of this frame already sees the new values; an
     // animation in flight keeps the loop awake, a settled one costs nothing.
     if (state.safe_area.step(dt, state.reduced_motion)) {

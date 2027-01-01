@@ -80,6 +80,7 @@ void AppHost::Impl::capture_shared_thunk(void* context, ui::animation::SharedEle
         out = {};
         return;
     }
+    state->ensure_cascade();
     ui::animation::SharedElementStyleSource styles;
     styles.context = state;
     styles.resolve = [](void* source, const ui::Node& node) -> const ui::style::ComputedStyle& {
@@ -204,6 +205,7 @@ ui::Node& AppHost::root_node() {
 }
 
 const ui::style::CompiledStyleSheet& AppHost::stylesheet() const {
+    impl_->ensure_cascade();
     return impl_->sheet;
 }
 

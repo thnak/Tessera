@@ -416,7 +416,7 @@ public:
     // (a theme switch, an appearance change, an embedded-sheet registration, and a resize that
     // crosses a `@media` breakpoint - issue #436). It is the counter that separates "the cascade
     // was re-resolved" from "the boxes were laid out again", which is the difference between a
-    // responsive stylesheet and one that never sees the window.
+    // responsive stylesheet and one that never sees the window. Unread pre-frame changes share one.
     [[nodiscard]] std::uint64_t cascade_generation() const;
 
     [[nodiscard]] bool frame_due() const;

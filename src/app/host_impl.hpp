@@ -110,6 +110,11 @@ struct AppHost::Impl {
     void rebuild_cascade();
     // Rebuilds the cascade and style tree, drops the paint cache and marks `dirty` on the subtree.
     void apply_style_generation(ui::Dirty dirty_mask);
+    // Runs the rebuild a pre-first-frame change deferred. Every reader of `sheet`, `tree` or
+    // `provider` outside a frame calls it.
+    void ensure_cascade();
+    bool cascade_stale = false;
+    bool frames_started = false;
     // `incremental` is false when the selector tree was rebuilt, which also rebuilds the whole
     // layout input (see layout_input_reuse.hpp).
     void run_layout_pass(ui::paint::StyleProvider& styles, bool incremental);

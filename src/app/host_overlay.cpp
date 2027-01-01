@@ -122,6 +122,7 @@ void AppHost::set_selection_metrics(const ui::paint::PaintTextMetricsSource* met
 }
 
 bool AppHost::describe_selection(ui::StaticSelectionSnapshot& out) {
+    impl_->ensure_cascade(); // the bridge resolves styles through the provider
     ui::StaticSelectionBridge& bridge = impl_->selection_bridge;
     if (bridge.describe_selection == nullptr) {
         out.clear();
@@ -131,6 +132,7 @@ bool AppHost::describe_selection(ui::StaticSelectionSnapshot& out) {
 }
 
 bool AppHost::set_selection(ui::NodeId node, std::size_t anchor, std::size_t focus) {
+    impl_->ensure_cascade();
     ui::StaticSelectionBridge& bridge = impl_->selection_bridge;
     if (bridge.set_selection == nullptr) {
         return false;

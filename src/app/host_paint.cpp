@@ -18,6 +18,7 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     // The paint stage bracket (Phase 1): the window and web drivers paint through here, so this is
     // the paint half the recorded sample carries. The pipeline's own paint_frame brackets its
     // overloads the same way for direct pipeline users.
+    impl_->ensure_cascade();
     const ui::frame::FrameStageTimer paint_timer(impl_->loop.stage_clock());
     const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
     if (!animated.empty()) {
@@ -52,6 +53,7 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
 
 ui::paint::PaintStats AppHost::paint_subtree(const ui::Node& node, ui::paint::PaintSink& sink,
                                              ui::paint::PaintContext context) {
+    impl_->ensure_cascade();
     const ui::frame::FrameStageTimer paint_timer(impl_->loop.stage_clock());
     const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
     if (!animated.empty()) {
@@ -77,6 +79,7 @@ ui::paint::PaintStats AppHost::paint_subtree(const ui::Node& node, ui::paint::Pa
 
 ui::frame::FramePaint AppHost::paint(ui::paint::PaintSink& sink, bool force) {
     Impl& state = *impl_;
+    state.ensure_cascade();
     const rendering::RedrawPlan& plan = state.last_render.redraw_plan;
     ui::frame::FramePaint painted;
     if (force && !plan.full_redraw && plan.scissors.empty()) {

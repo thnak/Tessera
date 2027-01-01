@@ -295,6 +295,30 @@ void corrupt_blob_leaves_the_theme() {
     check(host.active_theme() == "light", "the new asset's start theme applies");
 }
 
+// Registrations before the first frame share one cascade, and a host queried before that frame
+// still answers with everything registered so far.
+void startup_registrations_share_one_cascade() {
+    Fixture fixture;
+    tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
+                               fixture.config);
+    host.register_embedded_theme(theme_blob());
+    check(host.set_theme("dark"), "a theme switches before the first frame");
+    check(host.cascade_generation() == 1, "construction, theme and switch resolve once");
+    const auto background = [&] {
+        return std::string(*host.styles().compute(*fixture.probe).find("background-color"));
+    };
+    check(background() == "rgb(16, 16, 20)", "a query before the first frame sees the theme");
+
+    check(host.set_theme("light"), "a switch after that query still applies");
+    check(background() == "rgb(255, 255, 255)", "and the next query sees it");
+    (void)host.begin_frame(0.0);
+    CpuSink sink(320, 200);
+    (void)host.paint(sink);
+    host.end_frame();
+    check(host.cascade_generation() == 2, "the frame adds no cascade of its own");
+    check(is_rgb(sink.pixel(10, 10), 255, 255, 255), "the first frame paints the active theme");
+}
+
 void live_reload_of_the_asset_text() {
     Fixture fixture;
     tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
@@ -368,6 +392,7 @@ void reserved_pair_falls_back() {
 
 int main() {
     registration_and_switch();
+    startup_registrations_share_one_cascade();
     generated_set_theme_request_reaches_the_host();
     corrupt_blob_leaves_the_theme();
     live_reload_of_the_asset_text();

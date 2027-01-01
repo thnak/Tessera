@@ -33,6 +33,33 @@ void restyle_dirty_subtrees(const ui::Node& node, ui::style::SceneStyleTree& tre
 
 } // namespace
 
+// A theme or sheet generation change: every node can resolve different tokens through inheritance,
+// so the whole subtree is marked and the style tree and paint cache are rebuilt. The caller
+// chooses whether layout is marked: a stylesheet can change any property, while a theme switch
+// only changes tokens (a token used by a layout property still re-resolves because begin_frame()
+// runs the layout pass whenever style work is due). Before the first frame the rebuild waits for
+// the first reader, so startup's registrations resolve together.
+void AppHost::Impl::apply_style_generation(ui::Dirty dirty_mask) {
+    cascade_stale = true;
+    pipeline->invalidate_paint_cache(); // nothing paints before `ensure_cascade` has run
+    if (frames_started) {
+        ensure_cascade();
+    }
+    detail::mark_subtree(root, dirty_mask);
+    loop.mark_render_dirty();
+}
+
+void AppHost::Impl::ensure_cascade() {
+    if (!cascade_stale) {
+        return;
+    }
+    rebuild_cascade();
+    cascade_stale = false; // after the rebuild: one that threw is retried by the next reader
+    pipeline->set_style_keyframes(&sheet.keyframes());
+    animations.set_property_registrations(&sheet.property_registrations());
+    rebuild_style_tree();
+}
+
 void AppHost::Impl::rebuild_style_tree() {
     // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
     // provider borrows it, so both are recreated together.

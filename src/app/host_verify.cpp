@@ -82,6 +82,7 @@ bool AppHost::Impl::verify_scene(std::string& why) {
 }
 
 std::optional<std::string> AppHost::verify_incremental() {
+    impl_->ensure_cascade();
     std::string why;
     if (!impl_->verify_style(why) || !impl_->verify_layout(why) || !impl_->verify_scene(why)) {
         return why;

@@ -54,6 +54,7 @@ ui::paint::LayerPromotionStats AppHost::layer_promotion_stats() const {
 }
 
 std::uint64_t AppHost::cascade_generation() const {
+    impl_->ensure_cascade();
     return impl_->cascade_generation;
 }
 
@@ -86,6 +87,7 @@ std::optional<rendering::rhi::Color> AppHost::canvas_color() const {
 }
 
 ui::paint::StyleProvider& AppHost::styles() {
+    impl_->ensure_cascade();
     return *impl_->provider;
 }
 
@@ -106,6 +108,7 @@ std::size_t AppHost::layout_gate_hits() const {
 }
 
 ui::animation::AnimationRuntime& AppHost::animations() {
+    impl_->ensure_cascade(); // starting an animation reads the sheet's `@property` set
     return impl_->animations;
 }
 
