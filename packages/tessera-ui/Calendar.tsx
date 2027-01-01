@@ -30,7 +30,7 @@
 // `tcal-title`, `tcal-panes`, plus CalendarMonth's, MonthGrid's, YearGrid's, CalendarRow's and
 // CalendarDay's.
 
-import { useState } from "tessera";
+import { useEffect, useState } from "tessera";
 import { CalendarMonth } from "./CalendarMonth";
 import { MonthGrid } from "./MonthGrid";
 import { YearGrid } from "./YearGrid";
@@ -126,6 +126,20 @@ export function Calendar({
   const [view, setView] = useState<int>(0);
   const [own, setOwn] = useState<int>(defaultValue);
   const current = controlled ? value : own;
+  // `idx` is seeded once. A calendar built before its date is known (a closed popup, data that
+  // arrives late) or whose date is changed from outside moves to that month.
+  const anchor = current > 0 ? current : today;
+  const anchorY = toInt(floor(anchor / 10000));
+  const anchorIdx = anchorY * 12 + toInt(floor((anchor - 10000 * anchorY) / 100)) - 1;
+  const [followed, setFollowed] = useState<int>(anchor);
+  useEffect(() => {
+    if (anchor !== followed) {
+      setFollowed(anchor);
+      if (viewDate === 0 && anchor > 0 && (anchorIdx < idx || anchorIdx >= idx + months)) {
+        setIdx(anchorIdx);
+      }
+    }
+  }, [controlled, value, own, today, viewDate, months, idx, followed]);
   const viewY = toInt(floor(idx / 12));
   const viewM = idx - 12 * viewY + 1;
   const nextIdx = idx + 1;

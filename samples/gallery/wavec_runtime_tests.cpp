@@ -191,6 +191,26 @@ void test_datepicker() {
     check(f.open_in(OverlayLayer::Overlay) == 1, "datepicker: opens again");
     f.click_at(790.0f, 630.0f);
     check(f.open_in(OverlayLayer::Overlay) == 0, "datepicker: a press outside closes it");
+
+    // A value changed from outside moves a controlled calendar to its month.
+    f.click(*field);
+    layer = f.layer(OverlayLayer::Overlay);
+    dialog = layer != nullptr ? f.by_role("dialog", "Departure", layer) : nullptr;
+    ui::Node* next = dialog != nullptr ? f.by_role("button", "Next month", dialog) : nullptr;
+    check(next != nullptr, "datepicker: the popup has a next button");
+    if (next == nullptr) {
+        return;
+    }
+    f.click(*next);
+    ui::Node* january = day(f, dialog, "2027-01-15");
+    check(january != nullptr, "datepicker: January 15 is shown");
+    if (january == nullptr) {
+        return;
+    }
+    f.click(*january);
+    ui::Node* cal = f.by_role("group", "Pick a date");
+    check(cal != nullptr && text_of(f.by_class("tcal-month", cal)) == "January",
+          "calendar: follows the value to January");
 }
 
 } // namespace wavec
