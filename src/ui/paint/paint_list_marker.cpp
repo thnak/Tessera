@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "paint_content.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
 #include "tessera/detail/text_util.hpp"
@@ -209,7 +210,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
 
     const std::optional<rhi::Rect> padding_box = detail::padding_box(marker, rect);
     const float line_top = (padding_box ? padding_box->y : rect.y) +
-                           length_value(marker, "padding-top").value_or(0.0f);
+                           detail::used_padding(node, parsed_paint_style(style)).top;
     const float baseline = line_top + line.baseline;
     if (content_override) {
         draw_marker_run(*content_override, text_style, *metrics_source, color, rect.x, line_top,

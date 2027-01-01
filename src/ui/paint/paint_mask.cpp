@@ -4,6 +4,7 @@
 // paint_gradient.cpp for the source-size budget (ADR-085 slice 7).
 
 #include "paint_background_geometry.hpp"
+#include "paint_content.hpp"
 #include "paint_gradient.hpp"
 #include "paint_mask.hpp"
 #include "paint_mask_tiles.hpp"
@@ -44,8 +45,8 @@ struct MaskGeometry {
 
 // The padding box is the border box inside the borders, the content box is the padding box inside
 // the padding (CSS Box 3); an inset that eats a whole axis leaves an empty box.
-void resolve_mask_boxes(const style::ComputedStyle& style, const rhi::Rect& border,
-                        MaskGeometry& geometry) {
+void resolve_mask_boxes(const Node& node, const style::ComputedStyle& style,
+                        const rhi::Rect& border, MaskGeometry& geometry) {
     const auto inset = [](const rhi::Rect& box, float left, float top, float right, float bottom) {
         return rhi::Rect{box.x + left, box.y + top, std::max(0.0f, box.width - left - right),
                          std::max(0.0f, box.height - top - bottom)};
@@ -53,8 +54,8 @@ void resolve_mask_boxes(const style::ComputedStyle& style, const rhi::Rect& bord
     const BorderWidths widths = border_widths(style, border);
     const rhi::Rect padding = inset(border, widths.left, widths.top, widths.right, widths.bottom);
     const ParsedPaintStyle& parsed = parsed_paint_style(style);
-    const rhi::Rect content = inset(padding, parsed.padding_left, parsed.padding_top,
-                                    parsed.padding_right, parsed.padding_bottom);
+    const Padding used = used_padding(node, parsed);
+    const rhi::Rect content = inset(padding, used.left, used.top, used.right, used.bottom);
     geometry.boxes = {border, padding, content, border};
 }
 
@@ -248,8 +249,8 @@ const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
     return storage.has_value() && !storage->empty() ? &*storage : nullptr;
 }
 
-void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
-                      PaintStats& stats, BackgroundLayerCache* const cache) {
+void paint_mask_image(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
+                      PaintSink& sink, PaintStats& stats, BackgroundLayerCache* const cache) {
     if (rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }
@@ -313,7 +314,7 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
     read(style::PropertyId::MaskClip, style::AggregateKind::MaskClip, geometry.clips);
     read(style::PropertyId::MaskComposite, style::AggregateKind::MaskComposite,
          geometry.composites);
-    resolve_mask_boxes(style, rect, geometry);
+    resolve_mask_boxes(node, style, rect, geometry);
     // The mask areas are never rounded by border-radius, and the mask's own alpha is the whole
     // value, so there is no node opacity to fold in.
     emit_layers(*list, rect, RoundedClip{rect, 0.0f, 0.0f, 0.0f, 0.0f}, 1.0f, sink, stats,

@@ -70,7 +70,7 @@ const style::BackgroundLayerList* mask_layers(const style::ComputedStyle& style,
 // the sink's begin_layer_mask() and end_layer_mask(). Same grammar and draws as `background-image`
 // (layers bottom to top), at the border box and unrounded, with no node opacity (the layer carries
 // it). The layer list comes from `mask_layers` through `cache` (null parses per call).
-void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
-                      PaintStats& stats, BackgroundLayerCache* cache = nullptr);
+void paint_mask_image(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
+                      PaintSink& sink, PaintStats& stats, BackgroundLayerCache* cache = nullptr);
 
 } // namespace tessera::ui::paint::detail

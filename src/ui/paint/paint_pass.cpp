@@ -454,7 +454,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // transform, so it covers the node's border box in its own frame. A sink that cannot mask this
     // layer answers false and the group composites unmasked.
     if (masked && sink.begin_layer_mask()) {
-        detail::paint_mask_image(style, rect, sink, stats, context.background_layers);
+        detail::paint_mask_image(node, style, rect, sink, stats, context.background_layers);
         sink.end_layer_mask();
     }
     if (isolate_group) {

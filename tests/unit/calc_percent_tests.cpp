@@ -188,6 +188,8 @@ constexpr const char* kTitle = R"(
 .title { position: absolute; top: 0; left: 0; padding-top: 9cqw; padding-left: calc(2% + 1cqw); }
 .px { position: absolute; top: 0; left: 0; padding-top: 100px; }
 .fixed { position: absolute; top: 0; left: 0; width: 100px; height: 200px; padding-top: 10%; }
+.item { position: absolute; top: 0; left: 40px; display: list-item; list-style-type: decimal;
+  list-style-position: outside; padding-top: 10%; }
 )";
 
 tessera::ui::PaintData text_payload(const char* text) {
@@ -232,6 +234,21 @@ void title_padding(const tessera::ui::style::CompiledStyleSheet& sheet) {
         ++failures;
     }
     f.verify("title");
+
+    // An outside list marker sits on the item's first line, below the same padding as its text.
+    Node& item = add(stage, 6, "item", "Text");
+    item.set_paint_data(text_payload("Item"));
+    (void)f.frame();
+    sink = {};
+    (void)f.host->paint(sink, true);
+    if (sink.tops.size() == 5) {
+        expect_near("list marker below padding-top: 10%", sink.tops[3], 80.0f);
+        expect_near("list text below padding-top: 10%", sink.tops[4], 80.0f);
+    } else {
+        tessera::testing::err() << "calc_percent: " << sink.tops.size()
+                                << " runs with a list item\n";
+        ++failures;
+    }
 }
 
 } // namespace
