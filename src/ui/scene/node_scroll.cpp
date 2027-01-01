@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll_registry.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -178,6 +179,9 @@ bool NodeScrollApi::set_scroll_offset(float x, float y) {
     // Scrolling moves content, never layout: repaint and re-render only.
     g_scroll_offset_epoch.fetch_add(1, std::memory_order_relaxed);
     self.mark_dirty(Dirty::Paint | Dirty::Render);
+    if (has_sticky_nodes() && scrollable_x()) {
+        resolve_sticky_subtree(self);
+    }
     return true;
 }
 

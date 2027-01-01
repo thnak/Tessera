@@ -445,6 +445,12 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
         out.inset_top = insets.top;
         out.inset_right = insets.right;
         out.inset_bottom = insets.bottom;
+        // A sticky box keeps its flow position: `left`/`right` are scroll thresholds that the
+        // scene resolves (ui::resolve_sticky_subtree), not a relative offset.
+        if (position.is("sticky")) {
+            out.inset_left = Length{};
+            out.inset_right = Length{};
+        }
     }
 
     out.row_gap = limit_length(typed_length(computed, "row-gap", element_viewport));

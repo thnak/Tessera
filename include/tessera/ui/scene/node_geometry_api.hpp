@@ -54,6 +54,15 @@ public:
     // stacking order is plain child order and the values are never read.
     [[nodiscard]] bool has_z_index() const;
 
+    // Horizontal `position: sticky` (CSS `left`/`right` in px, NaN is `auto`), written by
+    // paint::sync_scene_style. The node's box shifts inside its containing block so that it stays
+    // that far inside the scrollport of the nearest horizontally scrolling ancestor; `bounds()`
+    // is the shifted box, so paint, hit testing and accessibility follow. `resolve_sticky`
+    // recomputes the shift; the scroll setters and the layout apply call it (`sticky.hpp`).
+    void set_sticky_x(float left, float right);
+    [[nodiscard]] bool sticky_x() const;
+    void resolve_sticky();
+
     // How far this node paints beyond its border box (see `PaintOutsets`).
     void set_paint_outsets(const PaintOutsets& outsets);
     [[nodiscard]] PaintOutsets paint_outsets() const;

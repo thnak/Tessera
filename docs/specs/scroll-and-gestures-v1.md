@@ -443,7 +443,7 @@ behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.m
 
 ## 6. Sticky, anchoring, and focus
 
-- Sticky headers are constrained to their scroll container and resolved after offset changes.
+- Sticky boxes are constrained to their containing block and resolved after offset changes. Implemented on the horizontal axis only (`position: sticky` with px `left`/`right`, no vertical sticky; #1909, `scene_sticky`).
 - Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; #1861) runs in the layout apply: the
   anchor is the first node wholly inside the scrollport (looking inside a partly visible one), and
   the offset moves so it keeps its visual place, zoom included. `none` on the container or on a

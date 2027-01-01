@@ -4,6 +4,7 @@
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_anchor.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -196,6 +197,9 @@ LayoutApplyResult apply_impl(const LayoutResult& result, Node& root,
     BoxIndex boxes(result, ordered);
     LayoutApplyResult applied;
     apply_node(root, boxes, 0.0f, 0.0f, applied, resized, false);
+    if (has_sticky_nodes()) {
+        resolve_sticky_subtree(root); // needs every box in place
+    }
     if (result.boxes.size() > boxes.matched()) {
         applied.extra = result.boxes.size() - boxes.matched();
     }
@@ -285,6 +289,9 @@ LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
     apply_changes_node(root, walk, 0, 0.0f, 0.0f, false);
     if (!walk.ok || walk.next != result.changed.size()) {
         return apply_layout(result, root, resized); // the full apply heals whatever was missed
+    }
+    if (has_sticky_nodes()) {
+        resolve_sticky_subtree(root);
     }
     return walk.applied;
 }

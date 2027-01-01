@@ -7766,6 +7766,9 @@ enum include/tessera/ui/scene/static_selection.hpp tessera::ui::StaticSelectionA
 function include/tessera/ui/scene/static_selection.hpp tessera::ui::selection_scope_root
 constant include/tessera/ui/scene/static_selection.hpp tessera::ui::kMaxStaticSelectionSegments
 
+header include/tessera/ui/scene/sticky.hpp
+function include/tessera/ui/scene/sticky.hpp tessera::ui::has_sticky_nodes
+function include/tessera/ui/scene/sticky.hpp tessera::ui::resolve_sticky_subtree
 
 header include/tessera/ui/scene/string_map.hpp
 class include/tessera/ui/scene/string_map.hpp tessera::ui::StringMap
