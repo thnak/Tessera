@@ -330,11 +330,9 @@
     font-size: var(--font-size-body);
   }
 
-  Updated 1 path from the index
-  /* Sideways scrolling (`DataGridScroll`): the header and the body share one scroller, rows are as
+  Updated 1 path from the index /* Sideways scrolling (`DataGridScroll`): the header and the body share one scroller, rows are as
      wide as their columns, and the select column and the pinned cells are sticky, opaque over the
-     cells that slide under them. A pinned cell's offset from its edge is its inline `left`/`right`. */
-  .tdg-hscroll {
+     cells that slide under them. A pinned cell's offset from its edge is its inline `left`/`right`. */ .tdg-hscroll {
     display: flex;
     flex-direction: column;
   }

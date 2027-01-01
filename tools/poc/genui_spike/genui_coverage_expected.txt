@@ -70,6 +70,7 @@ DataGridHeader OK
 DataGridNavCell OK
 DataGridNavRow OK
 DataGridRow OK
+DataGridScroll OK
 DatePicker OK
 DateRangePicker OK
 DateTimePicker OK

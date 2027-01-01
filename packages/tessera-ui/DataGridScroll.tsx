@@ -12,14 +12,8 @@
 
 import { Children } from "tessera";
 
-export type DataGridScrollProps = {
-  children: Children;
-};
+export type DataGridScrollProps = { children: Children };
 
 export function DataGridScroll({ children }: DataGridScrollProps) {
-  return (
-    <Scroll axis="x" role="presentation" className="tdg-hscroll">
-      {children}
-    </Scroll>
-  );
+  return <Scroll axis="x" role="presentation" className="tdg-hscroll">{children}</Scroll>;
 }

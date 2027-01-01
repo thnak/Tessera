@@ -10,6 +10,7 @@
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/scene/node.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -105,7 +106,9 @@ bool AppHost::Impl::begin_view_transition_phase(double dt) {
     if (config.view_transition_clock != nullptr) {
         view_transition_time = config.view_transition_clock->now_seconds();
     } else {
-        view_transition_time += dt;
+        // A slow frame (the first paint of the new page) must not eat the animation: advance at
+        // most one 30 Hz step, so a hitch delays the transition instead of jumping it ahead.
+        view_transition_time += std::min(dt, 1.0 / 30.0);
     }
     update_view_transition_environment();
     const bool pending = view_transition.begin_update(view_transition_time);
