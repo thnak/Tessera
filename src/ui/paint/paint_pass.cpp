@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "lcd_text_sink.hpp"
+#include "paint_background_clip.hpp"
 #include "paint_box.hpp"
 #include "paint_cache_internal.hpp"
 #include "paint_child_window.hpp"
@@ -241,6 +242,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // Mask/collapsed/outline paint after children: never per-node recorded (issue #617).
     const bool collapsed_table = detail::is_collapsed_table(style);
     const bool outlined = detail::has_outline(style);
+    // `background-clip: text` nests its own layer, which a per-node record cannot express.
+    const bool text_clip = detail::parsed_paint_style(style).background_clip_text;
     const float own_opacity = detail::opacity_value(style);
     const bool masked = own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f &&
                         sink.supports_layers() &&
@@ -270,14 +273,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     stats.promoted_layers += promoted ? 1u : 0u;
     stats.layers += natural_layer ? 1u : 0u;
     const bool layered = masked || !filter.empty() || blended || retaining;
-    if ((layered || collapsed_table || outlined) && pass.cache != nullptr) {
+    if ((layered || collapsed_table || outlined || text_clip) && pass.cache != nullptr) {
         pass.cache->erase(node.id());
     }
 
     // On a miss the node's own emission is captured while it is forwarded to the real sink.
     std::optional<PaintCache::Recorder> recording;
     PaintSink* own = &sink;
-    if (signature.has_value() && !layered && !collapsed_table && !outlined) {
+    if (signature.has_value() && !layered && !collapsed_table && !outlined && !text_clip) {
         recording.emplace(sink);
         own = &*recording;
     }
@@ -345,6 +348,10 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         detail::paint_box_shadows(style, rect, shadow_radius.value_or(0.0f), effective_opacity,
                                   current, *own, stats, detail::ShadowLayer::Outer,
                                   context.reduce_effects);
+        if (text_clip) {
+            detail::paint_text_clipped_background(node, style, rect, painted_frame,
+                                                  effective_opacity, current, context, *own, stats);
+        }
         // Inside a layer nothing is trimmed: its pixels may be filtered or kept past this cull.
         cull_bound = paint_box_and_border(node, style, rect, painted_frame, effective_opacity,
                                           current, context.device_scale, *own, stats,

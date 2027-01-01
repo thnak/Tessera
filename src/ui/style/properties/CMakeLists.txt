@@ -29,6 +29,7 @@ add_library(tessera_style_properties STATIC
     property_registry_expand.cpp
     property_registry_extra.cpp
     property_value_validation.cpp
+    property_background_validation.cpp
     # The node half of SafeArea (safe-area-v1.md sections 3 and 11, issue #408): the `tsafe` token
     # parsing and the one padding/margin writer the app host AND the design-time preview both call.
     # It lives here so the two layout consumers share one implementation instead of a preview-only

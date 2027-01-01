@@ -242,8 +242,11 @@ bool shorthand() {
          ok;
     const auto longhand = registry.expand(Declaration{"background-image", "none", false, 0});
     ok = expect(longhand.declarations.size() == 1, "background-image is a known property") && ok;
-    // `conic-gradient()` is supported since #617, so the unsupported case is a `url()` layer.
-    const auto invalid = registry.expand(Declaration{"background-image", "url(a.png)", false, 0});
+    // One `url()` is an image background; two are still outside the grammar.
+    const auto one_url = registry.expand(Declaration{"background-image", "url(a.png)", false, 0});
+    ok = expect(one_url.diagnostics.empty(), "a single url() is accepted") && ok;
+    const auto invalid =
+        registry.expand(Declaration{"background-image", "url(a.png), url(b.png)", false, 0});
     ok = expect(!invalid.diagnostics.empty(), "an unsupported image value is reported") && ok;
     const auto conic =
         registry.expand(Declaration{"background-image", "conic-gradient(red, blue)", false, 0});

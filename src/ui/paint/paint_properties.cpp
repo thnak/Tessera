@@ -10,6 +10,7 @@
 #include "tessera/foundation/value/style_value.hpp"
 #include "tessera/foundation/value/value_codec.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/text/text_readers.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -387,6 +388,13 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
                 source.contains(style::PropertyRef{"background-image"}.id) ||
                 (overlay != nullptr && overlay->background_image.has_value());
             parsed.mask_image = declared_mask_image(source);
+            if (const auto image = source.keyword_or_raw(style::PropertyId::BackgroundImage)) {
+                if (auto url = style::list_style_image_from_text(*image)) {
+                    parsed.background_url = std::move(url->asset);
+                }
+            }
+            parsed.background_clip_text = style::keyword_equals(
+                keyword_text(source, style::PropertyId::BackgroundClip), "text");
             // `has_mask_image` stays false until the paint pass resolves it through the layer
             // cache (paint_gradient.cpp); the cache miss parses once and stores the verdict
             // back here. No cache reaches this build, so parsing here would bypass it.

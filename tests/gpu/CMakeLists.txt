@@ -1304,6 +1304,20 @@ if (TARGET tessera_rhi_vulkan)
     add_test(NAME msaa COMMAND msaa_tests)
     set_tests_properties(msaa PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # `background-clip: text` over a gradient and a url() image: the background shows inside the
+    # glyphs only, checked against the text's own coverage. Skips without a Vulkan device.
+    add_executable(paint_background_clip_gpu_tests
+        text/paint_background_clip_tests.cpp)
+    tessera_embed_assets(paint_background_clip_gpu_tests
+        MANIFEST ${PROJECT_SOURCE_DIR}/tests/fixtures/assets/images.manifest
+        NAMESPACE tessera::ui::paint::background_clip_gpu_fixtures)
+    target_link_libraries(paint_background_clip_gpu_tests PRIVATE tessera_style_assign
+        tessera_paint tessera_image tessera_asset_image tessera_text_render tessera_gpu
+        tessera_rhi_vulkan)
+    add_test(NAME background_clip_text_gpu
+        COMMAND paint_background_clip_gpu_tests "${TESSERA_FONT_FIXTURE}")
+    set_tests_properties(background_clip_text_gpu PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     add_executable(paint_text_gpu_tests
         text/paint_text_tests.cpp)
     target_link_libraries(paint_text_gpu_tests PRIVATE tessera_style_assign

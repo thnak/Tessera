@@ -72,7 +72,10 @@ constexpr StyleProperty kStyleProperties[] = {
     // Paint: colors, the shadow list, the two backdrop names and the root-window material.
     {"color", StyleKind::Color, ""},
     {"background-color", StyleKind::Color, ""},
-    {"background-image", StyleKind::Keyword, "none or one linear-gradient()"},
+    {"background-image", StyleKind::Keyword,
+     "none, a list of gradients, or one url() naming an asset"},
+    {"background-clip", StyleKind::Keyword,
+     "border-box | text (the background shows inside the glyphs)"},
     {"background-position", StyleKind::Keyword, "per-layer 1 to 4 keyword/px/% values"},
     {"background-repeat", StyleKind::Keyword,
      "per-layer repeat-x | repeat-y | repeat | space | round | no-repeat"},
@@ -103,6 +106,7 @@ constexpr StyleProperty kStyleProperties[] = {
     {"-webkit-mask-mode", StyleKind::Keyword, "alias of mask-mode"},
     {"-webkit-mask-origin", StyleKind::Keyword, "alias of mask-origin"},
     {"-webkit-mask-clip", StyleKind::Keyword, "alias of mask-clip"},
+    {"-webkit-background-clip", StyleKind::Keyword, "alias of background-clip"},
     {"-webkit-mask-composite", StyleKind::Keyword, "alias of mask-composite"},
     {"filter", StyleKind::Keyword,
      "none | blur() | drop-shadow() | brightness() | contrast() | grayscale() | sepia() | "
@@ -356,10 +360,10 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 }
 
 // The registry of src/ui/style/properties/property_registry.cpp (the physical table,
-// `logical_properties.cpp` and `property_registry_extra.cpp`) lists 141 longhands; the
+// `logical_properties.cpp` and `property_registry_extra.cpp`) lists 143 longhands; the
 // `schema_style_registry` test in that module checks that this table and the registry agree name
 // for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 233, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 235, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

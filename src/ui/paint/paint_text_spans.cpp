@@ -107,7 +107,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
                         const rhi::Rect& content, const rhi::Color& parent_color,
                         const TextRuleStyle& parent_rules, float opacity, bool wrap,
                         PaintTextAlign align, std::uint32_t max_lines, const PaintContext& context,
-                        PaintSink& sink, PaintStats& stats) {
+                        PaintSink& sink, PaintStats& stats, bool one_color) {
     const auto& data = node.paint_data();
     if (!data || data->kind != PaintKind::Text || data->spans().empty()) {
         return;
@@ -164,8 +164,10 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             run.scale = std::max(text::kMinTextSizeRunScale, run_text.font_size / computed_size);
             run.font_size = base_style.font_size * run.scale;
         }
-        run.color = detail::current_color(span_style);
-        run.color.a *= opacity;
+        if (!one_color) {
+            run.color = detail::current_color(span_style);
+            run.color.a *= opacity;
+        }
         run.rules = resolve_text_rules(span_style, run_text, run.color, opacity);
         if (const std::optional<rhi::Color> fill =
                 detail::background_color(span_style, run.color)) {

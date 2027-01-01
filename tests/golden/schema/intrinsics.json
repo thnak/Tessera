@@ -6813,7 +6813,12 @@
     {
       "kind": "keyword",
       "name": "background-image",
-      "note": "none or one linear-gradient()"
+      "note": "none, a list of gradients, or one url() naming an asset"
+    },
+    {
+      "kind": "keyword",
+      "name": "background-clip",
+      "note": "border-box | text (the background shows inside the glyphs)"
     },
     {
       "kind": "keyword",
@@ -6904,6 +6909,11 @@
       "kind": "keyword",
       "name": "-webkit-mask-clip",
       "note": "alias of mask-clip"
+    },
+    {
+      "kind": "keyword",
+      "name": "-webkit-background-clip",
+      "note": "alias of background-clip"
     },
     {
       "kind": "keyword",

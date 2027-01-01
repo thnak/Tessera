@@ -147,6 +147,9 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "mix-blend-mode") {
         return is_supported_blend_mode(normalized);
     }
+    if (property == "background-clip" || property == "-webkit-background-clip") {
+        return keyword_in(normalized, {"border-box", "text"});
+    }
     // Background layer geometry (issue #1883 slice 5): as strict as the declaration validator.
     if (property == "background-size") {
         return parse_layer_size_list(normalized).has_value();

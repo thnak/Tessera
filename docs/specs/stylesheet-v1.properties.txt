@@ -120,6 +120,8 @@ longhand background-color paint
 longhand background-image paint
 longhand background-position paint
 longhand background-repeat paint
+longhand background-clip paint
+longhand -webkit-background-clip paint
 longhand background-size paint
 # SVG paint on `Path` nodes (issue #1883 slice 6).
 longhand fill paint

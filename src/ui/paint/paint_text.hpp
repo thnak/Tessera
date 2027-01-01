@@ -14,10 +14,12 @@ namespace tessera::ui::paint::detail {
 // active clip; `opacity` is the node's effective opacity (its own x every ancestor's), so a text
 // child fades with the group instead of only with its own value. The vector/image counterparts are
 // paint_vector_content/paint_image_content. `lcd` marks every emitted run `TextDraw::lcd` (see
-// lcd_text_sink.hpp for the eligibility rule the caller applies).
+// lcd_text_sink.hpp for the eligibility rule the caller applies). `glyph_fill` replaces every
+// text colour, spans included, even a transparent one (the `background-clip: text` mask).
 void paint_text_lines(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                       float opacity, PaintSink& sink, PaintStats& stats,
-                      const PaintContext& context, bool lcd = false);
+                      const PaintContext& context, bool lcd = false,
+                      const rhi::Color* glyph_fill = nullptr);
 
 // Paints a Text node that carries inline spans (issue #229): one paragraph measured with the
 // parent's style, whose painted runs are split at span boundaries and carry each span's resolved
@@ -30,6 +32,6 @@ void paint_spanned_text(const Node& node, const text::TextStyle& text_style,
                         const rhi::Rect& content, const rhi::Color& color,
                         const TextRuleStyle& rules, float opacity, bool wrap, PaintTextAlign align,
                         std::uint32_t max_lines, const PaintContext& context, PaintSink& sink,
-                        PaintStats& stats);
+                        PaintStats& stats, bool one_color = false);
 
 } // namespace tessera::ui::paint::detail

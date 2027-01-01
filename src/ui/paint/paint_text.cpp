@@ -42,11 +42,11 @@ float marker_advance(std::string_view text, const text::TextStyle& style, const 
 
 void paint_text_lines(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                       float opacity, PaintSink& sink, PaintStats& stats,
-                      const PaintContext& context, bool lcd) {
+                      const PaintContext& context, bool lcd, const rhi::Color* glyph_fill) {
     if (lcd) {
         // Tag every run this node emits once, instead of at each of the seven TextDraw sites.
         LcdTextSink tagged(sink);
-        paint_text_lines(node, style, rect, opacity, tagged, stats, context, false);
+        paint_text_lines(node, style, rect, opacity, tagged, stats, context, false, glyph_fill);
         return;
     }
     const auto& data = node.paint_data();
@@ -85,7 +85,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     const float content_x = rect.x + padding_left;
     float content_y = rect.y + padding_top;
 
-    rhi::Color color = data->text_style().color.value_or(detail::current_color(style));
+    rhi::Color color = glyph_fill != nullptr
+                           ? *glyph_fill
+                           : data->text_style().color.value_or(detail::current_color(style));
     color.a *= opacity;
     if (content_width <= 0.0f || content_height <= 0.0f || color.a <= 0.0f ||
         text_style.font_size <= 0.0f) {
@@ -167,7 +169,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         // Inline spans: one measured paragraph, per-span painted runs (issue #229).
         paint_spanned_text(node, text_style, {content_x, content_y, content_width, content_height},
                            color, rules, opacity, wrap, text_align, data->max_lines, context, sink,
-                           stats);
+                           stats, glyph_fill != nullptr);
         return;
     }
     if (data->decoration()) {

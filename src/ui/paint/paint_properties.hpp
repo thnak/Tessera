@@ -14,6 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string>
 
 // Internal helpers between the paint pass and the style property spellings. Not installed.
 namespace tessera::ui::paint::detail {
@@ -84,6 +85,10 @@ struct ParsedPaintStyle {
     // The resolved `mix-blend-mode` (Compositing 1 section 5); `Normal` unless a non-`normal`
     // keyword is declared. Parsed once with the style, like the mask answer above.
     rendering::gpu::LayerBlendMode blend_mode = rendering::gpu::LayerBlendMode::Normal;
+    // `background-clip: text`: the background shows only inside the node's own glyphs.
+    bool background_clip_text = false;
+    // The asset of a `background-image` that is one `url()`, empty otherwise.
+    std::string background_url;
     bool border_collapse =
         false;                // `border-collapse: collapse`, the precondition of every table check
     bool has_outline = false; // `outline-style` declared (any value but the initial `none`)

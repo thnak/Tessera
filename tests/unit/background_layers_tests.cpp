@@ -188,7 +188,8 @@ bool shorthand() {
     ok = expect(longhand.declarations.size() == 1 && longhand.diagnostics.empty(),
                 "background-image accepts a layer list") &&
          ok;
-    const auto invalid = registry.expand(Declaration{"background-image", "url(a.png)", false, 0});
+    const auto invalid =
+        registry.expand(Declaration{"background-image", "url(a.png), url(b.png)", false, 0});
     ok = expect(!invalid.diagnostics.empty(), "an unsupported image value is reported") && ok;
     return ok;
 }

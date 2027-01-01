@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "layout/scroll_snap_values.hpp"
+#include "property_background_validation.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/background_layers.hpp"
 #include "tessera/foundation/value/blend_mode.hpp"
@@ -341,42 +342,8 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
                                       "saturation, color or luminosity"});
         return false;
     }
-    // The layer-list grammar is the one in background_layers.hpp (issue #614): a comma-separated
-    // list of `linear-gradient()` and `none`, painted bottom to top. A value outside it keeps the
-    // declaration (the paint pass then draws no image) and says why, once. A `var()` reference is
-    // substituted after this check, so it is judged on the resolved text instead.
-    if (property == "background-image" || property == "mask-image") {
-        const std::string_view text = trim(value);
-        if (!detail::has_substitution_function(text) && !parse_background_layers(text)) {
-            out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
-                                          std::string(property),
-                                          "only a comma-separated list of linear-gradient() or "
-                                          "radial-gradient() (optionally repeating-, 2 to 8 colour "
-                                          "stops) and none is supported; no image is painted"});
-        }
-        return true;
-    }
-    // The background geometry lists (layer_geometry.hpp, issue #1883 slice 5). The same inclusive
-    // list grammar as the mask side; an invalid list drops the declaration with one diagnostic.
-    if (property == "background-size" || property == "background-position" ||
-        property == "background-repeat") {
-        const std::string_view text = trim(value);
-        if (detail::has_substitution_function(text)) {
-            return true;
-        }
-        const bool ok = property == "background-size" ? parse_layer_size_list(text).has_value()
-                        : property == "background-position"
-                            ? parse_layer_position_list(text).has_value()
-                            : parse_layer_repeat_list(text).has_value();
-        if (!ok) {
-            out.push_back(StyleDiagnostic{
-                StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
-                "background-size takes auto, cover, contain or 1 to 2 px/% values; "
-                "background-position takes 1 to 4 keyword/px/% values; background-repeat takes "
-                "repeat-x, repeat-y or 1 to 2 of repeat, space, round, no-repeat (per layer, "
-                "comma-separated, at most 8)"});
-        }
-        return ok;
+    if (const auto verdict = validate_background_value(declaration, property, value, out)) {
+        return *verdict;
     }
     // The mask geometry lists (mask_layers.hpp). An invalid list drops the declaration, so the
     // computed value keeps the initial one and the diagnostic names the form.

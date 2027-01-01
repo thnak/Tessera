@@ -62,6 +62,7 @@ bool is_custom_property(std::string_view property) {
         {"-webkit-mask-repeat", "mask-repeat"},
         {"-webkit-mask-mode", "mask-mode"},
         {"-webkit-mask-origin", "mask-origin"},
+        {"-webkit-background-clip", "background-clip"},
         {"-webkit-mask-clip", "mask-clip"},
         {"-webkit-mask-composite", "mask-composite"},
     };

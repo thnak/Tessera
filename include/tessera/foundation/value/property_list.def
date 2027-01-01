@@ -12,6 +12,7 @@
 // TESSERA_STYLE_PROPERTY(Enumerator, "name", "initial", inherited)
 
 TESSERA_STYLE_PROPERTY(WebkitBackdropFilter, "-webkit-backdrop-filter", "none", false)
+TESSERA_STYLE_PROPERTY(WebkitBackgroundClip, "-webkit-background-clip", "border-box", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskClip, "-webkit-mask-clip", "border-box", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskComposite, "-webkit-mask-composite", "add", false)
 // The `-webkit-mask*` longhands (issue #617), aliases of their canonical names for the same
@@ -53,6 +54,8 @@ TESSERA_STYLE_PROPERTY(Appearance, "appearance", "auto", false)
 TESSERA_STYLE_PROPERTY(AspectRatio, "aspect-ratio", "auto", false)
 // Pasted-web-CSS alias of `backdrop-filter` (glass-v1 section 2); one winner per node.
 TESSERA_STYLE_PROPERTY(BackdropFilter, "backdrop-filter", "none", false)
+// `border-box` is the whole box; `text` shows the background only inside the node's own glyphs.
+TESSERA_STYLE_PROPERTY(BackgroundClip, "background-clip", "border-box", false)
 TESSERA_STYLE_PROPERTY(BackgroundColor, "background-color", "transparent", false)
 TESSERA_STYLE_PROPERTY(BackgroundImage, "background-image", "none", false)
 // Per-layer geometry of the `background-image` list (layer_geometry.hpp, issue #1883): the

@@ -53,6 +53,7 @@ add_library(tessera_paint STATIC
     subtree_paint_cache.cpp
     paint_gradient.cpp
     paint_mask.cpp
+    paint_background_clip.cpp
     paint_background_geometry.cpp
     paint_gradient_layers.cpp
     paint_mask_tiles.cpp
