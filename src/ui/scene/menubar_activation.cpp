@@ -103,9 +103,8 @@ bool InputRouter::menubar_key(Node& root, const InputEvent& input, bool consumed
 
 bool InputRouter::take_menubar_key(Node& root, const InputEvent& input, bool consumed) {
     const bool down = input.type == InputEventType::KeyDown;
-    const bool chord = has_modifier(input.modifiers, Modifier::Shift) ||
-                       has_modifier(input.modifiers, Modifier::Control) ||
-                       has_modifier(input.modifiers, Modifier::Meta);
+    const bool chord =
+        has_modifier(input.modifiers, Modifier::Shift | Modifier::Control | Modifier::Meta);
     if (input.key == key::kAlt) {
         if (down) {
             menubar_.alt_armed = !chord && !consumed;
