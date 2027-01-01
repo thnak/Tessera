@@ -113,7 +113,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                             const AnimationCallback& on_complete, std::uint64_t generation,
                             StyleBridgeResult& result, TimelineBinding timelines,
                             ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
-                            StartingStyleFn starting_style, void* starting_context, bool hidden) {
+                            StartingStyleFn starting_style, void* starting_context, bool hidden,
+                            const ColorInheritance& inherited) {
     // A program-hidden or `display: none` subtree is not animated: what was running in it ends (CSS
     // ends animations and transitions under `display: none`, and showing it starts them anew), and
     // leaving or entering it re-establishes the baseline rather than animating the change. A
@@ -151,11 +152,19 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         suppress_presence && (has_state(node.pseudo_state(), style::PseudoState::Entering) ||
                               has_state(node.pseudo_state(), style::PseudoState::Exiting));
 
-    const bool idle = !previous_.contains(node.id()) && idle_memo_.hit(node.id(), current);
+    // Under a color transition the walk keeps a before-change style for every node, so an
+    // inherited change can be told apart from the node's own.
+    ColorInheritance below{inherited.watched, nullptr};
+    std::optional<ColorRun> own_run;
+    const bool idle =
+        !inherited.watched && !previous_.contains(node.id()) && idle_memo_.hit(node.id(), current);
     if (!idle) {
         const TransitionParseResult parsed = parse_style_transitions(current);
         const bool declares_transition = parsed.ok && has_duration(parsed.transitions);
         const bool transitions = !presence_suppressed && declares_transition;
+        const TransitionSpec* const color_spec =
+            declares_transition ? find_transition(parsed.transitions, "color") : nullptr;
+        below.watched = below.watched || color_spec != nullptr;
 
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
@@ -164,8 +173,9 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
             // that declares a transition, so a large static tree does not pay a full
             // `ComputedStyle` per node. A suppressed presence change still establishes the
             // baseline so a later change outside the view transition diffs against this value.
-            if (declares_transition) {
-                if (!presence_suppressed && first_render && starting_style != nullptr) {
+            if (declares_transition || inherited.watched) {
+                if (declares_transition && !presence_suppressed && first_render &&
+                    starting_style != nullptr) {
                     if (const std::optional<style::ComputedStyle> starting =
                             starting_style(starting_context, node)) {
                         const std::vector<AnimationId> ids =
@@ -179,6 +189,26 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                                   TrackedStyle{current, generation, used_box_size(node)});
             }
         } else {
+            const bool color_changed =
+                value_changed(found->second.style, current, style::PropertyId::Color);
+            if (color_spec == nullptr) {
+                if (color_changed &&
+                    follow_inherited_color(runtime, node.id(), found->second.style, current,
+                                           presence_suppressed ? nullptr : inherited.run, result)) {
+                    below.run = inherited.run;
+                }
+            } else if (color_changed && transitions &&
+                       color_spec->duration + color_spec->delay > 0.0f) {
+                // Read before the retarget below supersedes what is running.
+                ColorRun run{found->second.style.value_text(style::PropertyId::Color),
+                             current.value_text(style::PropertyId::Color),
+                             displayed_value(runtime, node.id(), "color"), *color_spec};
+                if (run.shown.empty()) {
+                    run.shown = run.from;
+                }
+                own_run = std::move(run);
+                below.run = &*own_run;
+            }
             if (transitions) {
                 // Running transitions whose new target is the value on screen: nothing to run.
                 std::vector<std::string> arrived;
@@ -229,7 +259,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                 result.transitions_started += ids.size();
                 result.ids.insert(result.ids.end(), ids.begin(), ids.end());
             }
-            if (declares_transition) {
+            if (declares_transition || inherited.watched) {
                 // A suppressed presence change has no transition run, but the snapshot must move
                 // to the new computed value: the baseline is not dropped by a suppression. The
                 // used box moves with it, so the next change measures from this frame's layout.
@@ -238,7 +268,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                 found->second.used = used_box_size(node);
             } else {
                 // The transition declaration went away; drop the snapshot so the node stops being
-                // tracked until it declares one again.
+                // tracked until it declares one again, and with it any inherited end value.
+                stop_inherited_color(runtime, node.id());
                 previous_.erase(found);
             }
         }
@@ -276,7 +307,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
     for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result,
                   timelines, resolve_view, view_context, suppress_presence, starting_style,
-                  starting_context, hidden);
+                  starting_context, hidden, below);
     }
 }
 
@@ -308,7 +339,8 @@ StyleBridgeResult StyleBridge::sync_scoped(AnimationRuntime& runtime,
         if (reachable) {
             sync_node(runtime, *root, compute, context, keyframes, on_complete, generation, result,
                       timelines, resolve_view, view_context, suppress_presence, starting_style,
-                      starting_context, hidden);
+                      starting_context, hidden,
+                      {color_watched_above(*root, compute, context), nullptr});
         }
     }
     return result;
@@ -330,7 +362,7 @@ StyleBridge::sync(AnimationRuntime& runtime, const Node& root, StyleBridgeFn com
     idle_memo_.begin();
     sync_node(runtime, root, compute, context, keyframes, on_complete, generation, result,
               timelines, resolve_view, view_context, suppress_presence, starting_style,
-              starting_context, false);
+              starting_context, false, {});
     idle_memo_.sweep();
     for (auto it = previous_.begin(); it != previous_.end();) {
         if (it->second.generation != generation) {

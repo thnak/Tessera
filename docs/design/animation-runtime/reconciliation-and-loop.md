@@ -92,6 +92,15 @@ follow and are accepted:
 A zero duration starts no entry. The new computed value is already the final value, so an entry
 would only leave a settled fill behind; CSS gives a zero-duration transition no run either.
 
+**Inherited `color`.** A transition is a paint sample on its own node, so a descendant that only
+inherits `color` would show the new value at once. Restyling it every frame was rejected (it costs
+the whole subtree per frame); instead the bridge starts a transition on the descendant with the
+ancestor's timing, from the value on screen (`style_bridge_inherit.cpp`), which the frame samples and
+damages like any other. Nodes under a `color` transition are therefore snapshotted too. The computed
+style does not record whether a value was inherited, so a node qualifies when its `color` made
+exactly the ancestor's change; the resulting deviation is in
+[`animation-v1.md`](../../specs/animation-v1.md) section 1.1. These entries report no events.
+
 **Only a changed property is retargeted.** The host runs the style stage on every frame with style
 or layout work, so the bridge sees a running transition's node many times. A property whose
 computed value did not change since the last stage keeps its entry; continuing "from the displayed
@@ -147,7 +156,7 @@ its real position.
 **Cost.** The style stage is change-driven, so this walk never runs on a paint-only frame. It
 resolves one computed style per rendered node, which the stage already does twice (scene sync and
 interaction sync); the snapshots are the only retained memory, bounded by the transition-declaring
-node count, and the map's nodes are reused across syncs.
+node count (plus the subtrees of `color` transitions), and the map's nodes are reused across syncs.
 
 ## 10. RuntimeLoop bridge
 

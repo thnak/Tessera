@@ -32,6 +32,9 @@ AnimationRuntime::AnimationRuntime() {
 
 void AnimationRuntime::push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed,
                                   double at) {
+    if (entry.silent) {
+        return;
+    }
     if (pending_events_.size() >= kMaxPendingAnimationEvents) {
         if (phase == AnimationPhase::Iteration) {
             ++dropped_events_;

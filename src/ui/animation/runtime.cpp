@@ -94,6 +94,7 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.keyframes = std::move(input.keyframes);
     entry.timing = input.timing;
     entry.timeline = input.timeline;
+    entry.silent = input.silent;
     if (entry.timeline != nullptr) {
         entry.timeline_epoch = entry.timeline->epoch();
         entry.timeline_progress = entry.timeline->progress();

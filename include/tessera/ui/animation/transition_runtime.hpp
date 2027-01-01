@@ -22,7 +22,7 @@ const TransitionSpec* find_transition(const std::vector<TransitionSpec>& transit
 AnimationId start_transition_values(AnimationRuntime& runtime, std::uint64_t target,
                                     const TransitionSpec& transition, std::string property,
                                     std::string from, std::string to,
-                                    AnimationCallback on_complete = {});
+                                    AnimationCallback on_complete = {}, bool silent = false);
 
 AnimationId start_transition(AnimationRuntime& runtime, std::uint64_t target,
                              const TransitionSpec& transition, std::string property, double from,
@@ -49,11 +49,9 @@ struct TransitionEndpoints {
     UsedBoxSize after;
 };
 
-std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std::uint64_t target,
-                                                 const std::vector<TransitionSpec>& transitions,
-                                                 const style::ComputedStyle& before,
-                                                 const style::ComputedStyle& after,
-                                                 AnimationCallback on_complete = {},
-                                                 TransitionEndpoints endpoints = {});
+std::vector<AnimationId> start_style_transitions(
+    AnimationRuntime& runtime, std::uint64_t target, const std::vector<TransitionSpec>& transitions,
+    const style::ComputedStyle& before, const style::ComputedStyle& after,
+    AnimationCallback on_complete = {}, TransitionEndpoints endpoints = {}, bool silent = false);
 
 } // namespace tessera::ui::animation

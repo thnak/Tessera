@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -48,7 +49,8 @@ struct StyleBridgeResult {
 // linear` or `animation: fade 1s` and nothing ran, because only tests drove the runtime.
 //
 // Transitions need a "before" style, so the bridge keeps one snapshot per node that declares a
-// transition. Snapshots exist only for those nodes, which keeps a large static tree from paying a
+// transition, and per node under one that transitions `color` (inherited color fades with it,
+// animation-v1 section 1.1). Snapshots exist only for those nodes, which keeps a large static tree from paying a
 // full `ComputedStyle` per node; the trade-off is recorded in animation-runtime/ section 9: a
 // transition declaration that appears in the *same* style change as the property change has no
 // baseline and therefore starts on the next change instead of that one.
@@ -119,6 +121,37 @@ private:
         UsedBoxSize used;
     };
 
+    // A `color` change an ancestor is fading, for the descendants that inherit it
+    // (animation-v1 section 1.1).
+    struct ColorRun {
+        std::string from;  // the ancestor's computed color before the change
+        std::string to;    // and after it
+        std::string shown; // what is on screen as the change starts
+        TransitionSpec spec;
+    };
+
+    // What the walk hands from a node to its children.
+    struct ColorInheritance {
+        // An ancestor declares a `color` transition: keep a before-change style for this node.
+        bool watched = false;
+        const ColorRun* run = nullptr;
+    };
+
+    // For a node without its own `color` transition whose computed color changed from `before`:
+    // fades it along `run` when the change is the ancestor's, and otherwise drops what it had
+    // inherited so the new color shows. Returns whether the change was the ancestor's.
+    static bool follow_inherited_color(AnimationRuntime& runtime, std::uint64_t target,
+                                       const style::ComputedStyle& before,
+                                       const style::ComputedStyle& after, const ColorRun* run,
+                                       StyleBridgeResult& result);
+
+    // Stops the inherited color transition on `target`, running or holding its end value.
+    static void stop_inherited_color(AnimationRuntime& runtime, std::uint64_t target);
+
+    // Whether any ancestor of `node` declares a `color` transition.
+    [[nodiscard]] bool color_watched_above(const Node& node, StyleBridgeFn compute,
+                                           void* context) const;
+
     // Stops every animation and transition on `node` and its descendants.
     void end_subtree(AnimationRuntime& runtime, const Node& node, StyleBridgeResult& result);
 
@@ -128,7 +161,8 @@ private:
                    const AnimationCallback& on_complete, std::uint64_t generation,
                    StyleBridgeResult& result, TimelineBinding timelines,
                    ViewTimelineFn resolve_view, void* view_context, bool suppress_presence,
-                   StartingStyleFn starting_style, void* starting_context, bool hidden);
+                   StartingStyleFn starting_style, void* starting_context, bool hidden,
+                   const ColorInheritance& inherited);
 
     std::unordered_map<NodeId, TrackedStyle> previous_;
     // Nodes observed in the rendered tree since they last left it, stamped per sync generation.

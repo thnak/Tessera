@@ -80,9 +80,13 @@ struct AnimationInput {
     // (the default) means clock-driven. There is deliberately no `AnimationSpec` carrier in this
     // slice; CSS `animation-timeline` parsing is a later slice.
     const ScrollTimeline* timeline = nullptr;
+    // Reports no life-cycle events: a transition the engine runs on a descendant that inherits the
+    // animated value.
+    bool silent = false;
 };
 
 struct AnimationEntry {
+    bool silent = false;
     AnimationId id = 0;
     std::uint64_t target = 0;
     style::KeyframeBlock keyframes;

@@ -216,8 +216,8 @@ const TransitionSpec* find_transition(const std::vector<TransitionSpec>& transit
 
 AnimationId start_transition_values(AnimationRuntime& runtime, std::uint64_t target,
                                     const TransitionSpec& transition, std::string property,
-                                    std::string from, std::string to,
-                                    AnimationCallback on_complete) {
+                                    std::string from, std::string to, AnimationCallback on_complete,
+                                    bool silent) {
     if (from.empty() || to.empty() || transition.duration < 0.0f ||
         !std::isfinite(transition.duration) || !std::isfinite(transition.delay)) {
         return 0;
@@ -248,6 +248,7 @@ AnimationId start_transition_values(AnimationRuntime& runtime, std::uint64_t tar
     input.on_complete = std::move(on_complete);
     input.property = property;
     input.kind = AnimationKind::Transition;
+    input.silent = silent;
     runtime.stop_target_property(target, property);
     return runtime.start(std::move(input));
 }
@@ -268,7 +269,7 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
                                                  const style::ComputedStyle& before,
                                                  const style::ComputedStyle& after,
                                                  AnimationCallback on_complete,
-                                                 TransitionEndpoints endpoints) {
+                                                 TransitionEndpoints endpoints, bool silent) {
     std::vector<AnimationId> ids;
     // The style bridge calls this for every transitioning node each time it is restyled, nearly
     // always with nothing changed. Equal styles cannot start anything, and finding that out
@@ -383,7 +384,7 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
             keep_modern_colors(from, to);
         }
         const AnimationId animation_id = start_transition_values(
-            runtime, target, *transition, std::string(property), from, to, on_complete);
+            runtime, target, *transition, std::string(property), from, to, on_complete, silent);
         if (animation_id != 0) {
             ids.push_back(animation_id);
         }

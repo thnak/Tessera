@@ -90,11 +90,29 @@ non-opacity transition.
 * { transition: color 300ms, background-color 300ms, border-color 300ms; }
 ```
 
-An element that declares no transition switches at once, and **V1 does not inherit a running
-transition's value**: a descendant that only inherits `color` from a transitioning ancestor shows
-the new color immediately (CSS browsers fade it). Declare the transition on the text elements too,
-for example with the universal rule above. A window-wide effect is a view transition
-([`view-transitions-v1.md`](view-transitions-v1.md)).
+An element that declares no transition switches at once. The exception is inherited `color`: a
+descendant of an element that transitions `color` fades with it, as in a browser, whether the change
+comes from a theme, a hover or a class.
+
+```css
+.card { color: var(--fg); transition: color 300ms; }   /* the card's titles and text fade too */
+.card:hover { color: var(--accent); }
+```
+
+- The descendant runs the ancestor's duration, delay and easing, starting from the value on screen.
+  It is painted and damaged like any transition: fading frames restyle nothing, and other nodes are
+  untouched.
+- Only the declaring element reports transition events.
+- A descendant takes part when its computed `color` made exactly the ancestor's change. A different
+  color of its own switches at once. **Deviation:** one that declares the same value as the ancestor
+  before and after (the same token, say) fades too, where a browser switches it at once.
+- A descendant with its own transition on `color` (or `all`) runs that one instead.
+- As for any transition, the declaration must be in place before the change. A node first shown
+  while the ancestor is fading shows the final color.
+- Other inherited properties are not carried to descendants: declare the transition on the elements
+  that should animate.
+
+A window-wide effect is a view transition ([`view-transitions-v1.md`](view-transitions-v1.md)).
 
 ## 2. Ownership
 
