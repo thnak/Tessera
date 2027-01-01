@@ -78,6 +78,7 @@ enum class Role : std::uint8_t {
     RowGroup,     // `thead`, `tbody`, `tfoot` (ARIA `rowgroup`)
     TreeGrid,     // ARIA `treegrid`: a table whose rows form a hierarchy (`aria-level`)
     MenuBar,      // `menubar`: a row of menu titles (the library MenuBar)
+    Grid,         // ARIA `grid`: a table whose cells are navigated (the DataGrid)
     // Not a role: the count of real values, so the role trait table can be sized and checked at
     // compile time (src/ui/accessibility/a11y_role_traits.hpp).
     kCount,
@@ -85,7 +86,7 @@ enum class Role : std::uint8_t {
 
 // Whether a node of this role is a table: it has rows, cells and the table counts.
 [[nodiscard]] constexpr bool is_table_role(Role role) {
-    return role == Role::Table || role == Role::TreeGrid;
+    return role == Role::Table || role == Role::TreeGrid || role == Role::Grid;
 }
 
 // Stable lowercase names (used by tests, diagnostics, and bridge mapping tables).
@@ -168,6 +169,30 @@ struct CollectionPosition {
     std::size_t pos_in_set = 1;
 };
 
+// A header's sort state, `aria-sort`. `None` covers both "not stated" and the explicit "none":
+// neither has anything to announce.
+enum class Sort : std::uint8_t {
+    None,
+    Ascending,
+    Descending,
+    Other,
+};
+
+// The `aria-sort` token of `sort`; empty for `None`.
+[[nodiscard]] constexpr std::string_view sort_token(Sort sort) {
+    switch (sort) {
+    case Sort::Ascending:
+        return "ascending";
+    case Sort::Descending:
+        return "descending";
+    case Sort::Other:
+        return "other";
+    case Sort::None:
+        break;
+    }
+    return {};
+}
+
 // Where a table, or one cell of it, sits in the grid (docs/design/table-layout.md section 2).
 // The builder fills it with the layout engine's placement rule: a cell takes the first free column
 // of its row, and a rowspan reserves the slot in the rows below it up to the end of its row group.
@@ -215,6 +240,13 @@ struct A11yNode {
     [[nodiscard]] std::uint16_t& level_mut() {
         return payload_.ensure().level;
     }
+    // The column's sort state, `aria-sort` (a column or row header).
+    [[nodiscard]] Sort sort() const {
+        return payload_ ? payload_.get()->sort : empty().sort;
+    }
+    [[nodiscard]] Sort& sort_mut() {
+        return payload_.ensure().sort;
+    }
     // The table counts or the cell position; see `TablePosition`.
     [[nodiscard]] const TablePosition& table() const {
         return payload_ ? payload_.get()->table : empty().table;
@@ -252,6 +284,7 @@ private:
         CollectionPosition collection{};
         TablePosition table{};
         std::uint16_t level = 0;
+        Sort sort = Sort::None;
         std::array<char, kMaxTextBytes> name{};
         std::array<char, kMaxTextBytes> value{};
         std::array<char, kMaxTextBytes> description{};

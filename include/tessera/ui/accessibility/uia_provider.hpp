@@ -65,6 +65,8 @@ struct UiaElementInfo {
     TablePosition table{};
     // `aria-level`; 0 when not stated.
     std::uint16_t level = 0;
+    // `aria-sort`; `Sort::None` when not stated.
+    Sort sort = Sort::None;
 };
 
 [[nodiscard]] std::string_view name_of(const UiaElementInfo& element);

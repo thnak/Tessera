@@ -92,10 +92,17 @@ const NodeClip& NodeGeometryApi::clip_shape() const {
 
 void NodeGeometryApi::set_bounds(const rhi::Rect& bounds) {
     Node& self = node();
-    if (same_rect(self.bounds_, bounds)) {
+    rhi::Rect next = bounds;
+    // A sticky node is given its flow box; it keeps the shift until the next resolve (sticky.cpp).
+    if (NodePlacement* placed = self.parts_->find<NodePlacement>();
+        placed != nullptr && placed->sticky_x()) {
+        placed->set_sticky_position(bounds.x, placed->sticky_shift());
+        next.x += placed->sticky_shift();
+    }
+    if (same_rect(self.bounds_, next)) {
         return;
     }
-    self.bounds_ = bounds;
+    self.bounds_ = next;
     self.mark_dirty(Dirty::Paint | Dirty::Render);
     // Insets are stored relative to the box; a smaller box can make them exceed it, and the new
     // viewport can lower the maximum offset. Re-clamping the offset raises its own damage when it

@@ -117,4 +117,22 @@ bool ColumnLayout::move_by(std::uint32_t id, int delta) {
     return move_to(id, static_cast<std::size_t>(wanted));
 }
 
+int pin_offset(const ColumnLayout& layout, const ColumnSizing& sizing,
+               std::span<const std::uint32_t> shown, std::uint32_t id, int lead) noexcept {
+    const Pin pin = layout.pin_of(id);
+    const auto at = std::find(shown.begin(), shown.end(), id);
+    if (pin == Pin::None || at == shown.end()) {
+        return 0;
+    }
+    const auto first = pin == Pin::Start ? shown.begin() : at + 1;
+    const auto last = pin == Pin::Start ? at : shown.end();
+    int offset = pin == Pin::Start ? lead : 0;
+    for (auto it = first; it != last; ++it) {
+        if (layout.pin_of(*it) == pin) {
+            offset += sizing.width(*it);
+        }
+    }
+    return offset;
+}
+
 } // namespace tessera::ui::data_grid

@@ -147,10 +147,53 @@ bool treegrid_snapshot() {
                   "treegrid has a stable name");
 }
 
+// A `grid` is a table of its own role, and its headers carry `aria-sort`.
+bool grid_snapshot() {
+    Node root(1);
+    root.set_bounds({0, 0, 200, 60});
+    Node& grid = child(root, 2);
+    grid.set_element_kind("View");
+    grid.set_role("grid");
+    grid.set_bounds({0, 0, 200, 60});
+    Node& head = child(grid, 3);
+    head.set_element_kind("View");
+    head.set_role("row");
+    head.set_bounds({0, 0, 200, 30});
+    const auto header = [&head](NodeId id, const char* sort) {
+        Node& node = child(head, id);
+        node.set_element_kind("View");
+        node.set_role("columnheader");
+        node.set_aria("aria-sort", sort);
+        node.set_bounds({0, 0, 50, 30});
+    };
+    header(4, "Ascending");
+    header(5, "descending");
+    header(6, "other");
+    header(7, "none");
+
+    StubStyles styles;
+    A11ySnapshot snapshot;
+    (void)build(root, styles, snapshot);
+    const auto find = [&snapshot](NodeId id) {
+        for (const A11yNode& node : snapshot.nodes) {
+            if (node.id == id) {
+                return node;
+            }
+        }
+        return A11yNode{};
+    };
+    using tessera::ui::a11y::Sort;
+    return expect(find(2).role == Role::Grid, "grid role") &&
+           expect(find(2).table().column_count == 4, "a grid carries the table counts") &&
+           expect(find(4).sort() == Sort::Ascending && find(5).sort() == Sort::Descending &&
+                      find(6).sort() == Sort::Other && find(7).sort() == Sort::None,
+                  "headers carry their sort state");
+}
+
 } // namespace
 
 bool table_tests() {
-    return table_snapshot() && treegrid_snapshot();
+    return table_snapshot() && treegrid_snapshot() && grid_snapshot();
 }
 
 } // namespace a11y_test

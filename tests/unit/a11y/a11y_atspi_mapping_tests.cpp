@@ -68,6 +68,10 @@ bool roles() {
                   "treegrid is a tree table") &&
            expect(atspi_role(Role::Table) == AtspiRole::Table, "table is table") &&
            expect(atspi_role(Role::Cell) == AtspiRole::TableCell, "cell is table cell") &&
+           expect(atspi_role(Role::Grid) == AtspiRole::Table, "a grid is an AT-SPI table") &&
+           expect(role_from_string("grid") == Role::Grid &&
+                      role_from_string("gridcell") == Role::Cell,
+                  "grid is its own role, gridcell a cell") &&
            expect(atspi_role(Role::ColumnHeader) == AtspiRole::TableColumnHeader,
                   "columnheader is table column header") &&
            expect(role_from_string("columnheader") == Role::ColumnHeader, "columnheader parses") &&

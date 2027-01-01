@@ -35,6 +35,7 @@ A11ySnapshot table_scene() {
         return node;
     };
     A11yNode name = cell(Role::ColumnHeader, "Name", 0, 0, 1);
+    name.sort_mut() = tessera::ui::a11y::Sort::Ascending;
     A11yNode size = cell(Role::ColumnHeader, "Size", 0, 1, 1);
     A11yNode wide = cell(Role::Cell, "wide", 1, 0, 2);
     a11y_uia_test::link_children(root, {1});
@@ -97,6 +98,24 @@ bool grid_and_table(UiaBridge& bridge) {
     if (table_item != nullptr) {
         (void)table_item->GetColumnHeaderItems(&item_headers);
     }
+    IRawElementProviderSimple* name_header = make_provider(bridge, 3);
+    VARIANT status;
+    VARIANT properties;
+    VariantInit(&status);
+    VariantInit(&properties);
+    if (name_header != nullptr) {
+        (void)name_header->GetPropertyValue(UIA_ItemStatusPropertyId, &status);
+        (void)name_header->GetPropertyValue(UIA_AriaPropertiesPropertyId, &properties);
+    }
+    const bool sorted = status.vt == VT_BSTR && std::wstring_view(status.bstrVal) == L"ascending" &&
+                        properties.vt == VT_BSTR &&
+                        std::wstring_view(properties.bstrVal) == L"sort=ascending";
+    VariantClear(&status);
+    VariantClear(&properties);
+    if (name_header != nullptr) {
+        name_header->Release();
+    }
+
     LONG upper = -1;
     LONG item_upper = -1;
     if (column_headers != nullptr) {
@@ -109,6 +128,7 @@ bool grid_and_table(UiaBridge& bridge) {
     const HRESULT range_result = grid != nullptr ? grid->GetItem(5, 0, &out_of_range) : E_FAIL;
 
     const bool ok =
+        expect(sorted, "a sorted header states ItemStatus and the aria property") &&
         expect(grid != nullptr && table_provider != nullptr && wrong == nullptr,
                "the table answers Grid and Table, not GridItem") &&
         expect(item != nullptr && table_item != nullptr,

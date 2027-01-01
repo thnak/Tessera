@@ -9,6 +9,7 @@
 #include "paint_properties.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text_shadow.hpp"
+#include "paint_typed.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/foundation/value/aggregate_values.hpp"
 #include "tessera/foundation/value/keyword.hpp"
@@ -16,6 +17,7 @@
 #include "tessera/foundation/value/transform_types.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 #include "tessera/ui/style/transform/transform.hpp"
 #include "tessera/ui/style_apply/scroll_style_apply.hpp"
 
@@ -24,6 +26,7 @@
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -73,6 +76,57 @@ int z_index_value(const style::ComputedStyle& style) {
         return 0;
     }
     return static_cast<int>(std::clamp<long>(parsed, INT_MIN, INT_MAX));
+}
+
+// A cascaded style carries the keyword typed; a hand-built one only as text.
+bool is_keyword(const style::ComputedStyle& style, style::PropertyId id, style::Keyword keyword,
+                std::string_view text) {
+    if (style.keyword(id) == keyword) {
+        return true;
+    }
+    const style::StyleValue value = style.find(id);
+    return value != nullptr && *value == text;
+}
+
+// `position: sticky` with a px `left`/`right` (ui/scene/sticky.hpp). Anything else is `auto`.
+void sync_sticky(Node& node, const style::ComputedStyle& style) {
+    constexpr float kAuto = std::numeric_limits<float>::quiet_NaN();
+    float left = kAuto;
+    float right = kAuto;
+    if (is_keyword(style, style::PropertyId::Position, style::Keyword::Sticky, "sticky")) {
+        left = detail::typed_px_length_or_number(style, style::PropertyId::Left).value_or(kAuto);
+        right = detail::typed_px_length_or_number(style, style::PropertyId::Right).value_or(kAuto);
+    }
+    node.set_sticky_x(left, right);
+}
+
+// A sticky box stacks above the in-flow boxes it slides over, and a component host
+// (`display: contents`, no box of its own) around it stacks with it among its siblings. Read
+// from the host's style before its children are synced: `resolve` may reuse the storage.
+struct HostStacking {
+    bool host = false;
+    int z_index = 0;
+};
+
+HostStacking host_stacking(const style::ComputedStyle& style) {
+    if (!is_keyword(style, style::PropertyId::Display, style::Keyword::Contents, "contents")) {
+        return {};
+    }
+    return {true, z_index_value(style)};
+}
+
+void lift_sticky_host(Node& node, const HostStacking& stacking) {
+    if (!stacking.host || !has_sticky_nodes()) {
+        return;
+    }
+    int z_index = stacking.z_index;
+    for (const auto& child : node.live_children()) {
+        const bool host = child->bounds().width == 0.0f && child->bounds().height == 0.0f;
+        if (child->sticky_x() || (host && child->z_index() > 0)) {
+            z_index = std::max(z_index, child->z_index());
+        }
+    }
+    node.set_z_index(z_index);
 }
 
 // Which dependency kinds a subtree contains (the node itself included).
@@ -142,6 +196,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         (void)style_apply::apply_scroll_style(node, style);
         // The clip shape lives outside the memo: re-assert it like the scroll snap (issue #615).
         sync_clip_shape(node, style, result);
+        const HostStacking stacking = host_stacking(style);
         SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f,
                              node.blend_mode() != rendering::gpu::LayerBlendMode::Normal};
         result.glass_nodes += layers.glass ? 1 : 0;
@@ -150,6 +205,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         for (const auto& child : node.live_children()) {
             layers.merge(sync_node(*child, styles, glass, memo, result));
         }
+        lift_sticky_host(node, stacking);
         node.set_glass_subtree(layers.glass);
         node.set_filter_subtree(layers.filter);
         node.set_blend_subtree(layers.blend);
@@ -160,7 +216,11 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // the node here, so a window honours them, not only the tests that call the sync directly.
     (void)style_apply::apply_scroll_style(node, style);
 
-    const int z_index = z_index_value(style);
+    sync_sticky(node, style);
+    int z_index = z_index_value(style);
+    if (z_index == 0 && node.sticky_x()) {
+        z_index = 1; // positioned boxes paint above their in-flow siblings
+    }
     if (z_index != node.z_index()) {
         node.set_z_index(z_index);
         ++result.changed_z_index;
@@ -295,12 +355,14 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     result.filter_nodes += layers.filter ? 1 : 0;
     result.blend_nodes += layers.blend ? 1 : 0;
 
+    const HostStacking stacking = host_stacking(style);
     if (memo != nullptr) {
         memo->put(node.id(), style, node.bounds().width, node.bounds().height);
     }
     for (const auto& child : node.live_children()) {
         layers.merge(sync_node(*child, styles, glass, memo, result));
     }
+    lift_sticky_host(node, stacking);
     node.set_glass_subtree(layers.glass);
     node.set_filter_subtree(layers.filter);
     node.set_blend_subtree(layers.blend);
@@ -355,6 +417,9 @@ SceneStyleSyncResult sync_scene_style_scoped(StyleProvider& styles,
         // Only the subtree refold is owed here: the ancestor's own style and box are unchanged, so
         // its z-index/transform/outsets are already applied. Re-running the full sync would be
         // correct but would re-derive what the memo already proves.
+        if (has_sticky_nodes()) {
+            lift_sticky_host(*ancestor, host_stacking(styles.resolve(*ancestor)));
+        }
         fold_subtree(*ancestor,
                      {ancestor->glass_blur_sigma() > 0.0f, ancestor->filter_reach() > 0.0f,
                       ancestor->blend_mode() != rendering::gpu::LayerBlendMode::Normal});

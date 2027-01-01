@@ -22,6 +22,7 @@ add_library(tessera_scene STATIC
     constant_props.cpp
     aria_key.cpp
     node_scroll.cpp
+    sticky.cpp
     node_clip.cpp
     overlay_binding.cpp
     overlay_dismiss.cpp

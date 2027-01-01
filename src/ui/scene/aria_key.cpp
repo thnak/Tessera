@@ -118,7 +118,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(AriaRole::kCount
     "list",      "listitem",     "listbox",  "option",   "tab",         "tablist",  "tabpanel",
     "dialog",    "alertdialog",  "menu",     "menuitem", "scroll view", "tooltip",  "alert",
     "paragraph", "group",        "status",   "table",    "row",         "cell",     "columnheader",
-    "rowheader", "rowgroup",     "treegrid", "menubar",
+    "rowheader", "rowgroup",     "treegrid", "menubar",  "grid",
 };
 static_assert(kRoleNames.size() == static_cast<std::size_t>(AriaRole::kCount),
               "every AriaRole enumerator needs one canonical spelling");
@@ -128,7 +128,7 @@ struct RoleAlias {
     AriaRole role;
 };
 
-inline constexpr std::array<RoleAlias, 13> kRoleAliases = {{
+inline constexpr std::array<RoleAlias, 12> kRoleAliases = {{
     {"image", AriaRole::Image},
     {"img", AriaRole::Image},
     {"text field", AriaRole::TextField},
@@ -140,7 +140,6 @@ inline constexpr std::array<RoleAlias, 13> kRoleAliases = {{
     {"scrollview", AriaRole::ScrollView},
     {"none", AriaRole::Presentation},
     {"radiogroup", AriaRole::Group},
-    {"grid", AriaRole::Table},
     {"gridcell", AriaRole::Cell},
 }};
 

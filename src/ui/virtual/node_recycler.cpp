@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <string_view>
 
 namespace tessera::ui::virtualization {
@@ -94,6 +95,8 @@ void clear_node_item_state(Node& node) noexcept {
     node.set_focusable(false);
     node.set_tab_index(0);
     node.set_z_index(0);
+    node.set_sticky_x(std::numeric_limits<float>::quiet_NaN(),
+                      std::numeric_limits<float>::quiet_NaN());
     node.set_paint_outsets(Node::PaintOutsets{});
     node.set_scrollable_x(false);
     node.set_scrollable_y(false);
