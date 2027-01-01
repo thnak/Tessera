@@ -124,6 +124,25 @@ NavRouterService::NavRouterService(NavController& controller, ui::UpdateSchedule
       scheduler_(&scheduler),
       route_subscription_(controller.route().subscribe(&NavRouterService::on_route, this)) {}
 
+namespace {
+
+ui::animation::ViewTransitionEffect effect_named(std::string_view effect) noexcept {
+    using Effect = ui::animation::ViewTransitionEffect;
+    if (effect == "circle-reveal") {
+        return Effect::CircleReveal;
+    }
+    if (effect == "wipe") {
+        return Effect::Wipe;
+    }
+    return effect == "slide" ? Effect::Slide : Effect::Crossfade;
+}
+
+} // namespace
+
+void NavRouterService::set_route_effect(std::string_view pattern, std::string_view effect) {
+    route_effects_.insert_or_assign(std::string(pattern), std::string(effect));
+}
+
 void NavRouterService::set_transition(std::string_view effect, int duration_ms,
                                       std::string_view easing, bool shared_elements) {
     namespace anim = ui::animation;
@@ -133,15 +152,7 @@ void NavRouterService::set_transition(std::string_view effect, int duration_ms,
         return;
     }
     anim::ViewTransitionSpec spec;
-    if (effect == "circle-reveal") {
-        spec.effect = anim::ViewTransitionEffect::CircleReveal;
-    } else if (effect == "wipe") {
-        spec.effect = anim::ViewTransitionEffect::Wipe;
-    } else if (effect == "slide") {
-        spec.effect = anim::ViewTransitionEffect::Slide;
-    } else {
-        spec.effect = anim::ViewTransitionEffect::Crossfade;
-    }
+    spec.effect = effect_named(effect);
     spec.duration_ms = duration_ms < 0 ? 0.0F : static_cast<float>(duration_ms);
     if (!easing.empty()) {
         const anim::EasingParseResult parsed = anim::parse_easing(easing);
@@ -157,15 +168,26 @@ void NavRouterService::set_transition(std::string_view effect, int duration_ms,
     controller_->set_transition_hook(&NavRouterService::on_transition, this);
 }
 
-void NavRouterService::on_transition(void* context, const NavEntry* /*from*/,
-                                     const NavEntry& /*to*/, NavTransitionKind /*kind*/,
-                                     bool shared_elements) {
+void NavRouterService::on_transition(void* context, const NavEntry* from, const NavEntry& to,
+                                     NavTransitionKind kind, bool shared_elements) {
     auto* self = static_cast<NavRouterService*>(context);
     if (self->transitions_ == nullptr) {
         return;
     }
     ui::animation::ViewTransitionSpec spec = self->transition_spec_;
     spec.shared_elements = spec.shared_elements && shared_elements;
+    // Going back leaves the way the user came in, so a pop takes the effect of the route it leaves.
+    const NavEntry* const owner = kind == NavTransitionKind::Pop && from != nullptr ? from : &to;
+    if (const RouteDef* route = self->controller_->table().find(owner->route_id);
+        route != nullptr) {
+        if (const auto found = self->route_effects_.find(route->path);
+            found != self->route_effects_.end()) {
+            if (found->second == "none") {
+                return;
+            }
+            spec.effect = effect_named(found->second);
+        }
+    }
     // The route observables already scheduled the component updates; the host runs them between the
     // old capture and the new one (NavViewTransitionBridge does the same for a C++ app).
     self->transitions_->start([] {}, spec);

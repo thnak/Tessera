@@ -144,6 +144,29 @@ void test_rejected_navigator_forms() {
                 "TESSERA_SHIM_FORM");
 }
 
+// ADR-152: `<Route effect>` is one mount effect per route that sets one.
+void test_a_route_effect_is_recorded_at_mount() {
+    const std::string import = "import { Routes, Route } from \"react-router-dom\";";
+    Lowered lowered(app(import, "",
+                        "<View><Routes>"
+                        "<Route path=\"/\" element={<View />} />"
+                        "<Route path=\"/a\" effect=\"slide\" element={<View />} />"
+                        "</Routes></View>"));
+    check(lowered.nav != nullptr, "a Route with an effect lowers");
+    const ir::Action* call = navigator_call(lowered);
+    check(call != nullptr && call->method == "set_route_effect" && call->args.size() == 2 &&
+              lowered.nav->effects.size() == 1,
+          "only the route with an effect records one");
+    const auto route = [&](std::string_view attributes) {
+        return app(import, "",
+                   "<View><Routes><Route " + std::string(attributes) +
+                       " element={<View />} /></Routes></View>");
+    };
+    expect_code("an unknown route effect", route("path=\"/a\" effect=\"spin\""),
+                "TESSERA_SHIM_FORM");
+    expect_code("a computed route effect", route("path=\"/a\" effect={id}"), "TESSERA_SHIM_FORM");
+}
+
 struct Recorded {
     std::string method;
     std::string arg;
@@ -461,6 +484,7 @@ int main() {
     test_rejected_location_forms();
     test_rejected_router_forms();
     test_navigator_lowers_to_set_transition();
+    test_a_route_effect_is_recorded_at_mount();
     test_rejected_navigator_forms();
     test_link_and_navlink_lower_to_an_anchor();
     test_rejected_link_forms();

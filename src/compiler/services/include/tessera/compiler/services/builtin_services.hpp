@@ -36,6 +36,8 @@ namespace tessera::compiler::services {
                                    {"easing", "string"},
                                    {"shared_elements", "bool"}},
                                   "void"});
+        router.methods.push_back(
+            {"set_route_effect", {{"pattern", "string"}, {"effect", "string"}}, "void"});
         router.methods.push_back({"reset_block", {}, "void"});
         // `useSearchParams()` (ADR-105): one key of the query, in place.
         router.methods.push_back({"set_query", {{"key", "string"}, {"value", "string"}}, "void"});

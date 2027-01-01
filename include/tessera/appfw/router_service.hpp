@@ -69,6 +69,13 @@ public:
         (void)easing;
         (void)shared_elements;
     }
+    // `<Route effect>` (ADR-152): the effect of the transitions to the route with table pattern
+    // `pattern`, and back out of it, in place of the Navigator's; `none` skips the animation. It
+    // has no effect without a Navigator policy.
+    virtual void set_route_effect(std::string_view pattern, std::string_view effect) {
+        (void)pattern;
+        (void)effect;
+    }
     virtual void proceed() = 0;
     virtual void reset_block() = 0;
     // `useSearchParams()` (ADR-105): set one key of the active location's query in place (empty
@@ -142,6 +149,7 @@ public:
     }
     void set_transition(std::string_view effect, int duration_ms, std::string_view easing,
                         bool shared_elements) override;
+    void set_route_effect(std::string_view pattern, std::string_view effect) override;
     [[nodiscard]] bool transition_active() const noexcept {
         return transition_active_;
     }
@@ -196,6 +204,7 @@ private:
     ViewTransitionHost* transitions_ = nullptr;
     ui::animation::ViewTransitionSpec transition_spec_;
     bool transition_active_ = false;
+    std::map<std::string, std::string, std::less<>> route_effects_;
     bool manual_block_ = false;
     std::set<std::string, std::less<>> block_keys_;
     NavigationErrorCode last_error_ = NavigationErrorCode::None;

@@ -39,7 +39,10 @@ section 7 and [ADR-139](ADR-139-element-transitions.md) already name a `Navigato
 - A TSX app gets animated navigation by adding one element; the C++ bridge stays for apps that
   drive the controller from C++.
 - The policy is per window (one controller per window), matching the rest of the router.
-- A per-route override of the effect is deferred; only the `sharedElements` route opt-out exists.
+- A route overrides the effect with `<Route effect>` (added 2027-01-01, #1910): a mount effect
+  `router.set_route_effect(pattern, effect)`. A push or replace takes the destination route's
+  effect, a pop the leaving route's, so going back reverses the way in. Duration, easing and
+  shared elements stay per window.
 - Alternatives rejected: a library component (it would need a services-aware library path and a
   generated registry entry for what is a configuration call); a runtime `useNavigator()` hook
   (no value over the element, and it would not be visible next to the routes it configures).
