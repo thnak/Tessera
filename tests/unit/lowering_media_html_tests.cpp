@@ -112,6 +112,23 @@ void test_default_muted_and_autoplay() {
         }
     }
     {
+        const auto fixture =
+            parse(component("", "<video src=\"a.mp4\" autoPlay muted loop playsInline />"));
+        const auto result = lower(*fixture);
+        check(result.has_value(),
+              "React autoPlay muted loop lowers: " + describe_errors(*fixture, result));
+        if (result) {
+            check_eq(expr_text(result->component.root.props.at("playing").get()),
+                     literal_text("true"), "autoPlay maps to playing when muted");
+        }
+    }
+    {
+        const auto fixture = parse(component("", "<video src=\"a.mp4\" autoPlay />"));
+        const auto result = lower(*fixture);
+        check(!result.has_value() && first_code(result) == "TESSERA_JSX_MEDIA_AUTOPLAY_UNMUTED",
+              "autoPlay without muted is a diagnostic");
+    }
+    {
         const auto fixture = parse(component("", "<video src=\"a.mp4\" autoplay />"));
         const auto result = lower(*fixture);
         check(!result.has_value() && first_code(result) == "TESSERA_JSX_MEDIA_AUTOPLAY_UNMUTED",

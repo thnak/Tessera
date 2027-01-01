@@ -69,8 +69,12 @@ TTFs and the license text (`OFL.txt`, OFL-1.1, Reserved Font Name "Plex"; entrie
 - The theme asset has an optional top-level `fontPacks` object: theme id to `{ "id", "version" }`, or
   to an array of them when the theme takes faces from several packs (a display and a body family). The
   theme parser ignores it and the blob does not carry it, like a pin it is a build-time check.
-- A pack only pins files: an app still loads its faces itself, and CSS `font-family` picks among them
-  ([text-font-family.md](../design/text-font-family.md)). Two listed packs with one id are
+- A pin loads nothing. An app loads the faces by naming each pack's manifest, not its files:
+  `app::add_font_packs(options, manifests)` (`include/tessera/app/font_packs.hpp`) fills `font_path`
+  and `extra_font_paths` of `WindowOptions`, `CaptureOptions` or `WindowDeviceOptions` with every face
+  of every pack, and CSS `font-family` picks among them
+  ([text-font-family.md](../design/text-font-family.md)). It runs at start-up and verifies no hash or
+  pin; `tests/unit/font_pack_load_tests.cpp` pins it. Two listed packs with one id are
   `TESSERA_FONT_PACK_MANIFEST`.
 - **The pin is exact**, not a range: a pinned theme never changes look, so the pack version a theme names
   must equal the pack's version. A pin naming an unknown theme, an unversioned theme, a pack id that is not listed or

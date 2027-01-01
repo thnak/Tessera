@@ -1924,6 +1924,12 @@ tessera_add_test_executable(font_pack_tests TEST font_pack
         TESSERA_FONT_PACK_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex"
         TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 
+# `app::add_font_packs`: two packs, every face, from their manifests alone.
+tessera_add_test_executable(font_pack_load_tests TEST font_pack_load
+    SOURCES font_pack_load_tests.cpp
+    LIBS tessera_style_theme tessera_text
+    DEFS TESSERA_FONT_PACK_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-fonts/ibm-plex")
+
 tessera_add_test_executable(property_registry_tests TEST property_registry
     SOURCES property_registry_tests.cpp
     LIBS tessera_style_stylesheet)

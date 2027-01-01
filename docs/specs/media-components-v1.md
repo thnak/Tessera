@@ -99,7 +99,7 @@ diagnostic naming the player and the reason. `play()` always opens whatever is s
 | `defaultMuted` | uncontrolled `muted` |
 | `currentTime` | `position` |
 | `width`, `height` | layout size |
-| `autoplay` | `playing`, only together with `muted`; otherwise a diagnostic |
+| `autoplay`, `autoPlay` | `playing`, only together with `muted`; otherwise a diagnostic |
 | `playsInline`, `crossorigin`, `controlslist`, `disablePictureInPicture`, `disableRemotePlayback` | ignored, one build-time diagnostic each (decision 12) |
 | `<track>` | deferred (decision 3) |
 

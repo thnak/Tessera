@@ -962,6 +962,11 @@
           "note": "`playing` only together with `muted` or `defaultMuted`; otherwise a diagnostic"
         },
         {
+          "kind": "keep",
+          "name": "autoPlay",
+          "note": "React spelling of `autoplay`"
+        },
+        {
           "kind": "reject",
           "name": "playsInline",
           "note": "no native meaning; ignored with one build-time diagnostic",
@@ -1069,6 +1074,11 @@
           "kind": "keep",
           "name": "autoplay",
           "note": "`playing` only together with `muted` or `defaultMuted`; otherwise a diagnostic"
+        },
+        {
+          "kind": "keep",
+          "name": "autoPlay",
+          "note": "React spelling of `autoplay`"
         },
         {
           "kind": "reject",
