@@ -136,7 +136,7 @@ ImageDecodeResult AsyncImageDecoder::request(std::span<const std::uint8_t> bytes
         return ImageDecodeResult{ImageDecodeState::rejected, nullptr,
                                  rendering::image::ImageError::cancelled};
     }
-    const std::uint64_t hash = rendering::image::image_content_hash(bytes);
+    const std::uint64_t hash = state.cache->content_hash(bytes);
     rendering::image::DecodeLookup cached = state.cache->lookup(bytes, limits, target);
     if (cached.hit()) {
         ++state.counts.hits;

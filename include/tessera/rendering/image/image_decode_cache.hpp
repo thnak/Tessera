@@ -125,6 +125,17 @@ public:
     acquire(std::span<const std::uint8_t> bytes, ImageLimits limits = {}, DecodeTarget target = {},
             DecodeDiskPolicy policy = {});
 
+    // Declares `region` immutable, and alive, for as long as this cache is: an embedded asset
+    // bundle's data blob. `content_hash()` then reads the bytes of a span inside it only once.
+    // A new region forgets the hashes of the old one; an empty one turns the memo off.
+    void set_immutable_region(std::span<const std::uint8_t> region) noexcept;
+
+    // `image_content_hash(bytes)`, remembered for a span inside the immutable region. Every paint
+    // looks its pictures up by content, so without this each frame re-reads every encoded byte it
+    // draws. Bytes outside the region (a fetched picture, whose buffer may be reused for another
+    // one) are hashed on every call.
+    [[nodiscard]] std::uint64_t content_hash(std::span<const std::uint8_t> bytes) const;
+
     // Hit-only query for a decode an asynchronous decoder can consult each frame without decoding
     // inline. It applies the caller's limits exactly as `acquire()` would and moves a hit to the
     // front of the LRU, but it never decodes, never waits and never changes the cache's counters.

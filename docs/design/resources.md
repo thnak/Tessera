@@ -85,6 +85,11 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   the image shares the source-size entry; growing past a bucket decodes again. The cache budget
   counts the reduced raster. Limits are judged on the encoded image's size, so a reduced decode
   cannot slip past them.
+- **Hash once:** every paint looks a picture up by its content hash. The window declares the
+  embedded bundle's blob immutable (`ImageDecodeCache::set_immutable_region`), so a bundled
+  picture is hashed once per process; without that a page with a few megabytes of photos re-read
+  all of them on every paint. Fetched bytes are still hashed on each paint, because their buffer
+  can be reused.
 - **Limit:** stb_image has no scaled decode, so PNG (and any JPEG the fast path declines) holds the
   full raster transiently during the call and frees it before it returns; the retained and uploaded
   memory is the reduced one.
