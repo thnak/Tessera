@@ -25,6 +25,8 @@ namespace tessera::ui::frame::paint_sample_detail {
 void extract_paint_value(const style::Declaration& declaration, style::PropertyId id,
                          style::SampledPaintValues& typed, style::SampledRawPaintValues& raw,
                          bool& have_typed, bool& have_raw);
+// Adds the fields `from` carries to `into`; a field both carry takes `from`'s, the later animation.
+void merge_node_sample(PaintSample& into, PaintSample&& from);
 [[nodiscard]] std::shared_ptr<const style::SampledPaintValues>
 merge_paint_values(const std::shared_ptr<const style::SampledPaintValues>& base,
                    style::SampledPaintValues&& extra, bool have_extra);

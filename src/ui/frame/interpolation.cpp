@@ -352,7 +352,13 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
     captured.raw_paint =
         paint_sample_detail::merge_raw_values(sampled_raw, std::move(extra_raw), have_extra_raw);
     captured.svg = capture_svg_paint(declarations);
-    if (!is_empty(captured)) {
+    if (is_empty(captured)) {
+        return;
+    }
+    // The runtime emits one sample per animation, so a node with several arrives here once each.
+    if (const auto found = samples.find(scene_node.id()); found != samples.end()) {
+        paint_sample_detail::merge_node_sample(found->second, std::move(captured));
+    } else {
         samples[scene_node.id()] = std::move(captured);
     }
 }

@@ -683,6 +683,11 @@ tessera_add_test_executable(app_host_theme_tests TEST app_host_theme
     SOURCES app_host_theme_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# A theme switch runs declared color transitions (stylesheet-v1.md section 9.2).
+tessera_add_test_executable(app_host_theme_transition_tests TEST app_host_theme_transition
+    SOURCES app_host_theme_transition_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # The window driver's runtime-config mapping (docs/specs/runtime-config-v1.md section 6.2): the two
 # wired keys map onto the frame pipeline's interpolation switch and the occluded/minimized pause
 # policy, the mapped defaults match RuntimeConfig{} field by field, and the mapped pipeline config is

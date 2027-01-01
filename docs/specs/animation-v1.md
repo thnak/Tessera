@@ -19,8 +19,9 @@ active spring entries into property declarations, retargets them, and reports di
 Animation samples overlay `ComputedStyle` per target; later samples win, multiple properties merge,
 and properties without an animated declaration are preserved. `transition` shorthand parsing splits
 comma lists outside functional parentheses and accepts property/duration/delay/easing in any order,
-`ms`/`s` units, `cubic-bezier()`, `steps()`, `linear()`, `none`, and empty lists. Exact-property transitions win
-over `all`; starting one builds 0→1 keyframes and runs through `AnimationRuntime` with the parsed
+`ms`/`s` units, `cubic-bezier()`, `steps()`, `linear()`, `none`, and empty lists. A transition that names a
+property, or a shorthand of it (`background`, `border`, `border-<side>`, `border-color`,
+`border-width`, `outline`, `margin`, `padding`), wins over `all`; starting one builds 0→1 keyframes and runs through `AnimationRuntime` with the parsed
 delay/easing and a fill in both directions (the before-change value shows during the delay). Diffing two `ComputedStyle` snapshots starts transitions only for
 properties present in both and changed, preserving original units and color values. Longhand
 expansion accepts `transition-property`, `transition-duration`, `transition-delay`, and
@@ -77,6 +78,23 @@ use the same clock, interruption, reduced-motion, and determinism rules.
 - Window-wide transitions (theme switch, circle reveal, shader effects) are specified in
   [`view-transitions-v1.md`](view-transitions-v1.md) ([ADR-035](../../decisions/ADR-035-view-transitions.md), view transitions).
 - Scroll-driven/shared-element animations are deferred; no release is assigned (see section 10).
+
+### 1.1 Theme switches and CSS transitions
+
+A theme switch (`set_theme`, `setTheme`) is an ordinary style change: a declared transition runs from
+the old theme's computed value to the new one, on every property it names, and a second switch
+continues from the value on screen. Reduced motion applies the new value at once, as for any
+non-opacity transition.
+
+```css
+* { transition: color 300ms, background-color 300ms, border-color 300ms; }
+```
+
+An element that declares no transition switches at once, and **V1 does not inherit a running
+transition's value**: a descendant that only inherits `color` from a transitioning ancestor shows
+the new color immediately (CSS browsers fade it). Declare the transition on the text elements too,
+for example with the universal rule above. A window-wide effect is a view transition
+([`view-transitions-v1.md`](view-transitions-v1.md)).
 
 ## 2. Ownership
 

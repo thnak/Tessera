@@ -299,7 +299,7 @@ pair (section 9.2).
   theme its tokens. These ids are what `useTheme()`, `setTheme(id)` and the designer's `viewport.set` accept
   ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 7.1).
 - Only the active theme's tokens are injected. When the active theme changes, the injected rule is
-  replaced and every node whose computed style uses a changed token becomes `StyleDirty`.
+  replaced and every node whose computed style uses a changed token becomes `StyleDirty`. Declared CSS transitions then run as for any style change ([`animation-v1.md`](animation-v1.md) section 1.1).
 - A token defined in some themes but not in all of them is the warning `TESSERA_THEME_TOKEN_MISSING`
   (naming the theme and token); an undefined token resolves through `var()` fallback as usual.
 - **Theme and color scheme are independent.** `prefers-color-scheme` reports the operating-system

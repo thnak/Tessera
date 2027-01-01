@@ -8,6 +8,7 @@
 #include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -157,18 +158,60 @@ void keep_modern_colors(std::string& from, std::string& to) {
 
 } // namespace
 
-const TransitionSpec* find_transition(const std::vector<TransitionSpec>& transitions,
-                                      std::string_view property) {
-    const TransitionSpec* exact = nullptr;
-    const TransitionSpec* fallback = nullptr;
-    for (const TransitionSpec& transition : transitions) {
-        if (transition.property == property) {
-            exact = &transition;
-        } else if (transition.property == "all") {
-            fallback = &transition;
+struct ShorthandName {
+    std::string_view longhand;
+    std::array<std::string_view, 3> shorthands; // unused slots are empty
+};
+
+// The shorthands an app writes in `transition-property` for the values that interpolate. A table of
+// its own: the animation runtime does not depend on the cascade's property registry.
+constexpr ShorthandName kShorthandNames[] = {
+    {"background-color", {"background"}},
+    {"border-top-color", {"border", "border-color", "border-top"}},
+    {"border-right-color", {"border", "border-color", "border-right"}},
+    {"border-bottom-color", {"border", "border-color", "border-bottom"}},
+    {"border-left-color", {"border", "border-color", "border-left"}},
+    {"border-top-width", {"border", "border-width", "border-top"}},
+    {"border-right-width", {"border", "border-width", "border-right"}},
+    {"border-bottom-width", {"border", "border-width", "border-bottom"}},
+    {"border-left-width", {"border", "border-width", "border-left"}},
+    {"outline-color", {"outline"}},
+    {"outline-width", {"outline"}},
+    {"margin-top", {"margin"}},
+    {"margin-right", {"margin"}},
+    {"margin-bottom", {"margin"}},
+    {"margin-left", {"margin"}},
+    {"padding-top", {"padding"}},
+    {"padding-right", {"padding"}},
+    {"padding-bottom", {"padding"}},
+    {"padding-left", {"padding"}},
+};
+
+bool names_property(std::string_view name, std::string_view property) {
+    if (name == property) {
+        return true;
+    }
+    for (const ShorthandName& entry : kShorthandNames) {
+        if (entry.longhand == property) {
+            return !name.empty() && std::find(entry.shorthands.begin(), entry.shorthands.end(),
+                                              name) != entry.shorthands.end();
         }
     }
-    return exact != nullptr ? exact : fallback;
+    return false;
+}
+
+const TransitionSpec* find_transition(const std::vector<TransitionSpec>& transitions,
+                                      std::string_view property) {
+    const TransitionSpec* named = nullptr;
+    const TransitionSpec* fallback = nullptr;
+    for (const TransitionSpec& transition : transitions) {
+        if (transition.property == "all") {
+            fallback = &transition;
+        } else if (names_property(transition.property, property)) {
+            named = &transition;
+        }
+    }
+    return named != nullptr ? named : fallback;
 }
 
 AnimationId start_transition_values(AnimationRuntime& runtime, std::uint64_t target,

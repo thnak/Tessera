@@ -372,4 +372,45 @@ merge_raw_values(const std::shared_ptr<const style::SampledRawPaintValues>& base
     return std::make_shared<const style::SampledRawPaintValues>(std::move(merged));
 }
 
+void merge_node_sample(PaintSample& into, PaintSample&& from) {
+    const auto take = [](auto& field, auto& value) {
+        if (value) {
+            field = std::move(value);
+        }
+    };
+    take(into.transform, from.transform);
+    take(into.opacity, from.opacity);
+    take(into.color, from.color);
+    take(into.background_color, from.background_color);
+    for (std::size_t index = 0; index < into.border_colors.size(); ++index) {
+        take(into.border_colors[index], from.border_colors[index]);
+    }
+    if (from.paint != nullptr) {
+        into.paint =
+            into.paint == nullptr
+                ? std::move(from.paint)
+                : merge_paint_values(into.paint, style::SampledPaintValues(*from.paint), true);
+    }
+    if (from.raw_paint != nullptr) {
+        into.raw_paint =
+            into.raw_paint == nullptr
+                ? std::move(from.raw_paint)
+                : merge_raw_values(into.raw_paint, style::SampledRawPaintValues(*from.raw_paint),
+                                   true);
+    }
+    if (from.svg != nullptr) {
+        if (into.svg == nullptr) {
+            into.svg = std::move(from.svg);
+        } else {
+            SvgPaintSample svg = *into.svg;
+            SvgPaintSample added = *from.svg;
+            take(svg.fill, added.fill);
+            take(svg.stroke, added.stroke);
+            take(svg.stroke_dashoffset, added.stroke_dashoffset);
+            take(svg.stroke_dasharray, added.stroke_dasharray);
+            into.svg = std::make_shared<const SvgPaintSample>(std::move(svg));
+        }
+    }
+}
+
 } // namespace tessera::ui::frame::paint_sample_detail
