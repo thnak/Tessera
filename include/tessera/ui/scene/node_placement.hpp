@@ -48,6 +48,18 @@ public:
         return true;
     }
 
+    // `position: sticky`: the node paints over in-flow siblings of the same z-index.
+    [[nodiscard]] bool sticky() const noexcept {
+        return sticky_;
+    }
+    bool set_sticky(bool value) noexcept {
+        if (sticky_ == value) {
+            return false;
+        }
+        sticky_ = value;
+        return true;
+    }
+
 private:
     [[nodiscard]] static bool same(const rendering::rhi::Mat3& lhs,
                                    const rendering::rhi::Mat3& rhs) noexcept {
@@ -61,8 +73,9 @@ private:
 
     rendering::rhi::Mat3 transform_;
     int z_index_ = 0;
+    bool sticky_ = false;
 };
 
-static_assert(sizeof(NodePlacement) == 40, "NodePlacement is a 36-byte matrix and an int");
+static_assert(sizeof(NodePlacement) == 44, "NodePlacement is a 36-byte matrix, an int and a flag");
 
 } // namespace tessera::ui

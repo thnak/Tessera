@@ -137,7 +137,18 @@ void NodeGeometryApi::set_z_index(int z_index) {
     if (!changed) {
         return;
     }
-    self.hints_.set_has_z_index(z_index != 0);
+    self.hints_.set_has_z_index(z_index != 0 || self.peek<NodePlacement>().sticky());
+    self.mark_dirty(Dirty::Paint | Dirty::Render);
+}
+
+void NodeGeometryApi::set_sticky(bool sticky) {
+    Node& self = node();
+    const bool changed = self.write_slot<NodePlacement>(
+        [&](NodePlacement& placement) { return placement.set_sticky(sticky); });
+    if (!changed) {
+        return;
+    }
+    self.hints_.set_has_z_index(sticky || self.peek<NodePlacement>().z_index() != 0);
     self.mark_dirty(Dirty::Paint | Dirty::Render);
 }
 

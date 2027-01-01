@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -132,12 +133,14 @@ struct ScrollInputs {
     OverscrollEffect effect;
     OverflowAnchor anchor;
     ScrollbarLook look;
+    std::optional<sticky::Insets> sticky;
 };
 
 ScrollInputs resolve_scroll_inputs(const ComputedStyle& style) {
     return ScrollInputs{resolve_snap_inputs(style),       scroll_behavior_value(style),
                         overscroll_behavior_value(style), overscroll_effect_value(style),
-                        overflow_anchor_value(style),     scrollbar_look_value(style)};
+                        overflow_anchor_value(style),     scrollbar_look_value(style),
+                        resolve_sticky_insets(style)};
 }
 
 } // namespace
@@ -166,6 +169,7 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
         node.set_scrollbar_look(inputs.look);
         changed = true;
     }
+    changed = sticky::set(node, inputs.sticky) || changed;
     return changed;
 }
 

@@ -468,6 +468,12 @@ tessera_add_test_executable(app_host_scroll_tests TEST app_host_scroll
     SOURCES app_host_scroll_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# `position: sticky`: flow position, the shift per inset, the containing block limit, hit testing
+# and damage after a scroll, through the host's frame.
+tessera_add_test_executable(app_host_sticky_tests TEST app_host_sticky
+    SOURCES app_host_sticky_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 # Born-parked rows (ADR-087): the first layout of a `content-visibility: auto` list builds the row
 # shells only, a wake above the viewport does not move what is in view, scrollIntoView wakes a row.
 tessera_add_test_executable(born_parked_tests TEST born_parked

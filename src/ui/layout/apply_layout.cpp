@@ -4,6 +4,7 @@
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_anchor.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -151,6 +152,9 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
     }
     node.set_bounds(rhi::Rect{box->bounds.x - parent_x, box->bounds.y - parent_y, box->bounds.width,
                               box->bounds.height});
+    if (node.sticky()) {
+        sticky::layout_wrote(node);
+    }
     write_used_content_size(node, *box);
     // The text-fit fact is rewritten on every pass, `Unknown` included, so a node whose box no
     // longer proves a fit stops being cullable in the same frame (issue #490).
@@ -199,6 +203,7 @@ LayoutApplyResult apply_impl(const LayoutResult& result, Node& root,
     if (result.boxes.size() > boxes.matched()) {
         applied.extra = result.boxes.size() - boxes.matched();
     }
+    sticky::update_under(root);
     return applied;
 }
 
@@ -235,6 +240,9 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         }
         node.set_bounds(rhi::Rect{box.bounds.x - parent_x, box.bounds.y - parent_y,
                                   box.bounds.width, box.bounds.height});
+        if (node.sticky()) {
+            sticky::layout_wrote(node);
+        }
         write_used_content_size(node, box);
         node.set_text_fits_box(box.text_fit == TextFit::Fits);
         ++walk.applied.applied;
@@ -286,6 +294,7 @@ LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
     if (!walk.ok || walk.next != result.changed.size()) {
         return apply_layout(result, root, resized); // the full apply heals whatever was missed
     }
+    sticky::update_under(root);
     return walk.applied;
 }
 

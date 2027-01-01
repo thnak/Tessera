@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll_registry.hpp"
+#include "tessera/ui/scene/sticky.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -162,7 +163,10 @@ void NodeScrollApi::set_scrollport_insets(float left, float top, float right, fl
     // The paint clip and the hit-test viewport shrink or grow with the insets; the clamp range
     // changes with the viewport, so re-clamp the stored offset (Paint|Render either way).
     self.mark_dirty(Dirty::Paint | Dirty::Render);
-    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
+    if (!set_scroll_offset(self.peek<NodeScroll>().scroll_x(),
+                           self.peek<NodeScroll>().scroll_y())) {
+        sticky::scrolled(self); // same offset, different scrollport
+    }
 }
 
 bool NodeScrollApi::set_scroll_offset(float x, float y) {
@@ -178,6 +182,7 @@ bool NodeScrollApi::set_scroll_offset(float x, float y) {
     // Scrolling moves content, never layout: repaint and re-render only.
     g_scroll_offset_epoch.fetch_add(1, std::memory_order_relaxed);
     self.mark_dirty(Dirty::Paint | Dirty::Render);
+    sticky::scrolled(self);
     return true;
 }
 

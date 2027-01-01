@@ -28,6 +28,9 @@ const Node* select_anchor(const Node& parent, float top, float view_top, float v
         const float child_bottom = child_top + box.height;
         // Only content that intersects the viewport is eligible: a child entirely below it must
         // not become the anchor just because the visible content opted out.
+        if (child->sticky()) {
+            continue; // it moves with the scroll offset, so it cannot anchor it
+        }
         if (!(box.height > 0.0f && child_top < view_bottom && child_bottom > view_top)) {
             continue;
         }

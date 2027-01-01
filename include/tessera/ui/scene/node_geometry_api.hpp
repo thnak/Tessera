@@ -53,6 +53,10 @@ public:
     // True when `z_index()` is non-zero. Sibling walks test this first: when no child has one, the
     // stacking order is plain child order and the values are never read.
     [[nodiscard]] bool has_z_index() const;
+    // `position: sticky`, set by `sticky::set`. A sticky node also answers `has_z_index()`, so
+    // sibling walks order it above in-flow siblings (z_order.hpp).
+    [[nodiscard]] bool sticky() const;
+    void set_sticky(bool sticky);
 
     // How far this node paints beyond its border box (see `PaintOutsets`).
     void set_paint_outsets(const PaintOutsets& outsets);

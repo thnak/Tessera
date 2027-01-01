@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cctype>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -188,7 +189,41 @@ SnapArea area_of(const ComputedStyle& style, std::string_view align) {
     return out;
 }
 
+// A sticky inset: a length or percentage, or nothing for `auto` (and for forms this pass does not
+// model, such as `calc()`).
+std::optional<sticky::Inset> sticky_inset(const ComputedStyle& style, PropertyId id, float font) {
+    const auto typed = style.effective_typed(id);
+    if (!typed) {
+        return std::nullopt;
+    }
+    const bool zero = typed->tag == ValueTag::Number && typed->as_float() == 0.0f;
+    if (!zero && typed->tag != ValueTag::Percent && typed->tag != ValueTag::Length) {
+        return std::nullopt;
+    }
+    const SnapLength length = length_of(style, id, font);
+    return sticky::Inset{length.value, length.percent};
+}
+
 } // namespace
+
+std::optional<sticky::Insets> resolve_sticky_insets(const ComputedStyle& style) {
+    if (!equals_lower(value_text(style, PropertyId::Position), "sticky")) {
+        return std::nullopt;
+    }
+    const float font = font_px(style);
+    sticky::Insets out{
+        sticky_inset(style, PropertyId::Top, font), sticky_inset(style, PropertyId::Right, font),
+        sticky_inset(style, PropertyId::Bottom, font), sticky_inset(style, PropertyId::Left, font)};
+    // The logical inline insets win over their physical partners, as in layout.
+    const bool rtl = equals_lower(value_text(style, PropertyId::Direction), "rtl");
+    if (const auto start = sticky_inset(style, PropertyId::InsetInlineStart, font)) {
+        (rtl ? out.right : out.left) = start;
+    }
+    if (const auto end = sticky_inset(style, PropertyId::InsetInlineEnd, font)) {
+        (rtl ? out.left : out.right) = end;
+    }
+    return out;
+}
 
 SnapInputs resolve_snap_inputs(const ComputedStyle& style) {
     SnapInputs out;

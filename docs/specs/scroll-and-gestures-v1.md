@@ -148,7 +148,7 @@ the state and operations on `Node`; `src/ui/scene/wheel_dispatch.cpp` owns the w
   exception: as in a browser, it scrolls nothing (`request_focus(node, false)`).
 
 Deferred: inertia/spring-back/overscroll physics and the stretch/bounce paint state, fling after a
-pan release, snap/sticky, virtualization, automatic style-to-scene scrollport insets
+pan release, snap, virtualization, automatic style-to-scene scrollport insets
 (callers set them today), scroll-linked animation, and layout-produced content sizes for anything but the
 `Scroll` element (`apply_layout` sets its content size to the extent of its children; ADR-087). Nested
 chaining and the scroll style properties are implemented (section 4 and the bullets above), and so are
@@ -443,7 +443,8 @@ behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.m
 
 ## 6. Sticky, anchoring, and focus
 
-- Sticky headers are constrained to their scroll container and resolved after offset changes.
+- `position: sticky` (`scene/sticky.hpp`): laid out in flow, then kept in the nearest scrollport by
+  its insets, inside its parent, with no relayout; margins, `scroll-padding`, `calc()` not counted.
 - Scroll anchoring (CSS Scroll Anchoring 1, `overflow-anchor`; #1861) runs in the layout apply: the
   anchor is the first node wholly inside the scrollport (looking inside a partly visible one), and
   the offset moves so it keeps its visual place, zoom included. `none` on the container or on a
@@ -453,8 +454,7 @@ behavior; custom elements get raw pinch/rotate ([section 8](custom-elements-v1.m
 - Focused/selected item is kept visible on layout/content changes when the item still exists
   after the change. Implemented for focus changes: `FocusManager::request_focus` reveals the target
   in its scrollable ancestors (see section 2.1).
-- Virtualized lists realize the focused item before focus/scroll; see
-  [`virtualization-v1.md`](virtualization-v1.md) section 7.
+- Virtualized lists realize the focused item first ([`virtualization-v1.md`](virtualization-v1.md) section 7).
 - Scrollbars are painted overlays; they do not affect layout unless `scrollbar-gutter` is set.
   `scrollbar-gutter: stable` reserves the overlay width inside the scrollport in layout (implemented
   as inline-end content insets, 8 px, mirrored in RTL), so content and children never slide under the
