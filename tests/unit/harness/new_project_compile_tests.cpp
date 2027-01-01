@@ -14,6 +14,7 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -68,11 +69,22 @@ int main(int argc, char** argv) {
     check(!error, "the library is staged: " + error.message());
 
     const fs::path generated = project / "generated";
+    // The list the generated CMakeLists.txt writes from APP_STYLESHEETS (issue #1942).
+    const fs::path sheets = work / "stylesheets.txt";
+    std::ofstream(sheets) << "packages/tessera-ui/button.css\n"
+                             "packages/tessera-ui/switch.css\n"
+                             "packages/tessera-ui/radio.css\n"
+                             "packages/tessera-ui/divider.css\n"
+                             "packages/tessera-ui/layout.css\n"
+                             "ui/app.css\n";
     const std::string line = "\"" + cli.string() + "\" --write --out \"" + generated.string() +
-                             "\" --namespace settings_app --root \"" + project.string() + "\" \"" +
+                             "\" --namespace settings_app --stylesheets \"" + sheets.string() +
+                             "\" --root \"" + project.string() + "\" \"" +
                              (project / "ui" / "App.tsx").string() + "\"";
     check(run_command(line) == 0, "tessera_codegen accepts the settings project");
     check(fs::exists(generated / "App.g.hpp"), "App.g.hpp is generated");
+    check(fs::exists(generated / "settings_app_style_tables.hpp"),
+          "the style tables are generated");
     check(fs::exists(generated / "elements.g.hpp") && fs::exists(generated / "elements.g.cpp") &&
               fs::exists(generated / "elements.d.ts"),
           "the empty ui/elements.json still generates elements.g.hpp/.cpp and elements.d.ts");

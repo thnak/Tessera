@@ -67,8 +67,10 @@ library (Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio, Button and 
 `tessera.json` carries `"packages": [{ "name": "tessera-ui", "root": "packages/tessera-ui" }]`
 ([PackageRoots](../specs/project-config-v1.md#packages)), and its CMake file copies the package into
 the gitignored `packages/` from `-DTESSERA_SOURCE_DIR` (or `-DTESSERA_PACKAGES_DIR` for an SDK),
-because a package root is project-relative. `main.cpp` loads the library sheets and the Instrument
-theme from there, so run the app from the project root. The `new_project_compile` test scaffolds it
+because a package root is project-relative. The build compiles the library sheets and `ui/app.css`
+into constexpr style tables (`APP_STYLESHEETS` in the generated `CMakeLists.txt`, for every template),
+so a scaffolded app parses no CSS at launch and needs a rebuild after a stylesheet edit. `main.cpp`
+still reads the Instrument theme from the package, so run the app from the project root. The `new_project_compile` test scaffolds it
 and runs the codegen CLI over it; the Linux workflow's `new-project-capture` job
 (`scripts/ci/new_project_capture.py`, #1071) goes on to configure it with `-DTESSERA_SOURCE_DIR`,
 build it, run `--capture` on lavapipe and compare `tests/golden/new_project/settings.png`.

@@ -251,11 +251,17 @@ std::string readme(const Options& options, std::string_view template_name) {
     text += "--platform android|macos|web` writes the Android, macOS and web files "
             "(docs/guides/app-identity.md).\n";
     text += "\n";
+    text += "## Styles\n";
+    text += "\n";
+    text += "The build compiles `ui/app.css` into the app (`APP_STYLESHEETS` in "
+            "`CMakeLists.txt`), so\n";
+    text += "nothing parses CSS at launch. Rebuild after editing a stylesheet.\n";
+    text += "\n";
     text += "## Regenerate\n";
     text += "\n";
     text += "```bash\n";
     text += "tessera_codegen --write --out generated --namespace " + options.ns +
-            " --root . ui/App.tsx\n";
+            " --root . --stylesheets build/dev/stylesheets.txt ui/App.tsx\n";
     text += "```\n";
     text += "\n";
     text += "CMake runs that for you. The developer class `src/App.hpp`/`App.cpp` is written once "
@@ -287,11 +293,12 @@ std::string readme(const Options& options, std::string_view template_name) {
                 "copies the\n";
         text += "package into `packages/` (gitignored) from `-DTESSERA_SOURCE_DIR` or "
                 "`-DTESSERA_PACKAGES_DIR`. Edits\n";
+        text += "to that copy are kept; to commit them, drop `packages/` from `.gitignore`. The "
+                "build compiles\n";
         text +=
-            "to that copy are kept; to commit them, drop `packages/` from `.gitignore`. The app "
-            "loads its\n";
-        text += "stylesheets and the Instrument theme from there at run time, so run it from the "
-                "project root.\n";
+            "its stylesheets into the app; the Instrument theme is read from there at run time, "
+            "so run it\n";
+        text += "from the project root.\n";
         text += "\n";
     }
     text += "Version control is yours to initialise: `tessera new` does not run `git init`.\n";

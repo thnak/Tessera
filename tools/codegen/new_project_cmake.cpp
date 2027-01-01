@@ -131,7 +131,30 @@ std::string cmake_lists(const Options& options, bool library) {
             " GENERATED_DIR ${GENERATED_DIR})\n";
     text += "endif ()\n";
     text += "\n";
+    // The sheets no TSX imports go to the compiler as a list, which writes them into the style
+    // tables: the app parses no CSS at launch.
+    text += "# The stylesheets compiled into " + options.ns +
+            "_style_tables.hpp, in cascade "
+            "order,\n";
+    text += "# relative to the project root. Nothing parses CSS at launch: add a sheet here (or "
+            "import\n";
+    text += "# it from TSX, not both) and rebuild.\n";
+    text += "set(APP_STYLESHEETS\n";
+    if (library) {
+        for (const char* sheet : {"button", "switch", "radio", "divider", "layout"}) {
+            text += "    packages/tessera-ui/" + std::string(sheet) + ".css\n";
+        }
+    }
+    text += "    ui/app.css)\n";
+    text += "string(ASCII 10 APP_NEWLINE)\n";
+    text += "list(JOIN APP_STYLESHEETS \"${APP_NEWLINE}\" APP_STYLESHEET_LINES)\n";
+    text += "file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/stylesheets.txt\n";
+    text += "    CONTENT \"@APP_STYLESHEET_LINES@${APP_NEWLINE}\" @ONLY)\n";
+    text += "list(TRANSFORM APP_STYLESHEETS PREPEND \"${CMAKE_CURRENT_SOURCE_DIR}/\"\n";
+    text += "    OUTPUT_VARIABLE APP_STYLESHEET_FILES)\n";
+    text += "\n";
     std::string outputs = "${GENERATED_DIR}/App.g.hpp";
+    outputs += "\n           ${GENERATED_DIR}/" + options.ns + "_style_tables.hpp";
     outputs += "\n           ${GENERATED_DIR}/elements.g.hpp";
     outputs += "\n           ${GENERATED_DIR}/elements.g.cpp";
     outputs += "\n           ${GENERATED_DIR}/elements.d.ts";
@@ -158,13 +181,16 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    COMMAND $<TARGET_FILE:${TESSERA_CODEGEN}> --write\n";
     text += "            --line-directives=$<IF:$<CONFIG:Debug>,on,off>\n";
     text += "            --out ${GENERATED_DIR}\n";
+    text += "            --stylesheets ${CMAKE_CURRENT_BINARY_DIR}/stylesheets.txt\n";
     text += "            --namespace " + options.ns +
             " --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}\n";
     text += library ? "    DEPENDS ${TESSERA_CODEGEN} ${APP_TSX} "
                       "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json "
-                      "${PACKAGE_INPUTS} ${ADD_ON_INPUTS}\n"
+                      "${PACKAGE_INPUTS} ${ADD_ON_INPUTS} "
+                      "${APP_STYLESHEET_FILES} ${CMAKE_CURRENT_BINARY_DIR}/stylesheets.txt\n"
                     : "    DEPENDS ${TESSERA_CODEGEN} ${APP_TSX} "
-                      "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json ${ADD_ON_INPUTS}\n";
+                      "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json ${ADD_ON_INPUTS} "
+                      "${APP_STYLESHEET_FILES} ${CMAKE_CURRENT_BINARY_DIR}/stylesheets.txt\n";
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
     text += "    VERBATIM)\n";
     text += "\n";

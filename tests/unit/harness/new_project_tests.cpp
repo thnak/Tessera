@@ -187,8 +187,16 @@ void check_entry_point(const fs::path& project, std::string_view ns) {
           "main.cpp: the add-on asset bundle composes when its header exists");
     check(contains(text, "tessera::ui::assets::ComposedAssetBundle"),
           "main.cpp: add-on and application assets share one composition");
-    check(contains(text, "make_stylesheet(css)"),
+    check(contains(text, "make_stylesheet()"),
           "main.cpp: the capture and the window share the composed stylesheet");
+    // Issue #1942: the sheets are build-time tables, so the app parses no CSS at launch.
+    check(contains(text, std::string(ns) + "::kStaticStylesheets") &&
+              !contains(text, "compile_stylesheet") && !contains(text, "prepare_stylesheet") &&
+              !contains(text, "app.css\")"),
+          "main.cpp: the stylesheet comes from the build-time tables");
+    check(contains(cmake, "ui/app.css)") && contains(cmake, "--stylesheets") &&
+              contains(cmake, std::string(ns) + "_style_tables.hpp"),
+          "CMakeLists.txt: the stylesheets are compiled into the style tables");
 }
 
 void check_manifest(const fs::path& project, std::string_view app_name, std::string_view ns,
@@ -344,9 +352,10 @@ void check_settings_template() {
     check(contains(cmake, "${GENERATED_DIR}/Heading.cpp"),
           "CMakeLists.txt: library components compile into the app");
     const std::string main_cpp = read_file(settings / "src/main.cpp");
-    check(contains(main_cpp, "packages/tessera-ui/themes/instrument.theme.json") &&
-              contains(main_cpp, "layout.css"),
-          "main.cpp: the theme and the library sheets load");
+    check(contains(main_cpp, "packages/tessera-ui/themes/instrument.theme.json"),
+          "main.cpp: the theme loads");
+    check(contains(cmake, "packages/tessera-ui/layout.css"),
+          "CMakeLists.txt: the library sheets are compiled in");
     check(!contains(read_file(settings / "ui/app.css"), "#"), "app.css names no color literal");
 }
 
