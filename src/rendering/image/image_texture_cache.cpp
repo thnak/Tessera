@@ -112,7 +112,7 @@ struct ImageTextureCache::Impl {
     // behavior), counted in forced_releases.
     void retire(Entry& victim) {
         retired_bytes += victim.bytes;
-        retired.push_back(Retired{std::move(victim.texture), victim.bytes});
+        retired.push_back(Retired{std::move(victim.texture), victim.bytes, frame});
         while (!retired.empty() &&
                (retired.size() > config.max_entries || retired_bytes > config.max_bytes)) {
             retired_bytes -= retired.front().bytes;
@@ -167,7 +167,9 @@ struct ImageTextureCache::Impl {
     struct Retired {
         std::unique_ptr<rhi::Texture> texture;
         std::uint64_t bytes = 0;
+        std::uint64_t frame = 0; // advance_frame() count when it was parked
     };
+    std::uint64_t frame = 0;
     std::vector<Retired> retired;
     std::uint64_t retired_bytes = 0;
     std::list<Entry> entries;
@@ -287,6 +289,17 @@ ImageTextureCache::acquire(const DecodedImage& image, const ImageTextureKey& key
 void ImageTextureCache::end_frame() {
     impl_->retired.clear();
     impl_->retired_bytes = 0;
+}
+
+void ImageTextureCache::advance_frame() {
+    std::erase_if(impl_->retired, [&](const Impl::Retired& parked) {
+        if (parked.frame == impl_->frame) {
+            return false;
+        }
+        impl_->retired_bytes -= parked.bytes;
+        return true;
+    });
+    ++impl_->frame;
 }
 
 void ImageTextureCache::invalidate_all() {

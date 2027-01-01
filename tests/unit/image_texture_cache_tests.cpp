@@ -308,6 +308,38 @@ bool upload_failure_and_device_loss() {
 
 } // namespace
 
+// V-19: a driver that submits frames back to back releases evicted textures one frame late.
+bool advance_frame_keeps_only_the_last_frames_evictions() {
+    FakeDevice device;
+    image::ImageTextureCacheConfig config;
+    config.max_entries = 1;
+    image::ImageTextureCache cache(device, config);
+    const std::size_t baseline = FakeTexture::live_count;
+    const auto acquire = [&](std::uint64_t hash) {
+        image::DecodedImage decoded = solid_image(4, 4, 1, 2, 3, 255);
+        decoded.content_hash = hash;
+        return cache
+            .acquire(decoded, image::ImageTextureKey{hash, 4, 4, rhi::TextureFormat::R8G8B8A8Unorm})
+            .has_value();
+    };
+    bool ok = expect(acquire(0xA) && acquire(0xB), "both uploads succeed");
+    cache.advance_frame(); // the frame that evicted `a` is only now submitted
+    ok = expect(cache.stats().retired == 1 && FakeTexture::live_count == baseline + 2,
+                "a texture evicted in the submitted frame survives it") &&
+         ok;
+    cache.advance_frame();
+    ok = expect(cache.stats().retired == 0 && FakeTexture::live_count == baseline + 1,
+                "and is destroyed once that frame has finished") &&
+         ok;
+    for (std::uint64_t hash = 1; hash <= 16; ++hash) {
+        ok = expect(acquire(hash), "upload succeeds") && ok;
+        cache.advance_frame();
+        ok = expect(cache.stats().retired <= 1, "steady churn parks one texture, not a budget") &&
+             ok;
+    }
+    return ok;
+}
+
 bool evicted_texture_outlives_the_frame() {
     FakeDevice device;
     image::ImageTextureCacheConfig config;
@@ -435,6 +467,7 @@ int main() {
     ok = oom_evicts_and_retries_once() && ok;
     ok = evict_idle_releases_everything() && ok;
     ok = evicted_texture_outlives_the_frame() && ok;
+    ok = advance_frame_keeps_only_the_last_frames_evictions() && ok;
     if (!ok) {
         tessera::testing::err() << "image_texture_cache: FAILED\n";
         return 1;

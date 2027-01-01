@@ -24,6 +24,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "window_frame_graph.hpp"
+#include "window_image.hpp"
 #include "window_impl.hpp"
 #include "window_vector.hpp"
 #include "window_view_transition.hpp"
@@ -312,6 +313,20 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         const auto cache = vectors->stats();
         stats.vector_gpu_rasterizations = cache.gpu_rasterizations;
         stats.vector_gpu_fallbacks = cache.gpu_fallbacks;
+    }
+    if (detail::ImageStack* const images = group->image(); images != nullptr) {
+        // The texture cache is shared by the group, so the other windows' frames count too.
+        bool older_done = !in_flight[slot] || in_flight[slot]->is_complete();
+        for (const WindowHost* const other : group->windows()) {
+            if (other->impl_.get() != this) {
+                for (const auto& frame : other->impl_->in_flight) {
+                    older_done = older_done && (frame == nullptr || frame->is_complete());
+                }
+            }
+        }
+        if (older_done) {
+            images->advance_frame();
+        }
     }
     stats.vector_draws = sink()->vector_stats().draws;
     stats.path_draws = sink()->path_stats().draws;

@@ -70,6 +70,13 @@ public:
     // allocate on the first post; the device catches a failure at that boundary.
     void prefetch_assets();
 
+    // Frame boundary, after a submit: destroys textures evicted before the previous call. Call only
+    // once every frame submitted before this one, by any window of the group, has completed.
+    void advance_frame();
+
+    // Destroys every evicted texture. Call only with no submitted frame still in flight.
+    void release_retired();
+
     // Memory pressure: drops the uploaded textures, which the next paint uploads again from the
     // decoded pixels. Call only between frames, with no submitted frame still in flight.
     void release_textures();

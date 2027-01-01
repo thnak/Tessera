@@ -66,6 +66,25 @@ That is why `ImageTextureCache` has two eviction entry points, not one:
 - `evict_idle` runs between frames, from the pressure path. It drops every entry and reports the
   bytes.
 
+## Releasing parked textures (V-19)
+
+A parked texture is only freed by a frame boundary, and the window driver called none for images, so
+a window that had shown more than 64 MiB of pictures kept up to a second 64 MiB of evicted textures
+for good. The driver now calls `advance_frame()` after a submit once every earlier frame of the
+device group has completed (it frees what was parked before the previous call; the frame just
+submitted may still sample the rest), and `end_frame()` from the settled-scene branch of a
+single-window group, which leaves a static UI holding no evicted texture. Neither waits on the GPU.
+
+Measured on lavapipe, a 1200 x 800 window walking through 48 images of 1280 x 800:
+
+| | Before | After |
+|---|---|---|
+| Texture bytes | 131 MB | 70 MB |
+| Allocator blocks | 149 MB | 82 MB |
+| Process resident set | 321 MB | 261 MB |
+
+`app_window_image_memory` holds the bound.
+
 ## The bug this found in `ImageTextureCache`
 
 The issue's own comment predicted it, and it was real: `evict_until_fits` ran **after**

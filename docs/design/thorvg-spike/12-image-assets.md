@@ -32,7 +32,8 @@ damage and opacity rules. Paint rules are summarized in
   filter)**, LRU bounded (64 entries / 64 MiB), nearest resampling of the decoded pixels to the
   requested extent with the same integer pixel-center rule as `CpuCanvas::blit_texture`. Stable
   handles; D7 device loss clears every texture and bumps the generation, exactly like
-  `PathTextureCache`.
+  `PathTextureCache`. An evicted texture is parked until a frame boundary releases it
+  ([memory-pressure.md](../memory-pressure.md#releasing-parked-textures-v-19)).
 - The filter is part of the key because RHI sampler state is fixed at creation
   (`ImageTextureKey::filter`). `Batched2DSink::draw_image` chooses it per draw (S8,
   `display-aware-rendering.md` section 4): nearest when the draw is aligned 1:1 with the uploaded

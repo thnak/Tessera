@@ -2422,6 +2422,20 @@ if (TARGET tessera_app_window)
         tessera_assets)
     add_test(NAME app_window_image COMMAND app_window_image_tests)
 
+    # V-19: a window releases evicted image textures as its frames finish.
+    add_executable(app_window_image_memory_tests
+        app_window_image_memory_tests.cpp)
+    target_compile_definitions(app_window_image_memory_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_CHECKER_PNG="${PROJECT_SOURCE_DIR}/tests/fixtures/assets/checker.png")
+    target_link_libraries(app_window_image_memory_tests PRIVATE
+        tessera_app_window
+        tessera_assets)
+    add_test(NAME app_window_image_memory COMMAND app_window_image_memory_tests)
+    set_tests_properties(app_window_image_memory PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
     add_executable(app_window_memory_pressure_tests
         app_window_memory_pressure_tests.cpp)
     target_compile_definitions(app_window_memory_pressure_tests PRIVATE

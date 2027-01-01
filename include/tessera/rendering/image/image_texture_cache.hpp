@@ -111,6 +111,13 @@ public:
     // end_frame() runs between frames.
     void end_frame();
 
+    // The same boundary for a driver that never has the GPU idle: call it after a frame is
+    // submitted, once every frame submitted before that one has completed. It destroys the
+    // textures parked before the previous call and keeps those parked since, which the frame just
+    // submitted may still sample. A driver that calls neither keeps up to a second `max_bytes` of
+    // evicted textures alive (V-19).
+    void advance_frame();
+
     // Drops every entry (textures are destroyed through the RHI). Call before Device::recover().
     void invalidate_all();
 

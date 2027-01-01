@@ -142,6 +142,18 @@ ui::paint::ImagePaintConfig ImageStack::config(float device_scale) {
     return config;
 }
 
+void ImageStack::advance_frame() {
+    if (textures_ != nullptr) {
+        textures_->advance_frame();
+    }
+}
+
+void ImageStack::release_retired() {
+    if (textures_ != nullptr) {
+        textures_->end_frame();
+    }
+}
+
 void ImageStack::release_textures() {
     if (textures_ != nullptr) {
         textures_->evict_idle();
