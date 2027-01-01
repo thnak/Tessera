@@ -176,7 +176,7 @@ void NavRouterService::on_transition(void* context, const NavEntry* from, const 
     }
     ui::animation::ViewTransitionSpec spec = self->transition_spec_;
     spec.shared_elements = spec.shared_elements && shared_elements;
-    // A pop takes the effect of the route it leaves, so a screen goes out with the effect it came in.
+    // A pop takes the effect of the route it leaves: a screen goes out with the effect it came in.
     const NavEntry* const owner = kind == NavTransitionKind::Pop && from != nullptr ? from : &to;
     if (const RouteDef* route = self->controller_->table().find(owner->route_id);
         route != nullptr) {
