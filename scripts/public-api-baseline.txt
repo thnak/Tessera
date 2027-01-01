@@ -6599,12 +6599,22 @@ enum include/tessera/ui/lottie/lottie_binding.hpp tessera::ui::lottie::LottieEve
 header include/tessera/ui/lottie/lottie_playback.hpp
 class include/tessera/ui/lottie/lottie_playback.hpp tessera::ui::lottie::LottiePlayback
 
+header include/tessera/ui/map/land_tiles.hpp
+struct include/tessera/ui/map/land_tiles.hpp tessera::ui::map::LandStyle
+alias include/tessera/ui/map/land_tiles.hpp tessera::ui::map::LandRing
+function include/tessera/ui/map/land_tiles.hpp tessera::ui::map::land_fetcher
+function include/tessera/ui/map/land_tiles.hpp tessera::ui::map::land_source
+
 header include/tessera/ui/map/map_raster.hpp
 struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapImage
 struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::MapStyle
 struct include/tessera/ui/map/map_raster.hpp tessera::ui::map::RasterStats
 function include/tessera/ui/map/map_raster.hpp tessera::ui::map::compose_map
 function include/tessera/ui/map/map_raster.hpp tessera::ui::map::plan_tiles
+
+header include/tessera/ui/map/map_surface_host.hpp
+class include/tessera/ui/map/map_surface_host.hpp tessera::ui::map::MapSurfaceHost
+struct include/tessera/ui/map/map_surface_host.hpp tessera::ui::map::MapHostTick
 
 header include/tessera/ui/map/map_view.hpp
 class include/tessera/ui/map/map_view.hpp tessera::ui::map::MapView
@@ -7439,6 +7449,10 @@ function include/tessera/ui/scene/node_builder.hpp tessera::ui::build::el
 
 header include/tessera/ui/scene/node_clip.hpp
 struct include/tessera/ui/scene/node_clip.hpp tessera::ui::NodeClip
+
+header include/tessera/ui/scene/node_find.hpp
+function include/tessera/ui/scene/node_find.hpp tessera::ui::find_node_by_element_id
+function include/tessera/ui/scene/node_find.hpp tessera::ui::find_node_by_serial
 
 header include/tessera/ui/scene/node_fwd.hpp
 class include/tessera/ui/scene/node_fwd.hpp tessera::ui::Node

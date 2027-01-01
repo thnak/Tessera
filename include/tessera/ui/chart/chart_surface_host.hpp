@@ -22,9 +22,17 @@
 //   notify_recovery  after DeviceRecoveryController::tick() reports recovery: the next tick(dt,
 //                    device) recreates every texture (retrying while the device is not Ready).
 //
-// The host borrows nodes and surfaces: detach() a node before it leaves the tree, and keep the
-// surface alive while attached. Steady state allocates nothing; attach and an accessibility sync
-// allocate.
+// The host borrows nodes and surfaces; keep each surface alive while attached. A chart attached
+// with attach_by_id survives its node being destroyed and rebuilt (route change, conditional
+// render): when the scene's shape changes the host re-finds the node from `root`, which must
+// outlive the host, and re-binds to a new node with the same element id. While no such node exists
+// the chart is dormant (not updated, not painted, not animating). A chart attached with attach()
+// has no root: detach() its node before the node is destroyed. Steady state allocates nothing;
+// attach, a re-bind and an accessibility sync allocate.
+//
+// With ChartHostConfig::follow_box_size, tick(dt, device) also re-rasterizes a chart at its node's
+// box size after a resize (sparkline, line, area, pie and options charts; other kinds keep their
+// raster and stretch). Without it the raster is stretched over the box.
 
 #pragma once
 
@@ -38,6 +46,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -51,6 +60,9 @@ struct ChartHostConfig {
     // Minimum seconds between accessibility re-syncs of one chart. A sync allocates and a screen
     // reader should not be re-announced at the frame rate; 0 syncs on every changed tick.
     double a11y_interval_seconds = 0.5;
+    // Re-rasterize at the node's box size (rounded to pixels) when it differs from the raster's.
+    // Needs the device passed to tick().
+    bool follow_box_size = false;
 };
 
 // What the host hands the overlay layer for the chart's tooltip: the data to show and where. The
@@ -70,6 +82,8 @@ struct ChartHostTick {
     std::size_t damaged = 0; // nodes marked paint+render dirty
     std::size_t a11y_synced = 0;
     std::size_t restored = 0;  // textures recreated after a device loss
+    std::size_t resized = 0;   // surfaces re-rasterized at a new box size
+    std::size_t rebound = 0;   // charts re-bound to a rebuilt node
     std::size_t animating = 0; // surfaces still animating: the loop needs a frame next tick
     std::uint64_t bytes = 0;   // texel bytes uploaded
 };
@@ -87,16 +101,20 @@ public:
     bool attach(Node& node, ChartSurface& surface, float opacity = 1.0f);
     // Finds the node whose element id (TSX `id`) is `element_id` under `root` and attaches to it,
     // so a component that only reserves a box (LineChart, Sparkline) needs no node pointer. False
-    // when no node has the id (or an empty one) or the attach itself fails.
+    // when no node has the id (or an empty one) or the attach itself fails. True without a second
+    // entry when this surface is already attached to that node (a route change re-bound it).
     bool attach_by_id(Node& root, std::string_view element_id, ChartSurface& surface,
                       float opacity = 1.0f);
     // Removes the node's chart (and marks its box dirty so the area repaints). No-op if absent.
     void detach(const Node& node);
+    // Attached charts, dormant ones included.
     [[nodiscard]] std::size_t size() const noexcept {
         return entries_.size();
     }
-    // True while any attached surface animates: request a frame for the next tick, and none when
-    // false, so a static chart wakes nothing.
+    // Charts whose node is currently in the tree.
+    [[nodiscard]] std::size_t bound() const noexcept;
+    // True while any bound surface animates or a painted box no longer matches its raster: request
+    // a frame for the next tick, and none when false, so a static chart wakes nothing.
     [[nodiscard]] bool animating() const noexcept;
 
     // Input routing for an options chart, in the window's world coordinates (the host maps them
@@ -144,19 +162,34 @@ public:
 
 private:
     struct Entry {
-        Node* node = nullptr;
+        Node* node = nullptr; // null while dormant
+        std::uint32_t serial = 0;
+        Node* root = nullptr; // set by attach_by_id only
+        std::string element_id;
+        // A box size the surface refused, so it is not retried every tick.
+        std::uint32_t refused_width = 0;
+        std::uint32_t refused_height = 0;
         ChartSurface* surface = nullptr;
         float opacity = 1.0f;
         bool a11y_dirty = false;
         std::unique_ptr<ChartAccessibilityBinding> binding;
     };
 
+    // The bound entry of `node`; find() also requires an interactive (options) chart.
+    [[nodiscard]] const Entry* entry_of(const Node& node) const noexcept;
     [[nodiscard]] const Entry* find(const Node& node) const noexcept;
+    // Re-validates every stored node pointer when the scene's shape changed.
+    void sync_nodes() const;
+    [[nodiscard]] bool box_differs(const Entry& entry, float width, float height) const noexcept;
     [[nodiscard]] static std::optional<rendering::path::PointF>
     to_raster(const Entry& entry, float world_x, float world_y) noexcept;
 
     ChartHostConfig config_;
-    std::vector<Entry> entries_;
+    // Mutable: sync_nodes() re-binds from the const paint and query paths.
+    mutable std::vector<Entry> entries_;
+    mutable std::uint64_t epoch_ = 0;
+    mutable std::size_t rebound_ = 0;
+    mutable bool resize_pending_ = false;
     double since_a11y_ = 0.0;
     bool restore_pending_ = false;
     bool in_pass_ = false;

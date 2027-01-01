@@ -119,6 +119,36 @@ target_link_libraries(codegen_chart_map_runtime_tests PRIVATE
 target_compile_features(codegen_chart_map_runtime_tests PRIVATE cxx_std_23)
 add_test(NAME codegen_chart_map_runtime COMMAND codegen_chart_map_runtime_tests)
 
+# The Map frame with its surface host: the real Map.tsx compiled at build time, mounted under
+# TestApp and filled by MapSurfaceHost over app-supplied land rings.
+add_executable(codegen_map_emit
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_emit.cpp)
+target_compile_definitions(codegen_map_emit PRIVATE
+    TESSERA_MAP_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Map.tsx"
+    TESSERA_MAP_PAGE_TSX="${PROJECT_SOURCE_DIR}/tests/unit/codegen_map/MapPage.tsx")
+target_link_libraries(codegen_map_emit PRIVATE
+    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+set(_tessera_map_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_map)
+add_custom_command(
+    OUTPUT ${_tessera_map_dir}/MapPage.g.hpp
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_map_dir}
+    COMMAND codegen_map_emit ${_tessera_map_dir}
+    DEPENDS codegen_map_emit ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Map.tsx
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map/MapPage.tsx
+    VERBATIM)
+add_executable(codegen_map_runtime_tests
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map_runtime_tests.cpp
+    ${_tessera_map_dir}/MapPage.g.hpp)
+target_include_directories(codegen_map_runtime_tests PRIVATE
+    ${_tessera_map_dir}
+    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_map)
+target_link_libraries(codegen_map_runtime_tests PRIVATE
+    tessera_scene tessera_appfw_core tessera_map_host tessera_rhi_null tessera_testing)
+target_compile_definitions(codegen_map_runtime_tests PRIVATE
+    TESSERA_MAP_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/map.css")
+target_compile_features(codegen_map_runtime_tests PRIVATE cxx_std_23)
+add_test(NAME codegen_map_runtime COMMAND codegen_map_runtime_tests)
+
 # The Sankey records and the SankeyChart frame (issue #1614): the real Chart.tsx and SankeyChart.tsx
 # compiled at build time, built under TestApp, mapped with sankey_spec_from_records and hosted by real
 # Sankey surfaces on a null device.

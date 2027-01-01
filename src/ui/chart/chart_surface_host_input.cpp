@@ -16,9 +16,9 @@ constexpr Dirty kRepaint = Dirty::Paint | Dirty::Render;
 } // namespace
 
 const ChartSurfaceHost::Entry* ChartSurfaceHost::find(const Node& node) const noexcept {
-    const auto it =
-        std::ranges::find_if(entries_, [&](const Entry& e) { return e.node->id() == node.id(); });
-    return it == entries_.end() || it->surface->interaction() == nullptr ? nullptr : &*it;
+    sync_nodes();
+    const Entry* entry = entry_of(node);
+    return entry == nullptr || entry->surface->interaction() == nullptr ? nullptr : entry;
 }
 
 std::optional<rendering::path::PointF>

@@ -162,6 +162,65 @@ bool device_loss_restore_retries() {
     return ok;
 }
 
+// A route change destroys the node and builds a new one with the same id: the chart follows it.
+bool survives_a_rebuilt_node() {
+    Fixture f;
+    f.node->set_element_id("cpu");
+    chart::ChartSurfaceHost host;
+    bool ok = expect(host.attach_by_id(f.root, "cpu", *f.surface), "attach");
+    feed(f.surface->series(), f.index, 50, 0.0625);
+    (void)host.tick(0.016);
+    (void)f.root.remove_child(*f.node); // the returned owner dies here
+    RecordingSink sink;
+    ok = expect(host.paint(sink) == 0 && host.bound() == 0 && !host.animating(),
+                "a destroyed node leaves the chart dormant") &&
+         ok;
+    ok = expect(host.tick(0.016).damaged == 0 && host.size() == 1, "dormant: no work") && ok;
+    Node& next = f.root.add_child(std::make_unique<Node>(2));
+    next.set_element_id("cpu");
+    next.set_bounds({5, 5, 64, 32});
+    next.clear_dirty(Dirty::All);
+    const chart::ChartHostTick t = host.tick(0.016);
+    ok = expect(t.rebound == 1 && host.bound() == 1 && dirty_paint(next),
+                "the chart re-binds to the new node and repaints") &&
+         ok;
+    ok = expect(next.role() == "img", "accessibility is published on the new node") && ok;
+    ok = expect(host.paint(sink) == 1 && sink.draws.back().rect.x == 5, "painted there") && ok;
+    ok = expect(host.attach_by_id(f.root, "cpu", *f.surface) && host.size() == 1,
+                "attaching again after the re-bind is not a failure") &&
+         ok;
+    return ok;
+}
+
+bool follows_the_box_size() {
+    Fixture f;
+    chart::ChartSurfaceHost host(chart::ChartHostConfig{0.5, true});
+    (void)host.attach(*f.node, *f.surface);
+    feed(f.surface->series(), f.index, 100, 0.0625);
+    (void)host.tick(0.016, f.device.get());
+    f.node->set_bounds({10, 20, 128, 48});
+    RecordingSink sink;
+    (void)host.paint(sink);
+    bool ok = expect(host.animating(), "a painted box of another size asks for a frame");
+    chart::ChartHostTick t = host.tick(0.016, f.device.get());
+    ok = expect(t.resized == 1 && t.updated == 1 && f.surface->width() == 128 &&
+                    f.surface->height() == 48 && !host.animating(),
+                "the raster is rebuilt at the box size and redrawn") &&
+         ok;
+    t = host.tick(0.016, f.device.get());
+    ok = expect(t.resized == 0 && t.updated == 0, "a settled chart stays idle") && ok;
+    return ok;
+}
+
+bool keeps_the_raster_by_default() {
+    Fixture f;
+    chart::ChartSurfaceHost host;
+    (void)host.attach(*f.node, *f.surface);
+    f.node->set_bounds({10, 20, 128, 48});
+    return expect(host.tick(0.016, f.device.get()).resized == 0 && f.surface->width() == 64,
+                  "without follow_box_size the raster is stretched");
+}
+
 } // namespace
 
 int main() {
@@ -171,5 +230,8 @@ int main() {
     ok = attaches_by_element_id() && ok;
     ok = detach_repaints_the_area() && ok;
     ok = device_loss_restore_retries() && ok;
+    ok = survives_a_rebuilt_node() && ok;
+    ok = follows_the_box_size() && ok;
+    ok = keeps_the_raster_by_default() && ok;
     return ok ? 0 : 1;
 }

@@ -211,7 +211,23 @@ drives so an app calls none of the above by hand. Register with `attach(node, su
 - **`notify_recovery(update)`** latches on `DeviceRecoveryUpdate::recovered` or
   `full_frame_required`.
 
-The host borrows nodes and surfaces: `detach(node)` before a node leaves the tree. Appends from
+**Node lifetime (route change).** A chart attached with `attach_by_id` survives its node being
+destroyed: the host checks its node pointers when `scene_identity_epoch()` moved, never reads a
+stale one, re-binds to a new node with the same element id under `root` (which must outlive the
+host) and republishes accessibility. Without such a node the chart is dormant: not updated,
+painted or animating. A chart attached with `attach(node, surface)` has no root, so `detach(node)`
+before that node is destroyed. Calling `attach_by_id` again after a re-bind returns true and adds
+no second entry. A **theme change** keeps the chart (the node repaints it), but the raster's colours
+come from its config or spec: the app re-applies them (`set_spec`, or a new surface).
+
+**Resize.** By default the raster is stretched over the node's box. With
+`ChartHostConfig::follow_box_size`, `tick(dt, device)` calls `ChartSurface::resize` when the box
+(rounded to pixels) differs: sparkline, line, area, pie and options charts re-rasterize from their
+rings or spec without replaying the reveal, a wider line chart showing more history. Polar, map and
+Sankey surfaces keep their raster. A size the raster refuses is not retried. The paint routes record
+a mismatch so that `animating()` asks for the frame that applies it.
+
+The host borrows surfaces. Appends from
 developer C++ do not wake a sleeping loop by themselves; use the update scheduler as for any state.
 Verified by `chart_surface_host` (idle tick, damage, throttle, clip, detach, id lookup, restore with
 retry) and, on Vulkan (lavapipe), `chart_line_golden` (the stream driven and painted through the host

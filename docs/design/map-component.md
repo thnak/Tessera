@@ -17,7 +17,7 @@ MapView (input, tween, markers, a11y, dirty flag) ── compose_map ──┘�
 ```
 
 `MapView` is host-agnostic: it takes plain coordinates and `MapKey`s and never sees a window, a swapchain or a
-GPU type. The surface host (follow-up) maps pointer, wheel, pinch and key events to it and uploads the image.
+GPU type. The surface host (section 13) maps pointer, wheel and key events to it and uploads the image.
 
 ## 2. Web-Mercator tile math
 
@@ -135,4 +135,32 @@ by key with their labels. The attribution is visible text in the frame. Zoom but
 
 North-up raster only; nearest-ancestor fallback only (no children fallback when zooming out); no inertia; no
 polylines; no offline tile store. Follow-ups are listed in the ADR. Verification: `map_tile_math`, `map_viewport`,
-`map_tile_cache`, `map_tile_loader`, `map_view`, `map_golden`, `library_map` (lowering, validation, codegen, sheet).
+`map_tile_cache`, `map_tile_loader`, `map_view`, `map_golden`, `library_map` (lowering, validation, codegen, sheet), `map_surface_host` and
+`codegen_map_runtime` (the generated `Map` under `TestApp` with real input).
+
+## 13. Surface host and offline land tiles
+
+`MapSurfaceHost` (`map_surface_host.hpp`, library `tessera_map_host`) fills the `Map` frame's surface box:
+
+```cpp
+ui::map::MapView view(ui::map::land_source("Made with Natural Earth"),
+                      ui::map::land_fetcher(std::move(rings)), completions, config);
+ui::map::MapSurfaceHost host(device);
+host.attach(app_root, "world-map", view);        // the Map component's `id`
+app_host.add_tick_host(host);
+app_host.add_node_paint_hook(host);
+```
+
+- The view takes the node's box size; `tick` advances the zoom tween, asks for tiles, renders when the view
+  needs it, writes the texture and marks the node dirty. A settled map does none of this.
+- Drag, wheel (a notch zooms 0.25 level, and the page does not scroll), arrows, `+`, `-`, `Home`, `[`, `]` and
+  `Enter` come from bindings on the node. Pinch is not routed yet.
+- The node gets `aria-label`, `aria-valuetext` and the live text.
+- A node destroyed and rebuilt with the same id under `root` (route change) is re-bound; meanwhile the map is
+  dormant. `detach(view)` or destroy the host before the tree and the view die.
+
+**Real geography without a provider.** `land_fetcher` (`land_tiles.hpp`) rasterizes app-supplied
+latitude/longitude rings (for example Natural Earth's public-domain land set) into tiles, even-odd, with
+edges taking the short way across the antimeridian. Tessera bundles no geography. It runs on the UI thread
+inside the fetch, which suits coarse world data; finer data belongs in a worker. There are no borders,
+labels or roads: those need a tile provider.

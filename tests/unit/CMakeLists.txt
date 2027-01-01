@@ -5706,6 +5706,9 @@ foreach (map_area IN ITEMS map_tile_math map_viewport map_tile_cache map_tile_lo
     target_link_libraries(${map_area}_tests PRIVATE tessera_map)
     add_test(NAME ${map_area} COMMAND ${map_area}_tests)
 endforeach()
+add_executable(map_surface_host_tests map_surface_host_tests.cpp)
+target_link_libraries(map_surface_host_tests PRIVATE tessera_map_host tessera_rhi_null)
+add_test(NAME map_surface_host COMMAND map_surface_host_tests)
 add_executable(map_golden_tests map_golden_tests.cpp)
 target_compile_definitions(map_golden_tests PRIVATE
     TESSERA_MAP_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/map")

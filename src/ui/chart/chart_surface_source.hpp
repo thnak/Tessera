@@ -29,6 +29,11 @@ public:
     [[nodiscard]] virtual const std::uint8_t* pixels() const noexcept = 0;
     [[nodiscard]] virtual std::uint32_t width() const noexcept = 0;
     [[nodiscard]] virtual std::uint32_t height() const noexcept = 0;
+    // Rebuilds the raster at a new size; false for a kind that keeps its size. May throw what the
+    // raster constructor throws, leaving the old raster.
+    virtual bool resize(std::uint32_t, std::uint32_t) {
+        return false;
+    }
     [[nodiscard]] virtual ChartRasterQuads quads() const noexcept = 0;
     // Source-specific accessibility value text; empty falls back to the per-series summary.
     [[nodiscard]] virtual std::string describe(std::span<const ChartSeriesRing>) const {
@@ -75,5 +80,14 @@ public:
         return false;
     }
 };
+
+[[nodiscard]] std::unique_ptr<ChartSurface::Source>
+make_sparkline_source(path::PathRasterizer& rasterizer, const SparklineConfig& config);
+[[nodiscard]] std::unique_ptr<ChartSurface::Source>
+make_line_source(path::PathRasterizer& rasterizer, const LineChartConfig& config);
+[[nodiscard]] std::unique_ptr<ChartSurface::Source>
+make_pie_source(path::PathRasterizer& rasterizer, const PieChartConfig& config);
+[[nodiscard]] std::unique_ptr<ChartSurface::Source>
+make_options_source(path::PathRasterizer& rasterizer, const OptionsChartConfig& config);
 
 } // namespace tessera::ui::chart

@@ -5,7 +5,7 @@ Map
     tests/unit/CMakeLists.txt (map_* and library_map). Docs: docs/specs/components/Map.md, docs/design/map-component.md,
     decisions/ADR-101-raster-map-component.md (indexed in docs/README.md and decisions/README.md).
     No new dependency: dependencies.md and THIRD_PARTY_NOTICES need no entry (no tiles, no map data, no network code).
-(b) Gallery page "Map" (needs the surface host, not written yet). Developer class sketch:
+(b) Gallery page "Map" (not written; `MapSurfaceHost`, docs/design/map-component.md section 13, fills the box). Sketch:
     struct Pending { rt::CompletionQueue ui; } ; auto view = std::make_unique<MapView>(procedural_source(),
         procedural_fetcher(), ui, cfg);   // swap in the app's own TileSource + fetcher for real tiles
     view->add_marker({1, {47.37, 8.54}, "Zurich", {}, 8});

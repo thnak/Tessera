@@ -198,6 +198,12 @@ public:
     // reported and retried next call.
     [[nodiscard]] ChartSurfaceUpdate update() noexcept;
 
+    // Rebuilds the raster and texture at a new pixel size (sparkline, line, area, pie and options
+    // surfaces; a line chart's wider raster shows more history). The next update() draws the end
+    // state without replaying the reveal. True when the size is unchanged; false, with the old
+    // picture kept, for another kind or a size the raster refuses. A refused texture leaves none.
+    [[nodiscard]] bool resize(rendering::rhi::Device& device, std::uint32_t width,
+                              std::uint32_t height) noexcept;
     // The texture contents are untrusted (a lost or recreated device): the next update() redraws
     // and uploads every column.
     void invalidate() noexcept;
