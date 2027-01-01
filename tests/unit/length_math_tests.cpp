@@ -223,6 +223,35 @@ void container_sizes(const tessera::ui::style::CompiledStyleSheet& sheet) {
     }
 }
 
+// A sheet with a sibling combinator is not subtree-local, so a child-list change rebuilds the whole
+// style tree. The new tree has to see the published container sizes: nothing restyles a container
+// that did not resize, so a fallback computed here would stay (Voyage V-40).
+constexpr const char* kRebuild = R"(
+.box { container-type: inline-size; width: 400px; }
+.title { font-size: 10cqw; }
+.probe { height: 1em; width: 10px; margin-top: 1em; }
+.a + .b { width: 1px; }
+)";
+
+void tree_rebuild(const tessera::ui::style::CompiledStyleSheet& sheet) {
+    Fixture f;
+    Node& box = add(*f.root, 2, "box");
+    Node& title = add(box, 3, "title");
+    Node& probe = add(title, 4, "probe");
+    f.start(sheet, 800.0f, 600.0f);
+    (void)f.frame();
+    expect_near("font-size: 10cqw before the rebuild", probe.bounds().height, 40.0f);
+    (void)add(*f.root, 5, "unrelated");
+    (void)f.frame();
+    (void)f.frame();
+    expect_near("font-size: 10cqw after the rebuild", probe.bounds().height, 40.0f);
+    expect_near("margin-top: 1em after the rebuild", probe.bounds().y, 40.0f);
+    if (const auto stale = f.host->verify_incremental()) {
+        tessera::testing::err() << "length_math: verify_incremental: " << *stale << "\n";
+        ++failures;
+    }
+}
+
 } // namespace
 
 int main() {
@@ -239,6 +268,7 @@ int main() {
     }
     font_sizes(compile_stylesheet(kFonts));
     container_sizes(compile_stylesheet(kContainer));
+    tree_rebuild(compile_stylesheet(kRebuild));
 
     // The compiled blob keeps math values.
     const auto prepared = tessera::ui::style::prepare_stylesheet(kBoxes);

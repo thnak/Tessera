@@ -9,6 +9,7 @@
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene_style/scene_style_provider.hpp"
+#include "tessera/ui/scene_style/settle_style.hpp"
 
 #include <string>
 #include <vector>
@@ -39,8 +40,13 @@ bool AppHost::Impl::verify_style(std::string& why) {
     }
     ui::style::SceneStyleTree fresh_tree(root);
     fresh_tree.set_viewport(config.width, config.height);
+    ui::layout::install_container_source(settle, fresh_tree);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
-    if (const ui::Node* differs = first_style_difference(root, *provider, fresh_provider)) {
+    // Only a restyle pass resolves through the tree, which is where container sizes come from.
+    fresh_provider.begin_restyle(false);
+    const ui::Node* differs = first_style_difference(root, *provider, fresh_provider);
+    fresh_provider.end_restyle();
+    if (differs != nullptr) {
         why = "style: node id " + std::to_string(differs->id()) +
               " has a different computed style than one computed from scratch";
         return false;
@@ -57,9 +63,12 @@ bool AppHost::Impl::verify_scene(std::string& why) {
     // sync then repairs the node, which is fine because the caller is failing anyway.
     ui::style::SceneStyleTree fresh_tree(root);
     fresh_tree.set_viewport(config.width, config.height);
+    ui::layout::install_container_source(settle, fresh_tree);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
+    fresh_provider.begin_restyle(false);
     const ui::paint::SceneStyleSyncResult result =
         ui::paint::sync_scene_style(root, fresh_provider);
+    fresh_provider.end_restyle();
     const std::size_t moved = result.changed_z_index + result.changed_transform +
                               result.changed_outsets + result.changed_glass + result.changed_filter;
     if (moved != 0) {

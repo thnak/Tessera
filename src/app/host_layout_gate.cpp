@@ -30,6 +30,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/scene_style/scene_style_provider.hpp"
+#include "tessera/ui/scene_style/settle_style.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_feature_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
@@ -426,10 +427,8 @@ bool AppHost::Impl::layout_unchanged(bool incremental) {
     if (!same_safe_area(gated_metrics, gated_metrics_valid, safe_area)) {
         return decline(LayoutGate::SafeAreaChanged);
     }
-    // A `cq*` length's input is the container's published size, which is not in any computed-style
-    // digest. The settle loop marks descendants Style-dirty on a container resize without changing
-    // their style, so accepting here would leave them at the old pixel length. Rebuild the input
-    // instead: the signature (which does cover the units) still decides whether layout runs.
+    // No style digest holds a `cq*` length's container size: rebuild the input and let the
+    // signature (which does cover the units) decide whether layout runs.
     if (sheet.has_container_units()) {
         return decline(LayoutGate::ContainerUnits);
     }
@@ -446,10 +445,9 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     if (!layout_scheduler.valid()) {
         return true;
     }
-    // Everything the incremental pass keeps is rebuilt here: a fresh selector tree, a whole layout
-    // input (nothing reused) and a fresh engine, so a stale cache cannot reach the answer.
     ui::style::SceneStyleTree fresh_tree(root);
     fresh_tree.set_viewport(config.width, config.height);
+    ui::layout::install_container_source(settle, fresh_tree);
     ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
     const ui::layout::LayoutViewport viewport{config.width, config.height, config.dpi_scale};
     ui::layout::LayoutInput scratch;
@@ -460,8 +458,10 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     static const ui::text::StubTextMeasurer stub_measurer;
     const ui::text::TextMeasurer& measurer =
         config.text_measurer != nullptr ? *config.text_measurer : stub_measurer;
+    fresh_provider.begin_restyle(false); // container sizes reach styles only in a pass
     fill_layout_input(root, fresh_provider, safe_area, scratch, signature, reuse, false, false,
                       measurer, &settle.read_model(), ui::layout::ContainerUnits{});
+    fresh_provider.end_restyle();
     const ui::layout::LayoutEngine fresh_engine(config.text_measurer);
     const ui::layout::LayoutResult expected = fresh_engine.layout(scratch, viewport);
     const ui::layout::LayoutResult& actual = layout_scheduler.current();

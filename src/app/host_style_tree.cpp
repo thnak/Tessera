@@ -9,6 +9,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/style_mark_log.hpp"
 #include "tessera/ui/scene_style/scene_style_provider.hpp"
+#include "tessera/ui/scene_style/settle_style.hpp"
 
 #include <utility>
 
@@ -37,6 +38,9 @@ void AppHost::Impl::rebuild_style_tree() {
     // provider borrows it, so both are recreated together.
     tree = std::make_unique<ui::style::SceneStyleTree>(root);
     tree->set_viewport(config.width, config.height);
+    // Before anything computes a style: a `cq*` value resolved without the published sizes would be
+    // cached at its fallback, and no container that kept its size ever restyles it.
+    ui::layout::install_container_source(settle, *tree);
     for (const StyleAttachment& attachment : attachments) {
         tree->attach_sheet(*attachment.root, attachment.sheet, attachment.kind);
     }
