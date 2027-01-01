@@ -24,6 +24,21 @@ bool selectors_cross_part(const SelectorList& selectors) {
         });
 }
 
+// A copy of `selectors` when one of them names a view-transition pseudo-element, else null. Kept on
+// the rule so the per-frame resolver matches parsed selectors.
+std::shared_ptr<const SelectorList> view_transition_selectors(const SelectorList& selectors) {
+    for (const ComplexSelector& complex : selectors.selectors) {
+        for (const CompoundSelector& compound : complex.compounds) {
+            for (const PseudoClass& pseudo : compound.pseudos) {
+                if (pseudo.name.starts_with("view-transition")) {
+                    return std::make_shared<const SelectorList>(selectors);
+                }
+            }
+        }
+    }
+    return nullptr;
+}
+
 // Whether any dimension token of `value` uses a container-query unit. Only the five unit suffixes
 // matter; the character after one must end the token, so `cqw` inside an identifier does not
 // match. Scanning at compile time is what lets the settle loop open for a sheet that uses `cq*`
@@ -196,17 +211,19 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                     }
                 }
             }
-            rules_.push_back(CompiledRule{.declarations = item.declarations,
-                                          .source_order = next_source_order_,
-                                          .layer = layer,
-                                          .part_crossing = selectors_cross_part(item.selectors),
-                                          .containers = item.containers,
-                                          .scopes = item.scopes,
-                                          .starting_style = item.starting_style,
-                                          .origin = origin_,
-                                          .selector = std::move(selector),
-                                          .offset = item.offset,
-                                          .source_path = {}});
+            rules_.push_back(
+                CompiledRule{.declarations = item.declarations,
+                             .source_order = next_source_order_,
+                             .layer = layer,
+                             .part_crossing = selectors_cross_part(item.selectors),
+                             .containers = item.containers,
+                             .scopes = item.scopes,
+                             .starting_style = item.starting_style,
+                             .origin = origin_,
+                             .selector = std::move(selector),
+                             .offset = item.offset,
+                             .source_path = {},
+                             .transition_selectors = view_transition_selectors(item.selectors)});
             has_container_queries_ = has_container_queries_ || !item.containers.empty();
             has_container_units_ =
                 has_container_units_ || declarations_use_container_units(item.declarations);

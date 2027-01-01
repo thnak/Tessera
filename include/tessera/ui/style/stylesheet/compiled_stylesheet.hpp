@@ -58,6 +58,9 @@ struct CompiledRule {
     // (empty for a single-sheet compile, which names no path). It is a view, so the source's path
     // must outlive this sheet - `AppHost` and the preview both keep their prepared sheets.
     std::string_view source_path;
+    // The parsed selectors of a rule that names a `::view-transition*` pseudo-element, null for
+    // every other rule. The compositor matches these each frame and must not parse there.
+    std::shared_ptr<const SelectorList> transition_selectors;
 };
 
 // One input of an ordered multi-sheet cascade (ADR-048 decisions 5-6;

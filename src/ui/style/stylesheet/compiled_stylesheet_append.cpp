@@ -102,7 +102,8 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
                                       .origin = rule.origin,
                                       .selector = rule.selector,
                                       .offset = rule.offset,
-                                      .source_path = rule.source_path});
+                                      .source_path = rule.source_path,
+                                      .transition_selectors = rule.transition_selectors});
     }
     for (const SelectorIndex::Entry& entry : sheet.index_.entries()) {
         if (entry.value < sheet.rules_.size()) {

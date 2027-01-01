@@ -367,9 +367,19 @@ void test_pseudo_root_vars_and_keyframe_overrides() {
           "the static resolver neither injects vars nor samples animations");
 }
 
+// The resolver runs per frame, so a compiled rule carries its parsed selectors (issue #1942).
+void test_rules_keep_transition_selectors() {
+    const style::CompiledStyleSheet sheet = style::compile_stylesheet(
+        ".card { color: red; } ::view-transition-old(root) { opacity: 0; }");
+    check(sheet.rules().size() == 2, "both rules compile");
+    check(sheet.rules()[0].transition_selectors == nullptr, "an ordinary rule keeps none");
+    check(sheet.rules()[1].transition_selectors != nullptr, "a transition rule keeps them");
+}
+
 } // namespace
 
 int main() {
+    test_rules_keep_transition_selectors();
     test_selectors_and_allowed_properties();
     test_pseudo_cascade_and_unsupported_properties();
     test_group_vars_and_developer_override();
