@@ -228,6 +228,37 @@ void the_navigator_can_turn_shared_elements_and_the_policy_off() {
     expect(host.starts == 1, "and a later route change starts nothing");
 }
 
+void a_route_effect_overrides_the_navigator_both_ways() {
+    using tessera::ui::animation::ViewTransitionEffect;
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    RecordingHost host;
+    router.attach_view_transitions(&host);
+    router.push("/orders");
+    flush(harness);
+    router.set_transition("crossfade", 200, "", true);
+    router.set_route_effect("/settings", "slide");
+    router.push("/settings");
+    flush(harness);
+    expect(host.starts == 1 && host.last.effect == ViewTransitionEffect::Slide,
+           "a push takes the effect of the route it opens");
+    router.back();
+    flush(harness);
+    expect(host.starts == 2 && host.last.effect == ViewTransitionEffect::Slide,
+           "a pop takes the effect of the route it leaves");
+    router.replace("/settings");
+    flush(harness);
+    router.replace("/orders");
+    flush(harness);
+    expect(host.last.effect == ViewTransitionEffect::Crossfade,
+           "a route with no effect of its own takes the Navigator's");
+    router.set_route_effect("/settings", "none");
+    const int before = host.starts;
+    router.push("/settings");
+    flush(harness);
+    expect(host.starts == before, "effect none skips the animation");
+}
+
 void without_a_host_the_route_still_changes() {
     Harness harness;
     NavRouterService router(harness.controller, harness.scheduler);
@@ -244,6 +275,7 @@ void without_a_host_the_route_still_changes() {
 int main() {
     nav_test::set_transition_runs_every_route_change_as_a_view_transition();
     nav_test::the_navigator_can_turn_shared_elements_and_the_policy_off();
+    nav_test::a_route_effect_overrides_the_navigator_both_ways();
     nav_test::without_a_host_the_route_still_changes();
     nav_test::location_observables_follow_the_published_route();
     nav_test::the_pattern_observable_names_the_active_route();

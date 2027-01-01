@@ -115,9 +115,7 @@ bool InputRouter::drag_take(Node& root, const InputEvent& input, InputDispatchRe
         return false;
     }
     if (input.type != InputEventType::KeyDown || input.key != key::kSpace || input.repeat ||
-        has_modifier(input.modifiers, Modifier::Control) ||
-        has_modifier(input.modifiers, Modifier::Alt) ||
-        has_modifier(input.modifiers, Modifier::Meta)) {
+        has_modifier(input.modifiers, Modifier::Control | Modifier::Alt | Modifier::Meta)) {
         return false;
     }
     focus_manager_.set_root(root);

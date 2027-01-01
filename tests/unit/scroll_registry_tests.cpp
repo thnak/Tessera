@@ -68,7 +68,7 @@ bool the_span_steps_match_the_whole_tree_walks() {
     Scene walked(300);
     Scene listed(300);
     for (Scene* scene : {&walked, &listed}) {
-        scene->first->set_scroll_animation_target(0.0f, 300.0f, 0.1f, 0.0f);
+        scene->first->set_scroll_animation_target(0.0f, 300.0f);
         scene->second->set_scrollbar_state(1.0f, 0.2f, false);
     }
     std::vector<Node*> nodes;

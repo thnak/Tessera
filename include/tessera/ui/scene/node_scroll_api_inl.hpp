@@ -81,8 +81,14 @@ inline float NodeScrollApi::scroll_animation_target_x() const {
 inline float NodeScrollApi::scroll_animation_target_y() const {
     return node().peek<NodeScroll>().animation_target_y();
 }
-inline float NodeScrollApi::scroll_animation_time_constant() const {
-    return node().peek<NodeScroll>().animation_time_constant();
+inline void NodeScrollApi::set_scroll_animation_lead(float x, float y) {
+    node().slot<NodeScroll>().set_animation_lead(x, y);
+}
+inline float NodeScrollApi::scroll_animation_lead_x() const {
+    return node().peek<NodeScroll>().animation_lead_x();
+}
+inline float NodeScrollApi::scroll_animation_lead_y() const {
+    return node().peek<NodeScroll>().animation_lead_y();
 }
 inline float NodeScrollApi::scroll_animation_budget() const {
     return node().peek<NodeScroll>().animation_budget();

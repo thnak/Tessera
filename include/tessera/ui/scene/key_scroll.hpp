@@ -8,8 +8,8 @@
 // Keyboard scrolling, the default action of an unconsumed key on a scroll container
 // (docs/specs/interaction-defaults-v1.md section 7.2, scroll-and-gestures-v1.md section 3):
 //
-//   Arrow Up / Down     one wheel step (kPixelsPerWheelUnit) vertically
-//   Arrow Left / Right  one wheel step horizontally
+//   Arrow Up / Down     kKeyScrollStep vertically
+//   Arrow Left / Right  kKeyScrollStep horizontally
 //   Page Up / Page Down 90% of the scrollport vertically
 //   Home / End          the start / end of the vertical axis, immediately
 //

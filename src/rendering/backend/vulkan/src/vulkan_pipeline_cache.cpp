@@ -66,11 +66,6 @@ bool VulkanDevice::load_pipeline_cache(std::span<const std::uint8_t> data) {
     if (!rhi_detail::decode_pipeline_cache_blob(data, device_identity(), view)) {
         return false;
     }
-    // VkPipelineCacheCreateInfo requires initialDataSize to be a multiple of 4; a payload that is
-    // not is corrupt or from another producer and is dropped here instead of reaching validation.
-    if (view.payload.size() % 4U != 0U) {
-        return false;
-    }
     VkPipelineCache previous = pipeline_cache_;
     pipeline_cache_ = VK_NULL_HANDLE;
     if (previous != VK_NULL_HANDLE) {

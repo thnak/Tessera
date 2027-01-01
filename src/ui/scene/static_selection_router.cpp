@@ -33,8 +33,7 @@ bool copy_chord(const InputEvent& input) {
     if (has_modifier(input.modifiers, Modifier::Alt)) {
         return false;
     }
-    return has_modifier(input.modifiers, Modifier::Control) ||
-           has_modifier(input.modifiers, Modifier::Meta);
+    return has_modifier(input.modifiers, Modifier::Control | Modifier::Meta);
 }
 
 // The select-all chord (issue #1326 slice 3b): the copy chord's shape with 'A'. Ctrl+A, and

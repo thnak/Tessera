@@ -70,6 +70,9 @@ void configure(Scene& scene, SnapStrictness strictness, SnapAlign align) {
     }
 }
 
+// A 40 px move, shorter than the 100 px pitch of most scenes here.
+constexpr float kShort = 40.0f / tessera::ui::kPixelsPerWheelUnit;
+
 void run_scroll_animation(Node& node) {
     int frames = 0;
     while (advance_scroll_animation(node, 1.0 / 60.0) && frames++ < 1200) {
@@ -191,33 +194,33 @@ void wheel_directional_settle() {
     Scene scene(5, 100, 100);
     configure(scene, SnapStrictness::Mandatory, SnapAlign::Start);
     Node& c = *scene.container;
-    check(apply_wheel_scroll_smooth(c, 0.0f, 1.0f), "a notch starts a move");
+    check(apply_wheel_scroll_smooth(c, 0.0f, kShort), "a notch starts a move");
     run_scroll_animation(c);
     check(near(c.scroll_y(), 100.0f),
           "one notch forward lands on the next position (100), not the nearest (0)");
 
-    check(apply_wheel_scroll_smooth(c, 0.0f, 1.0f), "a second notch starts a move");
+    check(apply_wheel_scroll_smooth(c, 0.0f, kShort), "a second notch starts a move");
     run_scroll_animation(c);
     check(near(c.scroll_y(), 200.0f), "another forward notch advances to 200");
 
-    check(apply_wheel_scroll_smooth(c, 0.0f, -1.0f), "a backward notch starts a move");
+    check(apply_wheel_scroll_smooth(c, 0.0f, -kShort), "a backward notch starts a move");
     run_scroll_animation(c);
     check(near(c.scroll_y(), 100.0f), "a backward notch lands on the previous position, not 200");
 
     // Reachability and clamping: forward from the last position consumes nothing.
     (void)scroll_to(c, 0.0f, 400.0f);
-    check(!apply_wheel_scroll_smooth(c, 0.0f, 1.0f), "a notch at the end cannot move further");
+    check(!apply_wheel_scroll_smooth(c, 0.0f, kShort), "a notch at the end cannot move further");
     run_scroll_animation(c);
     check(near(c.scroll_y(), 400.0f), "there is no position past the end");
 }
 
 void wheel_directional_at_a_snap_position() {
-    // 40 px pitch: one 40 px notch lands exactly on the following position, so it must stay there
+    // 40 px pitch: one 40 px step lands exactly on the following position, so it must stay there
     // instead of being carried on by the "overshoot the midpoint" rule.
     Scene scene(5, 40, 40);
     configure(scene, SnapStrictness::Mandatory, SnapAlign::Start);
     Node& c = *scene.container;
-    check(apply_wheel_scroll_smooth(c, 0.0f, 1.0f), "a notch starts a move");
+    check(apply_wheel_scroll_smooth(c, 0.0f, kShort), "a notch starts a move");
     run_scroll_animation(c);
     check(near(c.scroll_y(), 40.0f) && !c.scroll_animation_active(),
           "landing exactly on a position stays there (no overshoot, no extra move)");
@@ -227,7 +230,7 @@ void wheel_directional_proximity() {
     Scene scene(5, 100, 100);
     configure(scene, SnapStrictness::Proximity, SnapAlign::Start);
     Node& c = *scene.container;
-    (void)apply_wheel_scroll_smooth(c, 0.0f, 1.0f);
+    (void)apply_wheel_scroll_smooth(c, 0.0f, kShort);
     run_scroll_animation(c);
     check(near(c.scroll_y(), 40.0f),
           "proximity leaves the offset alone when the next position is out of reach");
@@ -257,7 +260,7 @@ void keyboard_directional_settle() {
 void wheel_without_snap_is_unchanged() {
     Scene scene(5, 100, 100); // no snap records
     Node& c = *scene.container;
-    (void)apply_wheel_scroll_smooth(c, 0.0f, 1.0f);
+    (void)apply_wheel_scroll_smooth(c, 0.0f, kShort);
     run_scroll_animation(c);
     check(near(c.scroll_y(), 40.0f), "no snap container: the notch lands on its raw 40 px step");
 }
@@ -269,7 +272,7 @@ void snap_stop_always_caps_the_settle() {
         Scene scene(5, 100, 100);
         configure(scene, SnapStrictness::Mandatory, SnapAlign::Start);
         Node& c = *scene.container;
-        (void)apply_wheel_scroll_smooth(c, 0.0f, 5.0f); // asks for 200
+        (void)apply_wheel_scroll_smooth(c, 0.0f, 5.0f * kShort); // asks for 200
         run_scroll_animation(c);
         check(near(c.scroll_y(), 200.0f), "without stop-always the gesture reaches 200");
     }
@@ -279,7 +282,7 @@ void snap_stop_always_caps_the_settle() {
         scroll_snap::set_area(*scene.items[1],
                               SnapArea{SnapAlign::Start, SnapAlign::Start, {}, true});
         Node& c = *scene.container;
-        (void)apply_wheel_scroll_smooth(c, 0.0f, 5.0f); // asks for 200, crossing the stop at 100
+        (void)apply_wheel_scroll_smooth(c, 0.0f, 5.0f * kShort); // asks for 200, past the stop
         run_scroll_animation(c);
         check(near(c.scroll_y(), 100.0f),
               "scroll-snap-stop: always caps the settle at the first such position");

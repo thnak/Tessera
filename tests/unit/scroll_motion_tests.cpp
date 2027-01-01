@@ -140,7 +140,7 @@ bool trackpad_release() {
     Node node(1);
     configure(node);
     (void)scroll_to(node, 0.0f, 800.0f);
-    (void)apply_wheel_scroll_continuous(node, 0.0f, 0.9f); // 36 px of fractional wheel past the end
+    (void)apply_wheel_scroll_continuous(node, 0.0f, 0.9f); // 90 px of fractional wheel past the end
     const float pulled = node.scroll_motion().stretch[1];
     if (!expect(pulled > 0.0f && node.scroll_motion().idle == 0.0f,
                 "a fractional wheel stretches")) {
@@ -305,7 +305,7 @@ bool reduced_motion_and_chain() {
     Node& inner = outer.add_child(std::move(inner_ptr));
     (void)scroll_to(inner, 0.0f, 200.0f);
     (void)apply_wheel_scroll_continuous(inner, 0.0f, 0.5f);
-    if (!expect(near(outer.scroll_y(), 20.0f) && inner.scroll_motion().at_rest() &&
+    if (!expect(near(outer.scroll_y(), 50.0f) && inner.scroll_motion().at_rest() &&
                     outer.scroll_motion().at_rest(),
                 "an exhausted inner container chains to the outer without stretching")) {
         return false;

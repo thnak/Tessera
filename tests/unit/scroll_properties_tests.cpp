@@ -312,7 +312,7 @@ bool chaining_and_overscroll() {
     Node& leaf = inner.add_child(std::move(leaf_ptr));
 
     // The inner container is at its top edge; an upward wheel chains to the outer auto container.
-    outer.set_scroll_offset(0.0f, 100.0f);
+    outer.set_scroll_offset(0.0f, 160.0f);
     if (!expect(apply_wheel_scroll(leaf, 0.0f, -1.0f), "chained wheel changes an offset") ||
         !expect(near(inner.scroll_y(), 0.0f), "inner stays clamped at its edge") ||
         !expect(near(outer.scroll_y(), 60.0f),
@@ -335,9 +335,9 @@ bool chaining_and_overscroll() {
 
     // A partially scrolled inner container consumes the delta itself.
     inner.set_overscroll_behavior(OverscrollBehavior::Auto);
-    (void)inner.set_scroll_offset(0.0f, 100.0f);
+    (void)inner.set_scroll_offset(0.0f, 160.0f);
     if (!expect(apply_wheel_scroll(leaf, 0.0f, -1.0f), "inner consumes a partial wheel") ||
-        !expect(near(inner.scroll_y(), 60.0f), "inner consumes 40 px") ||
+        !expect(near(inner.scroll_y(), 60.0f), "inner consumes one 100 px step") ||
         !expect(near(outer.scroll_y(), 100.0f), "outer is untouched while inner can consume")) {
         return false;
     }

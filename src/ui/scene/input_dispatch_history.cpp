@@ -15,10 +15,9 @@ bool InputRouter::history_key(const InputEvent& input) {
         return history_default_(history_default_user_, input.key == key::kBrowserForward);
     }
     // Alt alone: AltGr is Control+Alt, and the other chords belong to the app and the platform.
-    const bool alt_alone = has_modifier(input.modifiers, Modifier::Alt) &&
-                           !has_modifier(input.modifiers, Modifier::Control) &&
-                           !has_modifier(input.modifiers, Modifier::Shift) &&
-                           !has_modifier(input.modifiers, Modifier::Meta);
+    const bool alt_alone =
+        has_modifier(input.modifiers, Modifier::Alt) &&
+        !has_modifier(input.modifiers, Modifier::Control | Modifier::Shift | Modifier::Meta);
     if (!alt_alone || (input.key != key::kArrowLeft && input.key != key::kArrowRight)) {
         return false;
     }

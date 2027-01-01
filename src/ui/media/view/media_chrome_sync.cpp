@@ -235,9 +235,7 @@ void MediaChrome::seek_by(double seconds) {
 }
 
 bool MediaChrome::handle_key(const Event& event) {
-    if (has_modifier(event.modifiers, Modifier::Control) ||
-        has_modifier(event.modifiers, Modifier::Alt) ||
-        has_modifier(event.modifiers, Modifier::Meta)) {
+    if (has_modifier(event.modifiers, Modifier::Control | Modifier::Alt | Modifier::Meta)) {
         return false;
     }
     const auto focused = [](const Node* node) {

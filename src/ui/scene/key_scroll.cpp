@@ -34,8 +34,9 @@ Node* container_for(Node& start, Axis axis) {
 bool is_scroll_key(KeyCode key, Modifier modifiers) {
     // Ctrl/Alt/Meta/Shift combinations belong to the app and the platform; the lock states
     // (Caps Lock, Num Lock) are not chords.
-    if (has_modifier(modifiers, Modifier::Shift) || has_modifier(modifiers, Modifier::Control) ||
-        has_modifier(modifiers, Modifier::Alt) || has_modifier(modifiers, Modifier::Meta)) {
+    constexpr Modifier kChord =
+        Modifier::Shift | Modifier::Control | Modifier::Alt | Modifier::Meta;
+    if (has_modifier(modifiers, kChord)) {
         return false;
     }
     switch (key) {
@@ -56,18 +57,19 @@ bool is_scroll_key(KeyCode key, Modifier modifiers) {
 bool apply_key_scroll(Node& start, KeyCode key, bool smooth, bool reduced_motion) {
     float wheel_x = 0.0f; // in wheel units, like the wheel's own deltas
     float wheel_y = 0.0f;
+    constexpr float kArrow = kKeyScrollStep / kPixelsPerWheelUnit;
     switch (key) {
     case key::kArrowDown:
-        wheel_y = 1.0f;
+        wheel_y = kArrow;
         break;
     case key::kArrowUp:
-        wheel_y = -1.0f;
+        wheel_y = -kArrow;
         break;
     case key::kArrowRight:
-        wheel_x = 1.0f;
+        wheel_x = kArrow;
         break;
     case key::kArrowLeft:
-        wheel_x = -1.0f;
+        wheel_x = -kArrow;
         break;
     case key::kPageDown:
     case key::kPageUp: {

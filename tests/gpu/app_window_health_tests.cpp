@@ -109,6 +109,8 @@ int run_cases(const fs::path& root) {
     using tessera::app::HealthReport;
     const fs::path slot = root / "slots" / "a";
     const auto fresh = [&] {
+        // Windows cannot remove the working directory, which the last case left inside the install.
+        fs::current_path(root.parent_path());
         const bool made = install(root);
         fs::current_path(slot); // as the launcher does
         return made;

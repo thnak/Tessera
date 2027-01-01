@@ -478,8 +478,9 @@ float gradient_position(uint record, vec2 local) {
     if (kind == 2u) {
         vec2 d = local - params.xy;
         // CSS angles run clockwise from 12 o'clock; the exact centre has no angle and takes 0
-        // (atan(0, 0) is undefined in GLSL).
-        float angle = (d.x == 0.0 && d.y == 0.0) ? 0.0 : atan(d.x, -d.y);
+        // (atan(0, 0) is undefined in GLSL). The tolerance is for the interpolated coordinate,
+        // which some GPUs put a hair off the centre on the very pixel that sits on it.
+        float angle = (abs(d.x) < 1.0 / 1024.0 && abs(d.y) < 1.0 / 1024.0) ? 0.0 : atan(d.x, -d.y);
         float turn = angle / 6.28318530717958647692 - params.z;
         return turn - floor(turn);
     }

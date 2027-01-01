@@ -148,9 +148,8 @@ bool ClickSynthesizer::enter_activates(const Node& node) {
 
 bool ClickSynthesizer::key(InputEventType type, KeyCode key_code, bool repeat, Modifier modifiers,
                            const Node* focused, bool consumed) {
-    const bool shortcut = has_modifier(modifiers, Modifier::Control) ||
-                          has_modifier(modifiers, Modifier::Alt) ||
-                          has_modifier(modifiers, Modifier::Meta);
+    const bool shortcut =
+        has_modifier(modifiers, Modifier::Control | Modifier::Alt | Modifier::Meta);
     const bool eligible =
         focused != nullptr && !consumed && !shortcut && keyboard_activatable(*focused);
     if (type == InputEventType::KeyDown) {

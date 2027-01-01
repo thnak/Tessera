@@ -150,8 +150,15 @@ int main() {
     if (!expect(native_swapchain != nullptr, "create_swapchain returns VulkanSwapchain")) {
         return 4;
     }
-    if (!expect(swapchain->extent().width == initial.physical_width &&
-                    swapchain->extent().height == initial.physical_height,
+    // With VK_KHR_swapchain_maintenance1 (Windows) the images are larger than the window and shown
+    // 1:1 from its top-left corner (vulkan_present_scaling.hpp); without it they are the window.
+    const bool oversized = swapchain->supports_oversized_present();
+    const auto fits = [&](std::uint32_t width, std::uint32_t height) {
+        const auto extent = swapchain->extent();
+        return oversized ? extent.width >= width && extent.height >= height
+                         : extent.width == width && extent.height == height;
+    };
+    if (!expect(fits(initial.physical_width, initial.physical_height),
                 "swapchain adopts the window client size") ||
         !expect(swapchain->image_count() >= 2, "swapchain has at least two images")) {
         return 5;
@@ -271,16 +278,20 @@ int main() {
     }
 
     swapchain->resize({resized.physical_width, resized.physical_height});
-    const auto stale = swapchain->acquire_next_image(1000);
-    if (!expect(!stale.has_value() && stale.error() == SwapchainError::OutOfDate,
-                "first acquire after resize is OutOfDate") ||
-        !expect(swapchain->extent().width == resized.physical_width &&
-                    swapchain->extent().height == resized.physical_height,
-                "out-of-date acquire adopts the new extent") ||
-        !expect(native_swapchain->stats().swapchains_created >= 2,
-                "resize creates a replacement swapchain") ||
-        !expect(native_swapchain->stats().swapchain_retires >= 1,
-                "resize retires the old swapchain")) {
+    // A window that still fits oversized images needs no new swapchain.
+    if (!oversized) {
+        const auto stale = swapchain->acquire_next_image(1000);
+        if (!expect(!stale.has_value() && stale.error() == SwapchainError::OutOfDate,
+                    "first acquire after resize is OutOfDate") ||
+            !expect(native_swapchain->stats().swapchains_created >= 2,
+                    "resize creates a replacement swapchain") ||
+            !expect(native_swapchain->stats().swapchain_retires >= 1,
+                    "resize retires the old swapchain")) {
+            return 11;
+        }
+    }
+    if (!expect(fits(resized.physical_width, resized.physical_height),
+                "the swapchain covers the new extent")) {
         return 11;
     }
 

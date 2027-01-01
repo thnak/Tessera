@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Smooth programmatic scrolling (`scroll-behavior: smooth`, docs/specs/scroll-and-gestures-v1.md
-// section 2). A request stores a clamped target; each fixed step moves the offset by a
-// deterministic exponential approach and the final sub-epsilon step snaps. Allocation-free,
+// section 2), and notched wheel smoothing (interaction-defaults-v1 section 7.2). A request stores
+// a clamped target; each fixed step moves the offset by a deterministic exponential approach (two
+// chained ones for a wheel move) and the final sub-epsilon step snaps. Allocation-free,
 // UI-thread only, no wall clock: the frame loop passes the tick duration, so the same dt sequence
 // always produces the same offsets.
 
@@ -74,19 +75,41 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion) {
     if (!std::isfinite(dt) || dt <= 0.0) {
         return true;
     }
-    const float tau = node.scroll_animation_time_constant();
     // A bounded move (a wheel move) spends its budget each step and snaps when it runs out, so the
     // move ends within the cap whatever the distance; an unbounded one (budget 0) only settles.
     const float budget = node.scroll_animation_budget();
     const bool bounded = budget > 0.0f;
     const float budget_left = budget - static_cast<float>(dt);
-    node.set_scroll_animation_target(target_x, target_y, tau, bounded ? budget_left : 0.0f);
-    const float factor = std::exp(-static_cast<float>(dt) / tau);
-    float next_x = target_x + (node.scroll_x() - target_x) * factor;
-    float next_y = target_y + (node.scroll_y() - target_y) * factor;
-    const bool settled =
-        (bounded && budget_left <= 0.0f) || (std::abs(target_x - next_x) <= kSmoothScrollEpsilon &&
-                                             std::abs(target_y - next_y) <= kSmoothScrollEpsilon);
+    node.set_scroll_animation_target(target_x, target_y, bounded ? budget_left : 0.0f);
+    float next_x = 0.0f;
+    float next_y = 0.0f;
+    float lead_x = target_x;
+    float lead_y = target_y;
+    if (bounded) {
+        // The exact solution over dt of lead' = (target - lead) / tau and
+        // offset' = (lead - offset) / tau, so the result does not depend on the step size.
+        const float ratio = static_cast<float>(dt) / kWheelSmoothTimeConstant;
+        const float factor = std::exp(-ratio);
+        const float gap_x = node.scroll_animation_lead_x() - target_x;
+        const float gap_y = node.scroll_animation_lead_y() - target_y;
+        lead_x = target_x + gap_x * factor;
+        lead_y = target_y + gap_y * factor;
+        next_x = target_x + (node.scroll_x() - target_x + gap_x * ratio) * factor;
+        next_y = target_y + (node.scroll_y() - target_y + gap_y * ratio) * factor;
+        node.set_scroll_animation_lead(lead_x, lead_y);
+    } else {
+        const float factor = std::exp(-static_cast<float>(dt) / kSmoothScrollTimeConstant);
+        next_x = target_x + (node.scroll_x() - target_x) * factor;
+        next_y = target_y + (node.scroll_y() - target_y) * factor;
+    }
+    // The lead has to have arrived too: after a reversal the offset can cross the target while the
+    // lead is still behind it.
+    const auto arrived = [](float target, float value) {
+        return std::abs(target - value) <= kSmoothScrollEpsilon;
+    };
+    const bool settled = (bounded && budget_left <= 0.0f) ||
+                         (arrived(target_x, next_x) && arrived(target_y, next_y) &&
+                          arrived(target_x, lead_x) && arrived(target_y, lead_y));
     if (settled) {
         next_x = target_x;
         next_y = target_y;
@@ -139,8 +162,7 @@ bool apply_wheel_scroll_smooth(Node& target, float wheel_x, float wheel_y, bool 
                 changed = scroll_to(*container, next_x, next_y) || changed;
                 (void)scroll_snap::settle_directional(*container);
             } else {
-                container->set_scroll_animation_target(next_x, next_y, kWheelSmoothTimeConstant,
-                                                       kWheelSmoothCap);
+                container->set_scroll_animation_target(next_x, next_y, kWheelSmoothCap);
                 changed = true;
             }
         }

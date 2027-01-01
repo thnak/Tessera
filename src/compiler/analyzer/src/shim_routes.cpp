@@ -21,9 +21,15 @@ public:
         : sink_(sink),
           locals_(locals) {}
 
+    // The `effect` props of the component last rewritten, as (table pattern, effect).
+    [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& effects() const {
+        return effects_;
+    }
+
     // True when the component now reads the pattern observable.
     bool rewrite(JsxNode& node) {
         used_ = false;
+        effects_.clear();
         walk(node, false);
         return used_;
     }
@@ -96,6 +102,7 @@ private:
         const JsxAttribute* path = nullptr;
         const JsxAttribute* index = nullptr;
         JsxAttribute* element = nullptr;
+        std::optional<std::string> effect;
         for (JsxAttribute& attribute : route.attributes) {
             if (attribute.name == "path") {
                 path = &attribute;
@@ -103,11 +110,22 @@ private:
                 element = &attribute;
             } else if (attribute.name == "index" && attribute.kind == JsxAttrKind::Flag) {
                 index = &attribute;
+            } else if (attribute.name == "effect") {
+                effect = static_string(attribute);
+                if (!effect ||
+                    (*effect != "none" && *effect != "crossfade" && *effect != "circle-reveal" &&
+                     *effect != "wipe" && *effect != "slide")) {
+                    sink_.error(kForm,
+                                "`effect` of `Route` is \"none\", \"crossfade\", "
+                                "\"circle-reveal\", \"wipe\" or \"slide\"",
+                                attribute.span, "write effect=\"slide\"");
+                    return nullptr;
+                }
             } else {
                 sink_.error(kForm, "`" + attribute.name + "` of `Route` has no equivalent",
                             attribute.span,
-                            "only path, element and the index flag are read; the match is the "
-                            "controller's, not a prop");
+                            "only path, element, effect and the index flag are read; the match is "
+                            "the controller's, not a prop");
                 return nullptr;
             }
         }
@@ -157,6 +175,15 @@ private:
             sink_.error(kForm, "`Route` takes `element` as a JSX element", route.tag_span,
                         "write element={<Orders />}");
             return nullptr;
+        }
+        if (effect) {
+            if (path == nullptr && index == nullptr) {
+                sink_.error(kForm,
+                            "a pathless `Route` has no screen of its own to take an `effect`",
+                            route.tag_span, "put `effect` on the routes inside it");
+                return nullptr;
+            }
+            effects_.emplace_back(full, *effect);
         }
         std::vector<std::string> mine;
         if (path != nullptr || index != nullptr) {
@@ -336,6 +363,7 @@ private:
     DiagnosticSink& sink_;
     const RouteLocals& locals_;
     bool used_ = false;
+    std::vector<std::pair<std::string, std::string>> effects_;
 };
 
 } // namespace
@@ -435,6 +463,15 @@ void rewrite_routes(Module& module, DiagnosticSink& sink, const RouteLocals& loc
                                              std::string(kRoutesService), "pattern", span));
         item.body.insert(item.body.begin(), std::make_move_iterator(reads.begin()),
                          std::make_move_iterator(reads.end()));
+        for (const auto& [pattern, effect] : rewriter.effects()) {
+            std::vector<ExprPtr> args;
+            args.push_back(make_string(pattern, span));
+            args.push_back(make_string(effect, span));
+            item.body.push_back(
+                make_effect(make_method_call(std::string(kRoutesService), "set_route_effect",
+                                             std::move(args), span),
+                            nullptr, {}, span));
+        }
     }
 }
 

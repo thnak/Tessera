@@ -226,10 +226,20 @@ public:
     // the fixed-step advance; the target is a plain offset so retargeting never jumps. Whether a
     // target is active is one bit of `NodeHints` (`scroll_animation_active`), not a separate field
     // here: a bool would be the same padding problem as the flags byte above.
-    // `time_constant` is the exponential approach's tau in seconds; `budget` is the seconds left
-    // before the move must end (0 = no bound), which is how a wheel move finishes within its cap
-    // however far it was asked to travel (interaction-defaults-v1 section 7.2).
-    void set_animation_target(float x, float y, float time_constant = 0.1f, float budget = 0.0f);
+    // `budget` is the seconds left before a wheel move must end (0 = a programmatic move with no
+    // bound), which is how it finishes within its cap however far it was asked to travel
+    // (interaction-defaults-v1 section 7.2). The lead is the wheel move's intermediate point.
+    void set_animation_target(float x, float y, float budget = 0.0f);
+    void set_animation_lead(float x, float y) {
+        lead_x_ = x;
+        lead_y_ = y;
+    }
+    [[nodiscard]] float animation_lead_x() const {
+        return lead_x_;
+    }
+    [[nodiscard]] float animation_lead_y() const {
+        return lead_y_;
+    }
     // Resets the stored target to the current offset; the owner clears its own active flag.
     void clear_animation();
     [[nodiscard]] float animation_target_x() const {
@@ -237,9 +247,6 @@ public:
     }
     [[nodiscard]] float animation_target_y() const {
         return animation_target_y_;
-    }
-    [[nodiscard]] float animation_time_constant() const {
-        return animation_tau_;
     }
     [[nodiscard]] float animation_budget() const {
         return animation_budget_;
@@ -272,7 +279,7 @@ public:
     }
 
 private:
-    // Fourteen floats and two flags (60 of the slot's 64 bytes); see the header comment for why the
+    // Fifteen floats and two flags (62 of the slot's 64 bytes); see the header comment for why the
     // flags are not separate fields on the node.
     // `static_assert` in node.hpp pins the sizeof(ui::Node) consequence.
     float content_width_ = 0.0f;
@@ -285,8 +292,9 @@ private:
     float scrollport_bottom_ = 0.0f;
     float animation_target_x_ = 0.0f;
     float animation_target_y_ = 0.0f;
-    float animation_tau_ = 0.1f;
     float animation_budget_ = 0.0f;
+    float lead_x_ = 0.0f;
+    float lead_y_ = 0.0f;
     float bar_alpha_ = 0.0f;
     float bar_hold_ = 0.0f;
     bool bar_held_ = false;

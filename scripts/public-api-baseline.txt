@@ -7602,6 +7602,7 @@ function include/tessera/ui/scene/scroll.hpp tessera::ui::scroll_to
 function include/tessera/ui/scene/scroll.hpp tessera::ui::scroll_to_programmatic
 function include/tessera/ui/scene/scroll.hpp tessera::ui::scrollport_height
 function include/tessera/ui/scene/scroll.hpp tessera::ui::scrollport_width
+constant include/tessera/ui/scene/scroll.hpp tessera::ui::kKeyScrollStep
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kOverlayScrollbarWidth
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kPixelsPerWheelUnit
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollEpsilon

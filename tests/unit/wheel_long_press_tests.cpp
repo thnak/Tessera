@@ -129,9 +129,9 @@ bool wheel_bubbles_and_prevent_default() {
     tessera::ui::InputRouter router;
 
     // Control: nothing cancels, the wheel bubbles to the container binding and scrolls it.
-    if (!expect(router.dispatch(root, wheel_event(45.0f, 45.0f, 1.0f)).dispatched,
+    if (!expect(router.dispatch(root, wheel_event(45.0f, 45.0f, 0.4f)).dispatched,
                 "wheel over the child dispatched") ||
-        !expect(container_wheel.count == 1 && near(container_wheel.delta_y, 1.0f),
+        !expect(container_wheel.count == 1 && near(container_wheel.delta_y, 0.4f),
                 "the ancestor wheel binding fires with the delta") ||
         !expect(container.scroll_y() > 0.0f, "the unconsumed wheel scrolls the container")) {
         return false;
