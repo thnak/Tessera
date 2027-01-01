@@ -41,7 +41,8 @@ section 7 and [ADR-139](ADR-139-element-transitions.md) already name a `Navigato
 - The policy is per window (one controller per window), matching the rest of the router.
 - A route overrides the effect with `<Route effect>` (added 2027-01-01, #1910): a mount effect
   `router.set_route_effect(pattern, effect)`. A push or replace takes the destination route's
-  effect, a pop the leaving route's, so going back reverses the way in. Duration, easing and
+  effect, a pop the leaving route's, so a screen goes out with the effect it came in with (the
+  effect only: `slide` has no direction, so it moves the same way both times). Duration, easing and
   shared elements stay per window.
 - Alternatives rejected: a library component (it would need a services-aware library path and a
   generated registry entry for what is a configuration call); a runtime `useNavigator()` hook
