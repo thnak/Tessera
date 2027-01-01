@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/animation/animation_range.hpp"
 #include "tessera/ui/animation/easing.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/scroll_timeline.hpp"
@@ -21,7 +22,7 @@ enum class PlayState : std::uint8_t {
 
 // Which timeline family an `animation-timeline` binding names (issue #1721 slices 2-3): `none`
 // is unbound (clock-driven), `scroll()` reads the pipeline's root-scroller pair, `view()` reads
-// the subject's own per-node timeline (cover range; `animation-range` is a later slice).
+// the subject's own per-node timeline (cover progress, narrowed by `animation-range`).
 enum class TimelineKind : std::uint8_t { None, Scroll, View };
 
 struct AnimationSpec {
@@ -44,6 +45,8 @@ struct AnimationSpec {
     ScrollAxis timeline_axis = ScrollAxis::Y;
     TimelineKind timeline_kind = TimelineKind::None;
     bool timeline_bound = false;
+    // The part of the bound timeline the effect spans; unused while unbound.
+    AnimationRange range;
 };
 
 struct AnimationParseResult {
@@ -53,10 +56,18 @@ struct AnimationParseResult {
 
 AnimationParseResult parse_animation_list(std::string_view text);
 
-AnimationParseResult parse_animation_longhands(
-    std::string_view names, std::string_view durations, std::string_view timing_functions,
-    std::string_view delays, std::string_view iteration_counts, std::string_view directions,
-    std::string_view fill_modes, std::string_view play_states, std::string_view timelines = "");
+AnimationParseResult
+parse_animation_longhands(std::string_view names, std::string_view durations,
+                          std::string_view timing_functions, std::string_view delays,
+                          std::string_view iteration_counts, std::string_view directions,
+                          std::string_view fill_modes, std::string_view play_states,
+                          std::string_view timelines = "", std::string_view ranges = "");
+
+// Applies the `animation-timeline` and `animation-range` lists to already parsed animations.
+// Both are longhands the `animation` shorthand does not carry, so a caller applies them on top of
+// either form. False when an item does not parse.
+bool apply_animation_timelines(std::vector<AnimationSpec>& animations, std::string_view timelines,
+                               std::string_view ranges);
 
 // Parses one `animation-timeline` list item of the slices 2-3 subset (issue #1721): `none`,
 // `scroll()` (the block axis), `scroll(x)` / `scroll(y)`, `view()` (the block axis), `view(x)` /

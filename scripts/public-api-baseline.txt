@@ -4523,11 +4523,22 @@ header include/tessera/ui/animation/animated_scalar.hpp
 class include/tessera/ui/animation/animated_scalar.hpp tessera::ui::animation::AnimatedScalar
 struct include/tessera/ui/animation/animated_scalar.hpp tessera::ui::animation::ScalarOptions
 
+header include/tessera/ui/animation/animation_range.hpp
+struct include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::AnimationRange
+struct include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::RangeEdge
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::parse_animation_range
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::range_detail::equals_ci
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::range_detail::length_percentage
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::range_detail::next_token
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::range_detail::phase_name
+function include/tessera/ui/animation/animation_range.hpp tessera::ui::animation::range_progress
+
 header include/tessera/ui/animation/animation_shorthand.hpp
 struct include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::AnimationParseResult
 struct include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::AnimationSpec
 enum include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::PlayState
 enum include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::TimelineKind
+function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::apply_animation_timelines
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_list
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_longhands
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_timeline

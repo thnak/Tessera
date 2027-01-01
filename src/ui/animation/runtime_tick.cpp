@@ -331,12 +331,12 @@ void AnimationRuntime::tick_into(AnimationTickResult& result, double dt) {
 
 bool AnimationRuntime::scroll_progress_moved(const AnimationEntry& entry) const {
     // Play-state wins: a paused (or suspend-frozen) scrub entry neither derives nor wakes, even
-    // though its stored epoch is now behind the timeline's. An unfrozen entry moved exactly when
-    // this tick's derive crossed an epoch boundary (see `derive_scroll_elapsed`).
+    // though the timeline has moved on. An unfrozen entry moved exactly when this tick's derive
+    // changed its progress (see `derive_scroll_elapsed`).
     if (frozen(entry)) {
         return false;
     }
-    return entry.timeline != nullptr && entry.timeline_epoch != entry.timeline_epoch_before;
+    return entry.timeline != nullptr && entry.timeline_moved;
 }
 
 } // namespace tessera::ui::animation

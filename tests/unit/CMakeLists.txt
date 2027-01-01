@@ -2242,6 +2242,10 @@ tessera_add_test_executable(view_timeline_tests TEST view_timeline
     SOURCES view_timeline_tests.cpp
     LIBS tessera_animation)
 
+tessera_add_test_executable(animation_range_tests TEST animation_range
+    SOURCES animation_range_tests.cpp
+    LIBS tessera_frame tessera_runtime)
+
 tessera_add_test_executable(view_css_tests TEST view_css
     SOURCES view_css_tests.cpp
     LIBS tessera_frame tessera_runtime)

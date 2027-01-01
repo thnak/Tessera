@@ -197,7 +197,7 @@ void header_errors_are_reported() {
            "format version");
 
     std::vector<std::uint8_t> bad_schema = good;
-    bad_schema[8] = 9;
+    bad_schema[8] = 10;
     expect(code_of(bad_schema, std::nullopt) == BlobErrorCode::EngineSchemaMismatch,
            "engine schema version");
 

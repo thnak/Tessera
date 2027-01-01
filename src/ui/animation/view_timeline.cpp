@@ -29,12 +29,12 @@ double view_phase_travel(ViewPhase phase, double subject_extent,
         return v + t;
     case ViewPhase::Entry:
     case ViewPhase::Exit:
-        return t;
+        return std::min(t, v);
     case ViewPhase::Contain:
-        return v - t;
+        return std::max(t, v) - std::min(t, v);
     case ViewPhase::EntryCrossing:
     case ViewPhase::ExitCrossing:
-        return v;
+        return t;
     }
     return v + t; // unreachable for a well-formed enum; cover is the safe default
 }
@@ -48,11 +48,11 @@ double view_phase_start(ViewPhase phase, double subject_extent, double scrollpor
     case ViewPhase::EntryCrossing:
         return 0.0; // A
     case ViewPhase::Contain:
-        return t; // B: subject end reaches the scrollport end
+        return std::min(t, v); // the first of B (end meets end) and C (start meets start)
     case ViewPhase::Exit:
-        return v; // C: subject start reaches the scrollport start
+        return std::max(t, v); // the later of the two
     case ViewPhase::ExitCrossing:
-        return t; // B
+        return v; // C: subject start reaches the scrollport start
     }
     return 0.0;
 }
@@ -70,11 +70,9 @@ double view_phase_progress(ViewPhase phase, float subject_start, float subject_e
     if (travel > 0.0) {
         return std::clamp((travelled - start) / travel, 0.0, 1.0);
     }
-    // Collapsed phase (contain of an oversized subject, or a zero-travel entry/exit of a
-    // zero-extent subject): the phase has no interval, so progress steps at its crossing —
-    // `start` is exactly where its two boundary events meet (for contain, B and C coincide at
-    // travelled == t == v when t == v; when t > v they have crossed and the step sits at the
-    // nominal B distance, the point from which the subject covers the whole scrollport).
+    // Collapsed phase (contain of a subject as large as the scrollport, or any phase of a
+    // zero-extent subject): the phase has no interval, so progress steps at `start`, where its
+    // two boundary events meet.
     // Before A (travelled < 0, subject start has not reached the scrollport end) the phase has
     // not begun: 0 — a zero-travel entry steps AT A, not before it.
     if (travelled < 0.0) {

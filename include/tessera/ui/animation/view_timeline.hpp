@@ -17,10 +17,8 @@ enum class ViewPhase : std::uint8_t { Cover, Entry, Exit, Contain, EntryCrossing
 // The travel (in the same units as the extents) from a phase's 0% event to its 100% event, and
 // the distance already travelled from cover start (A) to that phase's 0% event. Pure functions
 // of the two extents; non-finite extents sanitize to 0 and negative extents clamp to 0, mirroring
-// `ScrollTimeline`'s per-field sanitization. `view_phase_travel(Contain, t, v)` is `v - t`:
-// negative (empty) when the subject is larger than the scrollport. `view_phase_start` for a
-// collapsed phase is its boundary-crossing distance from A (contain: where B and C cross, i.e.
-// the cover midpoint an oversized subject covers the whole scrollport from).
+// `ScrollTimeline`'s per-field sanitization. `view_phase_travel(Contain, t, v)` is `|v - t|`: a
+// subject larger than the scrollport is "contained" while it covers the whole of it.
 // Declared before `ViewTimeline` because `set_phase` reads them (complete-class restriction).
 [[nodiscard]] double view_phase_travel(ViewPhase phase, double subject_extent,
                                        double scrollport_extent) noexcept;
@@ -40,8 +38,8 @@ enum class ViewPhase : std::uint8_t { Cover, Entry, Exit, Contain, EntryCrossing
 //   B: subject end meets scrollport end     (b == e) — subject fully entered
 //   C: subject start meets scrollport start (a == s) — subject starts to leave
 //   D: subject end meets scrollport start   (b == s) — last pixel visible
-// Phases: cover = A..D, entry = A..B, contain = B..C, exit = C..D,
-// entry-crossing = A..C, exit-crossing = B..D.
+// Phases (B and C swap order when `t > v`): cover = A..D, entry = A..min(B,C),
+// contain = min(B,C)..max(B,C), exit = max(B,C)..D, entry-crossing = A..B, exit-crossing = C..D.
 //
 // Cover falls out of the `ScrollTimeline` rule through synthetic metrics: with
 // `offset = s - a + v` (how far the scrollport's end has travelled past the subject's start),
@@ -85,7 +83,8 @@ public:
     }
 
     // The same sync read within `phase` (see the class comment). Production binding uses cover;
-    // this is the algebra the deferred `animation-range` slice will select.
+    // `animation-range` reads the same
+    // phases over the cover sync instead (animation_range.hpp).
     void set_phase(ViewPhase phase, float subject_start, float subject_extent,
                    float scrollport_start, float scrollport_extent) noexcept {
         phase_ = phase;

@@ -110,14 +110,15 @@ bool entry_exit_contain_boundaries() {
     ok = expect(near(view_phase_progress(ViewPhase::Exit, -40.0F, kT, 0.0F, kV), 1.0),
                 "exit at D") &&
          ok;
-    // Crossing phases: entry-crossing A->C (travel v=100), exit-crossing B->D (travel v=100).
-    ok = expect(near(view_phase_progress(ViewPhase::EntryCrossing, 50.0F, kT, 0.0F, kV), 0.5),
+    // Crossing phases cross one scrollport edge each: entry-crossing A->B, exit-crossing C->D
+    // (travel t=40).
+    ok = expect(near(view_phase_progress(ViewPhase::EntryCrossing, 80.0F, kT, 0.0F, kV), 0.5),
                 "entry-crossing midpoint") &&
          ok;
-    ok = expect(near(view_phase_progress(ViewPhase::EntryCrossing, 0.0F, kT, 0.0F, kV), 1.0),
-                "entry-crossing at C") &&
+    ok = expect(near(view_phase_progress(ViewPhase::EntryCrossing, 60.0F, kT, 0.0F, kV), 1.0),
+                "entry-crossing at B") &&
          ok;
-    ok = expect(near(view_phase_progress(ViewPhase::ExitCrossing, 10.0F, kT, 0.0F, kV), 0.5),
+    ok = expect(near(view_phase_progress(ViewPhase::ExitCrossing, -20.0F, kT, 0.0F, kV), 0.5),
                 "exit-crossing midpoint") &&
          ok;
     ok = expect(near(view_phase_progress(ViewPhase::ExitCrossing, -40.0F, kT, 0.0F, kV), 1.0),
@@ -128,7 +129,7 @@ bool entry_exit_contain_boundaries() {
                     near(view_phase_travel(ViewPhase::Entry, kT, kV), 40.0) &&
                     near(view_phase_travel(ViewPhase::Contain, kT, kV), 60.0) &&
                     near(view_phase_travel(ViewPhase::Exit, kT, kV), 40.0) &&
-                    near(view_phase_travel(ViewPhase::EntryCrossing, kT, kV), 100.0) &&
+                    near(view_phase_travel(ViewPhase::EntryCrossing, kT, kV), 40.0) &&
                     near(view_phase_start(ViewPhase::Contain, kT, kV), 40.0) &&
                     near(view_phase_start(ViewPhase::Exit, kT, kV), 100.0),
                 "phase travel/start table") &&
@@ -138,11 +139,10 @@ bool entry_exit_contain_boundaries() {
 
 bool oversized_subject() {
     bool ok = true;
-    // Subject 160 tall in a 100 scrollport: contain travel is -60 (collapsed). Cover travel 260.
-    // Cover still sweeps 0..1 monotonically; entry ends at travelled 160, exit starts at 100
-    // (they overlap — the subject covers the whole scrollport between them).
-    ok = expect(near(view_phase_travel(ViewPhase::Contain, 160.0, 100.0), -60.0),
-                "oversized contain travel is negative") &&
+    // Subject 160 tall in a 100 scrollport (travelled = 100 - a). Cover travel 260. C (travelled
+    // 100) comes before B (160): between them the subject covers the whole scrollport.
+    ok = expect(near(view_phase_travel(ViewPhase::Contain, 160.0, 100.0), 60.0),
+                "oversized contain travel") &&
          ok;
     ok = expect(near(view_phase_progress(ViewPhase::Cover, 100.0F, 160.0F, 0.0F, kV), 0.0),
                 "oversized cover at A") &&
@@ -153,27 +153,22 @@ bool oversized_subject() {
     ok = expect(near(view_phase_progress(ViewPhase::Cover, -160.0F, 160.0F, 0.0F, kV), 1.0),
                 "oversized cover at D") &&
          ok;
-    // Entry: A->B, B is at travelled 160 (a=-60).
-    ok = expect(near(view_phase_progress(ViewPhase::Entry, -60.0F, 160.0F, 0.0F, kV), 1.0),
-                "oversized entry completes at B") &&
+    // Entry: A->C.
+    ok = expect(near(view_phase_progress(ViewPhase::Entry, 50.0F, 160.0F, 0.0F, kV), 0.5) &&
+                    near(view_phase_progress(ViewPhase::Entry, 0.0F, 160.0F, 0.0F, kV), 1.0),
+                "oversized entry completes at C") &&
          ok;
-    // Exit: C->D, C is at travelled 100 (a=0); already 0.6 at the same midpoint geometry.
-    ok = expect(near(view_phase_progress(ViewPhase::Exit, 0.0F, 160.0F, 0.0F, kV), 0.0),
-                "oversized exit starts at C") &&
+    // Contain: C->B.
+    ok = expect(near(view_phase_progress(ViewPhase::Contain, 0.0F, 160.0F, 0.0F, kV), 0.0) &&
+                    near(view_phase_progress(ViewPhase::Contain, -30.0F, 160.0F, 0.0F, kV), 0.5) &&
+                    near(view_phase_progress(ViewPhase::Contain, -60.0F, 160.0F, 0.0F, kV), 1.0),
+                "oversized contain runs C to B") &&
          ok;
-    ok = expect(near(view_phase_progress(ViewPhase::Exit, -80.0F, 160.0F, 0.0F, kV), 0.5),
-                "oversized exit midpoint") &&
-         ok;
-    // Collapsed contain steps at its crossing (travelled == t == 160): 0 before, 1 at/after.
-    // Never NaN, never negative-progress garbage.
-    ok = expect(near(view_phase_progress(ViewPhase::Contain, 0.0F, 160.0F, 0.0F, kV), 0.0),
-                "oversized contain before crossing is 0") &&
-         ok;
-    ok = expect(near(view_phase_progress(ViewPhase::Contain, -60.0F, 160.0F, 0.0F, kV), 1.0),
-                "oversized contain at crossing is 1") &&
-         ok;
-    ok = expect(std::isfinite(view_phase_progress(ViewPhase::Contain, -30.0F, 160.0F, 0.0F, kV)),
-                "oversized contain midpoint is finite") &&
+    // Exit: B->D.
+    ok = expect(near(view_phase_progress(ViewPhase::Exit, -60.0F, 160.0F, 0.0F, kV), 0.0) &&
+                    near(view_phase_progress(ViewPhase::Exit, -110.0F, 160.0F, 0.0F, kV), 0.5) &&
+                    near(view_phase_progress(ViewPhase::Exit, -160.0F, 160.0F, 0.0F, kV), 1.0),
+                "oversized exit runs B to D") &&
          ok;
     // Equal sizes: contain travel 0, steps at B==C (a=0).
     ok = expect(near(view_phase_progress(ViewPhase::Contain, 1.0F, 100.0F, 0.0F, kV), 0.0) &&

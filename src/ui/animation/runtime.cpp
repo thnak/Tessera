@@ -44,8 +44,8 @@ bool is_opacity_only(const style::KeyframeBlock& keyframes) {
 void reset_scroll_epoch(AnimationEntry& entry) {
     if (entry.timeline != nullptr) {
         entry.timeline_epoch = entry.timeline->epoch();
-        entry.timeline_epoch_before = entry.timeline->epoch();
-        entry.timeline_progress = entry.timeline->progress();
+        entry.timeline_moved = false;
+        entry.timeline_progress = range_progress(*entry.timeline, entry.view_range, entry.range);
     }
 }
 
@@ -94,10 +94,12 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.keyframes = std::move(input.keyframes);
     entry.timing = input.timing;
     entry.timeline = input.timeline;
+    entry.range = input.range;
+    entry.view_range = input.view_range;
     entry.silent = input.silent;
     if (entry.timeline != nullptr) {
         entry.timeline_epoch = entry.timeline->epoch();
-        entry.timeline_progress = entry.timeline->progress();
+        entry.timeline_progress = range_progress(*entry.timeline, entry.view_range, entry.range);
     }
     entry.on_complete = std::move(input.on_complete);
     entry.property = std::move(input.property);
