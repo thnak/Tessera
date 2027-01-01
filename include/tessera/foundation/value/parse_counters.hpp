@@ -13,10 +13,12 @@ namespace tessera::ui::style {
 
 // Which value grammar a parse call read. The counters exist so a test can assert that a steady
 // frame parses no style value at all (ADR-085 measurement gate 1, ADR-086 gate 1): a style value
-// should be parsed where it is authored, not at every paint.
-enum class ParseKind : std::uint8_t { Color, Length, Number, Time };
+// should be parsed where it is authored, not at every paint. `Css` counts CSS tokenizer
+// constructions, the entry of every stylesheet and selector parse, so a test can assert that an
+// app whose sheets are build-time tables parses no CSS at startup or per frame (issue #1942).
+enum class ParseKind : std::uint8_t { Color, Length, Number, Time, Css };
 
-inline constexpr std::size_t kParseKindCount = 4;
+inline constexpr std::size_t kParseKindCount = 5;
 
 #if defined(TESSERA_PARSE_COUNTERS)
 

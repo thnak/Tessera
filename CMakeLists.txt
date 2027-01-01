@@ -215,7 +215,7 @@ option(TESSERA_ENABLE_THORVG
 # documented empty Chrome document, so no tracing bytecode or JSON text reaches a shipped binary.
 # Dev, CI and the automation lanes turn it ON; release/packaging leaves it OFF.
 option(TESSERA_PARSE_COUNTERS
-    "Count style value parses (color, length, number, time) so tests can assert a steady frame parses none (ADR-085)" OFF)
+    "Count style value and CSS parses so tests can assert a steady frame parses none (ADR-085)" OFF)
 if (TESSERA_PARSE_COUNTERS)
     # Global on purpose: the counters are inline variables in a public header, so every translation
     # unit that includes it must agree on whether they exist.

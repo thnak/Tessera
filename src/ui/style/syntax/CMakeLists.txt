@@ -5,7 +5,7 @@
 #
 # Layering: an area includes only areas listed before it in scripts/check_style_layering.py (AREAS).
 
-# The CSS tokenizer is scene-free (it includes only its own header, `<cstdlib>` and `<string>`), so
+# The CSS tokenizer is scene-free (it includes only its own header, the header-only parse counters, `<cstdlib>` and `<string>`), so
 # it is
 # its own target: the compiler's CSS-module scan tokenizes a module file without linking the scene
 # graph, the cascade or the rest of the style engine.

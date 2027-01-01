@@ -62,3 +62,13 @@ target_include_directories(static_stylesheet_tests PRIVATE
 target_link_libraries(static_stylesheet_tests PRIVATE tessera_testing tessera_style_stylesheet)
 target_compile_features(static_stylesheet_tests PRIVATE cxx_std_23)
 add_test(NAME static_stylesheet COMMAND static_stylesheet_tests)
+
+# An AppHost started from the tables and a theme asset tokenizes no CSS (issue #1942).
+add_executable(startup_no_parse_tests
+    startup_no_parse_tests.cpp
+    ${_static_style_tables_dir}/corpus_tables.hpp)
+target_include_directories(startup_no_parse_tests PRIVATE ${_static_style_tables_dir})
+target_link_libraries(startup_no_parse_tests PRIVATE tessera_app tessera_testing)
+target_compile_features(startup_no_parse_tests PRIVATE cxx_std_23)
+add_dependencies(startup_no_parse_tests static_stylesheet_tests)
+add_test(NAME startup_no_parse COMMAND startup_no_parse_tests)

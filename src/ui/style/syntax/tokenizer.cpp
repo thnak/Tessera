@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/parse_counters.hpp"
 #include "tessera/ui/style/syntax/tokenizer.hpp"
 
 #include <cstdlib>
@@ -41,7 +42,10 @@ bool is_valid_escape(std::string_view source, std::size_t position) {
 } // namespace
 
 Tokenizer::Tokenizer(std::string_view source)
-    : source_(source) {}
+    : source_(source) {
+    // Every stylesheet and selector parse starts here; compiled out without the counters.
+    count_parse(ParseKind::Css);
+}
 
 Token Tokenizer::next() {
     if (at_end()) {
