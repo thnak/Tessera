@@ -215,7 +215,8 @@ std::optional<bool> lower_media_attribute(NodeState& state, const ElementInfo& e
     if (name == "preload") {
         return lower_preload_value(state, attribute, node);
     }
-    if (name == "autoplay") {
+    // `autoPlay` is how React spells the HTML attribute; both mean the same.
+    if (name == "autoplay" || name == "autoPlay") {
         return lower_boolean_attribute(state, attribute, "playing", node);
     }
     if (is_ignored_media_attribute(name)) {
@@ -235,7 +236,7 @@ bool check_media_attributes(NodeState& state, const jsx::JsxNode& element,
     }
     const bool muted = has_attribute(element, "muted");
     const bool default_muted = has_attribute(element, "defaultMuted");
-    const bool autoplay = has_attribute(element, "autoplay");
+    const bool autoplay = has_attribute(element, "autoplay") || has_attribute(element, "autoPlay");
     if (muted && default_muted) {
         fail_node(state, "TESSERA_JSX_PROP_CONFLICT",
                   "`muted` and `defaultMuted` conflict on `<" + std::string(info.alias_tag) + ">`",

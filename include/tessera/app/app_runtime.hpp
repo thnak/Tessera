@@ -82,11 +82,13 @@ public:
     }
 
     // Attaches this runtime and `component`'s behavior hooks to `host`, runs the window loop
-    // (`frames` as `WindowHost::run`) and detaches the behaviors.
+    // (`frames` as `WindowHost::run`) and detaches the behaviors. `media` is what the component's
+    // `Video` and `AudioPlayer` nodes play through (`PlatformMedia::host()`).
     template<class Component>
-    WindowFrameStats run(WindowHost& host, Component& component, std::uint32_t frames = 0) {
+    WindowFrameStats run(WindowHost& host, Component& component, std::uint32_t frames = 0,
+                         ui::media::MediaHost* media = nullptr) {
         attach(host);
-        const BehaviorBinding<Component> behaviors(host, component);
+        const BehaviorBinding<Component> behaviors(host, component, media);
         return host.run(frames);
     }
 

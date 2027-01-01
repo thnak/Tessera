@@ -224,6 +224,7 @@ inline constexpr AliasAttr kMediaAttrs[] = {
      "",
      {},
      "`playing` only together with `muted` or `defaultMuted`; otherwise a diagnostic"},
+    {"autoPlay", AliasAttrKind::Keep, "", "", {}, "React spelling of `autoplay`"},
     {"playsInline",
      AliasAttrKind::Reject,
      "",

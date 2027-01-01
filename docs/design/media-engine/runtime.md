@@ -131,6 +131,24 @@ would have one entry, is not shown.
 
 ## 8. In a scene
 
+A silent looping video at the top of a page is TSX and two lines of C++:
+
+```tsx
+<video className="hero" src="clips/teaser.mp4" autoPlay muted loop playsInline />
+```
+
+```cpp
+tessera::app::PlatformMedia media(window);
+runtime.run(window, app, 0, media.host()); // or bind_behaviors(window, app, media.host())
+```
+
+`tessera_add_app` links the media libraries. `src` is a path the process can open (relative to its
+working directory) and is not packed into the asset bundle, so the app ships the file. The surface
+takes the CSS box and keeps 16:9, then the clip's own ratio, when only the width is set. Without
+`controls` the chrome is hidden; the controls, poster and error take their look from
+`packages/tessera-ui/media.css`, which the app loads with its sheets. On Linux the first open after
+a GStreamer install can take a second or more while the plugin registry is built.
+
 With the platform's own codecs, `app::PlatformMedia media(window)` replaces the service, the provider
 and `WindowMedia` ([`windows.md`](windows.md) section 1). With other providers:
 

@@ -260,7 +260,7 @@ Values are integers (the primitives are `int`): `progress` and `meter` have no f
 | `defaultMuted` | uncontrolled `muted`; with `muted` on the same element it is `TESSERA_JSX_PROP_CONFLICT` |
 | `currentTime` | `position` (seconds; a number literal, numeric string or expression) |
 | `width`, `height` | becomes `style.width` / `style.height` like `img` (a number or numeric string is dp); with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |
-| `autoplay` | `playing`; without `muted` or `defaultMuted` on the same element it is `TESSERA_JSX_MEDIA_AUTOPLAY_UNMUTED` (a screen never makes sound without user intent) |
+| `autoplay`, `autoPlay` | `playing`; without `muted` or `defaultMuted` on the same element it is `TESSERA_JSX_MEDIA_AUTOPLAY_UNMUTED` (a screen never makes sound without user intent) |
 | `playsInline`, `crossorigin`, `controlslist`, `disablePictureInPicture`, `disableRemotePlayback` | accepted and ignored, one `TESSERA_JSX_MEDIA_ATTR_IGNORED` warning per attribute |
 | `<track>` children | deferred (media-components-v1 decision 3): one `TESSERA_JSX_MEDIA_TRACK_DEFERRED` warning each, no node |
 | other children | `TESSERA_IR_UNSUPPORTED` |
