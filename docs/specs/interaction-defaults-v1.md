@@ -173,15 +173,15 @@ Home and End jump (they do not ease).
 
 | Row | Tessera default | Override |
 |---|---|---|
-| Step | `wheel_step_px` = 40 logical px per notch (today's `kPixelsPerWheelUnit`; provisional, tuned on a desktop) | runtime config |
-| Smoothing | on: each notch adds one step to a clamped target; the offset approaches it exponentially, `wheel_smooth_tau_ms` = 60, and the move ends within `wheel_smooth_cap_ms` = 300 of the last notch | `wheel_smoothing` = false in runtime config |
+| Step | `wheel_step_px` = 100 logical px per notch (`kPixelsPerWheelUnit`), the browser distance | runtime config |
+| Smoothing | on: each notch adds one step to a clamped target; a lead point approaches the target exponentially and the offset approaches the lead, both with `wheel_smooth_tau_ms` = 35, so the velocity is continuous across notches; the move ends within `wheel_smooth_cap_ms` = 300 of the last notch | `wheel_smoothing` = false in runtime config |
 | Retarget | a notch during a move extends the target without a jump | none |
 | Reduced motion | jump to the target | none |
 | Overscroll | none (7.1) | none |
 
 `continuous` wheel deltas are applied 1:1 and are never smoothed again. `scroll-behavior` keeps its CSS
 meaning (programmatic scroll and navigation only) and does not change wheel or keyboard scrolling.
-Keyboard: arrow keys move one `wheel_step_px`, Page Up and Page Down move 90% of the viewport, Home
+Keyboard: arrow keys move `key_step_px` = 40 (`kKeyScrollStep`), Page Up and Page Down move 90% of the viewport, Home
 and End jump to the edge, all with the same smoothing as a notch. The smoothing is driven by the
 frame loop and the loop idles at rest.
 

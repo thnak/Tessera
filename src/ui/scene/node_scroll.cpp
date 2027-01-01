@@ -87,10 +87,9 @@ bool NodeScroll::set_scroll_offset(float x, float y, float box_width, float box_
     return true;
 }
 
-void NodeScroll::set_animation_target(float x, float y, float time_constant, float budget) {
+void NodeScroll::set_animation_target(float x, float y, float budget) {
     animation_target_x_ = std::isfinite(x) ? x : 0.0f;
     animation_target_y_ = std::isfinite(y) ? y : 0.0f;
-    animation_tau_ = std::isfinite(time_constant) && time_constant > 0.0f ? time_constant : 0.1f;
     animation_budget_ = std::isfinite(budget) && budget > 0.0f ? budget : 0.0f;
 }
 
@@ -103,7 +102,6 @@ void NodeScroll::set_scrollbar(float alpha, float hold, bool held) {
 void NodeScroll::clear_animation() {
     animation_target_x_ = scroll_x_;
     animation_target_y_ = scroll_y_;
-    animation_tau_ = 0.1f;
     animation_budget_ = 0.0f;
 }
 
@@ -273,10 +271,15 @@ void NodeScrollApi::clear_scroll_zoom_animation() {
     (void)set_scroll_zoom_animation(ScrollZoomAnimation{});
 }
 
-void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_constant,
-                                                float budget) {
+void NodeScrollApi::set_scroll_animation_target(float x, float y, float budget) {
     Node& self = node();
-    self.slot<NodeScroll>().set_animation_target(x, y, time_constant, budget);
+    NodeScroll& scroll = self.slot<NodeScroll>();
+    // A wheel move that is not already running starts its lead at the offset; a notch that extends
+    // one keeps the lead, which is what carries the velocity over.
+    if (!self.hints_.scroll_animation_active() || scroll.animation_budget() <= 0.0f) {
+        scroll.set_animation_lead(scroll.scroll_x(), scroll.scroll_y());
+    }
+    scroll.set_animation_target(x, y, budget);
     self.hints_.set_scroll_animation_active(true);
     scroll_registry::note(self);
     g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);

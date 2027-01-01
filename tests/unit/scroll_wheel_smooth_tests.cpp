@@ -75,8 +75,8 @@ bool one_notch_eases_to_one_step() {
     if (!expect(apply_wheel_scroll_smooth(node, 0.0f, 1.0f), "a notch starts a move") ||
         !expect(near(node.scroll_y(), 0.0f), "the offset does not jump") ||
         !expect(node.scroll_animation_active(), "an animation is active") ||
-        !expect(near(node.scroll_animation_target_y(), 40.0f), "the target is one 40 px step") ||
-        !expect(near(node.scroll_animation_time_constant(), 0.06f), "wheel tau is 60 ms")) {
+        !expect(near(node.scroll_animation_target_y(), 100.0f), "the target is one 100 px step") ||
+        !expect(node.scroll_animation_budget() > 0.0f, "the move is bounded")) {
         return false;
     }
     float previous = 0.0f;
@@ -84,12 +84,12 @@ bool one_notch_eases_to_one_step() {
     std::size_t ticks = 0;
     while (node.scroll_animation_active() && ticks < 600) {
         (void)advance_scroll_animation(node, kStep);
-        monotonic = monotonic && node.scroll_y() >= previous && node.scroll_y() <= 40.0f;
+        monotonic = monotonic && node.scroll_y() >= previous && node.scroll_y() <= 100.0f;
         previous = node.scroll_y();
         ++ticks;
     }
     return expect(monotonic, "the offset rises monotonically and never overshoots") &&
-           expect(near(node.scroll_y(), 40.0f), "it lands exactly on the target") &&
+           expect(near(node.scroll_y(), 100.0f), "it lands exactly on the target") &&
            expect(ticks > 1, "it takes more than one step") &&
            expect(static_cast<double>(ticks) * kStep <= 0.3 + kStep, "it ends within the cap");
 }
@@ -99,7 +99,7 @@ bool notches_accumulate_without_a_jump() {
     configure(node, 2000.0f);
     (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
     (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
-    if (!expect(near(node.scroll_animation_target_y(), 80.0f), "two notches make 80 px")) {
+    if (!expect(near(node.scroll_animation_target_y(), 200.0f), "two notches make 200 px")) {
         return false;
     }
     for (int i = 0; i < 4; ++i) {
@@ -108,7 +108,7 @@ bool notches_accumulate_without_a_jump() {
     const float mid = node.scroll_y();
     (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
     if (!expect(near(node.scroll_y(), mid), "a notch mid-move does not move the offset") ||
-        !expect(near(node.scroll_animation_target_y(), 120.0f),
+        !expect(near(node.scroll_animation_target_y(), 300.0f),
                 "it extends the target, not the current offset")) {
         return false;
     }
@@ -116,24 +116,45 @@ bool notches_accumulate_without_a_jump() {
     // Reversing direction retargets from the target, so the net is one step back.
     (void)apply_wheel_scroll_smooth(node, 0.0f, -1.0f);
     (void)settle(node);
-    return expect(near(node.scroll_y(), 80.0f), "up after three down lands on 80");
+    return expect(near(node.scroll_y(), 200.0f), "up after three down lands on 200");
+}
+
+// A notch that extends a running move must not restart its speed: the frame after it moves about
+// as far as the frame before it would have.
+bool a_notch_mid_move_keeps_the_velocity() {
+    Node node(6);
+    configure(node, 4000.0f);
+    (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
+    float before = 0.0f;
+    float step = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        before = node.scroll_y();
+        (void)advance_scroll_animation(node, kStep);
+        step = node.scroll_y() - before;
+    }
+    (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
+    before = node.scroll_y();
+    (void)advance_scroll_animation(node, kStep);
+    const float next = node.scroll_y() - before;
+    return expect(step > 0.0f && next < step * 1.5f, "the speed does not jump at a notch") &&
+           expect(next > step * 0.5f, "and does not stall either");
 }
 
 bool the_cap_bounds_a_long_move() {
     Node node(3);
     configure(node, 4000.0f);
-    (void)apply_wheel_scroll_smooth(node, 0.0f, 10.0f); // 400 px
+    (void)apply_wheel_scroll_smooth(node, 0.0f, 10.0f); // 1000 px
     const std::size_t ticks = settle(node);
-    return expect(near(node.scroll_y(), 400.0f), "a long move still lands on its target") &&
+    return expect(near(node.scroll_y(), 1000.0f), "a long move still lands on its target") &&
            expect(static_cast<double>(ticks) * kStep <= 0.3 + kStep,
-                  "a 400 px move ends within the 0.3 s cap");
+                  "a 1000 px move ends within the 0.3 s cap");
 }
 
 bool reduced_motion_jumps() {
     Node node(4);
     configure(node, 2000.0f);
     if (!expect(apply_wheel_scroll_smooth(node, 0.0f, 1.0f, true), "reduced motion applies") ||
-        !expect(near(node.scroll_y(), 40.0f), "reduced motion jumps one step") ||
+        !expect(near(node.scroll_y(), 100.0f), "reduced motion jumps one step") ||
         !expect(!node.scroll_animation_active(), "reduced motion starts no animation")) {
         return false;
     }
@@ -157,10 +178,10 @@ bool edges_clamp_and_chain() {
     leaf_ptr->set_bounds({0, 0, 20, 20});
     Node& leaf = inner.add_child(std::move(leaf_ptr));
 
-    // One 40 px step: the inner container takes its 30 px and the 10 px remainder chains outward.
+    // One 100 px step: the inner container takes its 30 px and the 70 px remainder chains outward.
     if (!expect(apply_wheel_scroll_smooth(leaf, 0.0f, 1.0f), "the move is accepted") ||
         !expect(near(inner.scroll_animation_target_y(), 30.0f), "inner clamps to its maximum") ||
-        !expect(near(outer.scroll_animation_target_y(), 10.0f), "the remainder chains outward")) {
+        !expect(near(outer.scroll_animation_target_y(), 70.0f), "the remainder chains outward")) {
         return false;
     }
     (void)settle(inner);
@@ -181,9 +202,8 @@ bool programmatic_scroll_keeps_its_constants() {
     node.set_scroll_behavior(ScrollBehavior::Smooth);
     (void)apply_wheel_scroll_smooth(node, 0.0f, 1.0f);
     (void)scroll_to_programmatic(node, 0.0f, 100.0f);
-    return expect(near(node.scroll_animation_time_constant(), 0.1f),
-                  "a programmatic request restores tau 0.1 s") &&
-           expect(node.scroll_animation_budget() == 0.0f, "and drops the wheel budget");
+    return expect(node.scroll_animation_budget() == 0.0f,
+                  "a programmatic request drops the wheel budget");
 }
 
 InputEvent wheel_event(float dy) {
@@ -210,7 +230,7 @@ bool router_switch() {
     build(root_a, a);
     InputRouter immediate;
     (void)immediate.dispatch(root_a, wheel_event(1.0f));
-    if (!expect(near(a->scroll_y(), 40.0f), "the default router scrolls on the event") ||
+    if (!expect(near(a->scroll_y(), 100.0f), "the default router scrolls on the event") ||
         !expect(!a->scroll_animation_active(), "and starts no animation")) {
         return false;
     }
@@ -223,7 +243,7 @@ bool router_switch() {
     (void)smooth.dispatch(root_b, wheel_event(1.0f));
     if (!expect(near(b->scroll_y(), 0.0f), "a smoothing router does not jump on a notch") ||
         !expect(b->scroll_animation_active(), "it starts a move") ||
-        !expect(near(b->scroll_animation_target_y(), 40.0f), "toward one step")) {
+        !expect(near(b->scroll_animation_target_y(), 100.0f), "toward one step")) {
         return false;
     }
 
@@ -235,7 +255,7 @@ bool router_switch() {
     InputRouter continuous;
     continuous.set_wheel_smoothing(true);
     (void)continuous.dispatch(root_c, wheel_event(0.5f));
-    return expect(near(c->scroll_y(), 20.0f), "a fractional delta scrolls at once") &&
+    return expect(near(c->scroll_y(), 50.0f), "a fractional delta scrolls at once") &&
            expect(!c->scroll_animation_active(), "and is not smoothed again");
 }
 
@@ -251,6 +271,7 @@ int main() {
     check(classification());
     check(one_notch_eases_to_one_step());
     check(notches_accumulate_without_a_jump());
+    check(a_notch_mid_move_keeps_the_velocity());
     check(the_cap_bounds_a_long_move());
     check(reduced_motion_jumps());
     check(edges_clamp_and_chain());

@@ -17,7 +17,11 @@ namespace tessera::ui {
 // Wheel deltas on `InputEvent` are platform wheel units (Win32 emits one unit per 120-unit notch).
 // The default scroll action converts them to logical pixels with this deterministic constant;
 // producers that report pixel deltas later can pass unit=1 deltas through their own translation.
-inline constexpr float kPixelsPerWheelUnit = 40.0f;
+// 100 px is what a browser moves per notch, and what the web backend already reads as one unit.
+inline constexpr float kPixelsPerWheelUnit = 100.0f;
+
+// One arrow key press (interaction-defaults-v1 section 7.2), smaller than a notch as in a browser.
+inline constexpr float kKeyScrollStep = 40.0f;
 
 // Width the overlay scrollbar occupies (docs/specs/scroll-and-gestures-v1.md section 9.1, G-07:
 // 8 px visual, 24 px hit target). `scrollbar-gutter: stable` reserves this width inside the
@@ -32,9 +36,11 @@ inline constexpr float kSmoothScrollTimeConstant = 0.1f;
 inline constexpr float kSmoothScrollEpsilon = 0.5f;
 
 // Notched wheel smoothing (docs/specs/interaction-defaults-v1.md section 7.2): each notch moves the
-// clamped target by one step and the offset approaches it with this tau; the move must end within
-// kWheelSmoothCap seconds of the last notch (the animation's budget), however far the target is.
-inline constexpr float kWheelSmoothTimeConstant = 0.06f;
+// clamped target by one step. A lead point approaches the target with this tau and the offset
+// approaches the lead with the same tau, so the velocity stays continuous from one notch to the
+// next. The move must end within kWheelSmoothCap seconds of the last notch (the animation's
+// budget), however far the target is.
+inline constexpr float kWheelSmoothTimeConstant = 0.035f;
 inline constexpr float kWheelSmoothCap = 0.3f;
 
 // Scrollport extent per axis: `max(0, bounds - insets)`.

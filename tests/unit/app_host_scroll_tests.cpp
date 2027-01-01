@@ -128,8 +128,8 @@ int main() {
     }
     if (!expect(due_while_moving, "every frame of the move is due (the loop stays awake)") ||
         !expect(monotonic, "the host moves the offset forward each frame") ||
-        !expect(std::abs(scroller.scroll_y() - 40.0f) < 0.01f,
-                "the move lands on one 40 px step") ||
+        !expect(std::abs(scroller.scroll_y() - 100.0f) < 0.01f,
+                "the move lands on one 100 px step") ||
         !expect(frames > 1 && frames <= 20, "within the 0.3 s cap")) {
         return 5;
     }

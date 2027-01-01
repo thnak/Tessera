@@ -83,14 +83,15 @@ public:
     [[nodiscard]] ScrollZoomAnimation scroll_zoom_animation() const;
     bool set_scroll_zoom_animation(const ScrollZoomAnimation& animation);
     void clear_scroll_zoom_animation();
-    // Defaults are the programmatic scroll's constants (scroll.hpp); a wheel move passes its own.
-    void set_scroll_animation_target(float x, float y, float time_constant = 0.1f,
-                                     float budget = 0.0f);
+    // A programmatic move passes no budget; a wheel move passes its cap (scroll.hpp).
+    void set_scroll_animation_target(float x, float y, float budget = 0.0f);
+    void set_scroll_animation_lead(float x, float y);
+    [[nodiscard]] float scroll_animation_lead_x() const;
+    [[nodiscard]] float scroll_animation_lead_y() const;
     void clear_scroll_animation();
     [[nodiscard]] bool scroll_animation_active() const;
     [[nodiscard]] float scroll_animation_target_x() const;
     [[nodiscard]] float scroll_animation_target_y() const;
-    [[nodiscard]] float scroll_animation_time_constant() const;
     [[nodiscard]] float scroll_animation_budget() const;
     // Overlay scrollbar state (scrollbar.hpp owns the policy). A change of the opacity marks
     // Paint|Render; the hold countdown and the held flag are bookkeeping only.

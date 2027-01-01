@@ -108,7 +108,7 @@ the state and operations on `Node`; `src/ui/scene/wheel_dispatch.cpp` owns the w
 - Wheel: the event dispatches through the normal capture/target/bubble path, then (unless a handler
   set `prevent_default`) the nearest scrollable ancestor, including the target, scrolls by the
   deltas. Wheel deltas are platform wheel units (Win32: one unit per 120-unit notch) converted with
-  `kPixelsPerWheelUnit = 40` logical, CSS-like pixels per unit; the sign follows the web (positive
+  `kPixelsPerWheelUnit = 100` logical, CSS-like pixels per unit; the sign follows the web (positive
   `dy` scrolls content down). A wheel over a non-scrollable chain dispatches exactly as before and
   changes nothing. Nested containers: the innermost scrollable ancestor consumes the wheel first and
   the remainder chains to the next scrollable ancestor while that container's `allow_chain` holds;

@@ -129,7 +129,7 @@ bool scroll_scrollbar_page(Node& node, ScrollbarAxis axis, int direction, bool s
     if (next_x == base_x && next_y == base_y) {
         return false;
     }
-    node.set_scroll_animation_target(next_x, next_y, kWheelSmoothTimeConstant, kWheelSmoothCap);
+    node.set_scroll_animation_target(next_x, next_y, kWheelSmoothCap);
     return true;
 }
 
