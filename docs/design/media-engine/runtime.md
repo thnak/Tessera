@@ -143,9 +143,8 @@ runtime.run(window, app, 0, media.host()); // or bind_behaviors(window, app, med
 ```
 
 `tessera_add_app` links the media libraries. `src` is a path the process can open (relative to its
-working directory) and is not packed into the asset bundle, so the app ships the file. The surface
-takes the CSS box and keeps 16:9, then the clip's own ratio, when only the width is set. Without
-`controls` the chrome is hidden; the controls, poster and error take their look from
+working directory) and is not packed into the asset bundle, so the app ships the file. Give the
+element a width and a height. Without `controls` the chrome is hidden; the controls, poster and error take their look from
 `packages/tessera-ui/media.css`, which the app loads with its sheets. On Linux the first open after
 a GStreamer install can take a second or more while the plugin registry is built.
 
