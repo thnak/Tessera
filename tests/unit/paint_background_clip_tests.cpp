@@ -5,6 +5,7 @@
 // tests/gpu/text/paint_background_clip_tests.cpp.
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
@@ -232,6 +233,19 @@ bool degraded_sinks_paint_unclipped() {
     return ok;
 }
 
+// A partial repaint goes through the damage sink: the layer and its glyph mask must survive it, or
+// the clipped background turns into a solid block.
+bool damage_replay_keeps_the_clip() {
+    Scene scene(styled(
+        {{"background-color", "#00ff00"}, {"background-clip", "text"}, {"color", "transparent"}}));
+    LogSink target;
+    const std::vector<tessera::rendering::rhi::Scissor> regions{{0, 0, 20u, 20u}};
+    ClippedPaintSink clipped(target, regions);
+    (void)paint_scene(scene.root, scene.styles, clipped);
+    return expect_log(target.log, {"push", "fill", "mask{", "text(Hi,100,100)", "}", "pop"},
+                      "a partial repaint is masked like a full one");
+}
+
 bool never_kept_as_a_per_node_record() {
     Scene scene(styled(
         {{"background-color", "#00ff00"}, {"background-clip", "text"}, {"color", "transparent"}}));
@@ -303,6 +317,7 @@ int main() {
     ok = url_mask_draws_the_image_into_the_mask() && ok;
     ok = url_mask_from_the_shorthand() && ok;
     ok = degraded_sinks_paint_unclipped() && ok;
+    ok = damage_replay_keeps_the_clip() && ok;
     ok = never_kept_as_a_per_node_record() && ok;
     ok = from_a_compiled_stylesheet() && ok;
     ok = declarations() && ok;

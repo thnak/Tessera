@@ -193,11 +193,38 @@ public:
         return target_->supports_backdrop();
     }
 
-    // Layers stay unsupported under damage replay until a layer is replayed once per damage region
-    // (issue #227 slice 2): the group would otherwise be composited per replay with the wrong
-    // clip. A producer asks this sink, sees false and paints the group flat.
+    // A layer is pushed, masked and popped once; only the draws inside replay per region. The layer
+    // is transparent outside the damage and the renderer composites it under the damage scissors,
+    // so untouched pixels stay. Blur and drop-shadow are dropped here: they read past the damage,
+    // which this frame does not paint.
     [[nodiscard]] bool supports_layers() const override {
-        return false;
+        return target_->supports_layers();
+    }
+    void push_layer(const LayerDraw& layer) override {
+        LayerDraw pointwise = layer;
+        pointwise.filter = {};
+        for (std::uint8_t i = 0; i < layer.filter.count; ++i) {
+            const rendering::gpu::LayerFilterOp& op = layer.filter.ops[i];
+            if (op.kind == rendering::gpu::LayerFilterOp::Kind::ColorFunctions) {
+                (void)pointwise.filter.push(op);
+            }
+        }
+        target_->push_layer(pointwise);
+    }
+    void pop_layer() override {
+        target_->pop_layer();
+    }
+    [[nodiscard]] bool begin_layer_mask() override {
+        return target_->begin_layer_mask();
+    }
+    void end_layer_mask() override {
+        target_->end_layer_mask();
+    }
+    [[nodiscard]] bool begin_mask_layer(rendering::gpu::MaskCompositeOp op) override {
+        return target_->begin_mask_layer(op);
+    }
+    void end_mask_layer() override {
+        target_->end_mask_layer();
     }
 
     // Matrices pass through to the target; damage regions stay in device space. Commands issued

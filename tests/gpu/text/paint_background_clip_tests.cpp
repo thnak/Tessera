@@ -14,6 +14,7 @@
 #include "tessera/rendering/vulkan/glass_blur_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
+#include "tessera/ui/paint/clipped_paint_sink.hpp"
 
 #include <array>
 #include <cstdlib>
@@ -27,8 +28,9 @@ using namespace tessera::test::paint_text_gpu;
 using tessera::rendering::gpu::GlassPipelines;
 
 // One 96 px word on a 144x120 node; `color` and the background come from the scene's style.
+// `replay` repaints one damage region of the finished frame through the damage sink, on top of it.
 std::vector<std::uint8_t> render(Device& device, Batched2DRenderer& renderer, Batched2DSink& sink,
-                                 const ComputedStyle& style, bool text) {
+                                 const ComputedStyle& style, bool text, bool replay = false) {
     Node root(1);
     root.set_bounds({0.0f, 0.0f, 160.0f, 160.0f});
     auto node = std::make_unique<Node>(2);
@@ -51,6 +53,21 @@ std::vector<std::uint8_t> render(Device& device, Batched2DRenderer& renderer, Ba
     (void)paint_scene(root, styles, sink);
     renderer.end();
     commands->submit();
+    if (replay) {
+        (void)read_target(device, *target); // the first frame is complete before it is loaded
+        tessera::rendering::RedrawPlan plan;
+        plan.full_redraw = false;
+        plan.scissors = {{40, 40, 48u, 40u}};
+        RenderTargetDesc load = desc;
+        load.load_op = tessera::rendering::rhi::LoadOp::Load;
+        auto again = device.create_command_list();
+        renderer.begin_damaged(*again, *target, load, plan);
+        tessera::ui::paint::ClippedPaintSink clipped(sink, plan.scissors);
+        (void)paint_scene(root, styles, clipped);
+        renderer.end();
+        again->submit();
+        return read_target(device, *target);
+    }
     return read_target(device, *target);
 }
 
@@ -167,6 +184,13 @@ int main(int argc, char** argv) {
                                             {"color", "transparent"}}),
                                     true);
         ok = matches_background_in_glyphs(clipped, coverage, background, item.name) && ok;
+        const auto repainted = render(*device, renderer, sink,
+                                      styled({{"background-image", item.image},
+                                              {"background-size", item.size},
+                                              {"background-clip", "text"},
+                                              {"color", "transparent"}}),
+                                      true, true);
+        ok = matches_background_in_glyphs(repainted, coverage, background, item.name) && ok;
         ok = expect(count_non_background(background) > count_non_background(clipped),
                     "the clip removes the background outside the glyphs") &&
              ok;

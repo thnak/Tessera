@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
 // The isolated-layer sink seam (issue #227, docs/design/gpu/offscreen-layers.md section 5.2): the
-// default is "no layers" so every existing sink keeps painting groups flat; a wrapper that cannot
-// replay a layer per damage region says so; a recorder captures a layer as a push op plus a flag (a
+// default is "no layers" so every existing sink keeps painting groups flat; the damage
+// wrapper forwards it; a recorder captures a layer as a push op plus a flag (a
 // per-node record) or as push and pop ops (the subtree draw list), and a replay reproduces it.
 
 #include "tessera/testing/err_stream.hpp"
@@ -79,11 +79,19 @@ bool test_default_sink_has_no_layers() {
            expect(sink.log.empty(), "the default hooks are no-ops");
 }
 
-bool test_clipped_sink_reports_no_layers() {
+// The damage wrapper forwards the layer itself; only a blur, which reads past the damage, is cut.
+bool test_clipped_sink_forwards_layers_without_blur() {
     LayerSink target;
-    const ClippedPaintSink clipped(target, std::vector<Scissor>{});
-    return expect(!clipped.supports_layers(),
-                  "a damage-replay wrapper reports no layers even over a layer-capable target");
+    const std::vector<Scissor> regions{};
+    ClippedPaintSink clipped(target, regions);
+    LayerDraw blurred = kLayer;
+    (void)blurred.filter.push({});
+    clipped.push_layer(blurred);
+    clipped.pop_layer();
+    return expect(clipped.supports_layers(), "the damage wrapper forwards layer support") &&
+           expect((target.log == std::vector<std::string>{"push", "pop"}),
+                  "push and pop reach the target once") &&
+           expect(target.last.filter.empty(), "the blur is dropped under damage replay");
 }
 
 bool test_recorder_forwards_support_and_calls() {
@@ -148,7 +156,7 @@ bool test_record_without_layer_is_unchanged() {
 
 int main() {
     const bool ok =
-        test_default_sink_has_no_layers() && test_clipped_sink_reports_no_layers() &&
+        test_default_sink_has_no_layers() && test_clipped_sink_forwards_layers_without_blur() &&
         test_recorder_forwards_support_and_calls() && test_per_node_record_stores_push_and_flag() &&
         test_subtree_record_stores_explicit_pop() && test_record_without_layer_is_unchanged();
     if (!ok) {
