@@ -339,6 +339,11 @@ int main() {
                     "the metrics gauges track the held count and refusals")) {
             return 30;
         }
+        ActivityGuard transient = registry.acquire("export");
+        transient.release();
+        if (!expect(metric_named("app.activity.active") == 1, "a release lowers the held gauge")) {
+            return 35;
+        }
         if (!expect(registry.emit_diagnostic() == 1 &&
                         sink.records().back().message.find("capture=1") != std::string::npos,
                     "the diagnostic lists held reasons with counts")) {

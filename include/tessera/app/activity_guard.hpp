@@ -98,6 +98,12 @@ struct ActivityCore {
     std::atomic<std::uint64_t> refused{0};
     std::atomic<std::uint64_t> acquires{0};
     std::atomic<std::uint64_t> releases{0};
+    // The borrowed metrics registry a release publishes to; the registry's destructor clears it.
+    // `metered` spares an unmetered release the lock. Both gauge writers hold `mutex`, so an
+    // older total never overwrites a newer one.
+    std::atomic<bool> metered{false};
+    diagnostics::MetricsRegistry* metrics = nullptr;
+    std::size_t active_metric = 0;
 };
 } // namespace detail
 
@@ -138,7 +144,8 @@ public:
 
     // Drops the hold exactly once and leaves the guard inactive. Idempotent: a second call, a
     // call on a moved-from guard, and a call after the registry died all settle the same way.
-    // Any thread; lock-free except when this release frees the slot (the last holder).
+    // Any thread; lock-free except when this release frees the slot (the last holder) or the
+    // registry publishes metrics.
     void release() noexcept;
 
     [[nodiscard]] bool active() const noexcept {

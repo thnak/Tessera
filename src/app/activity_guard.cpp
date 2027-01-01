@@ -74,6 +74,9 @@ ActivityRegistry::ActivityRegistry(std::size_t capacity, diagnostics::Logger* lo
     if (metrics_ != nullptr) {
         active_gauge_metric_ = metrics_->add_gauge("app.activity.active");
         refused_metric_ = metrics_->add_counter("app.activity.refused");
+        core_->metrics = metrics_;
+        core_->active_metric = active_gauge_metric_;
+        core_->metered.store(true, std::memory_order_release);
         publish_gauges();
     }
 }
@@ -83,6 +86,7 @@ ActivityRegistry::~ActivityRegistry() {
     // `PressureRegistration`/`ProgressWatchdog` destructor shape). The core itself stays alive
     // through the guards' shared_ptrs; only the stamps are cleared here.
     const std::lock_guard<std::mutex> lock(core_->mutex);
+    core_->metrics = nullptr;
     for (std::size_t index = 0; index < core_->capacity; ++index) {
         core_->slots[index].id.store(0, std::memory_order_release);
         core_->slots[index].reason = {};
@@ -93,7 +97,10 @@ void ActivityRegistry::publish_gauges() noexcept {
     if (metrics_ == nullptr) {
         return;
     }
-    metrics_->set(active_gauge_metric_, core_->total.load(std::memory_order_relaxed));
+    {
+        const std::lock_guard<std::mutex> lock(core_->mutex);
+        metrics_->set(active_gauge_metric_, core_->total.load(std::memory_order_relaxed));
+    }
     publish_refused(metrics_, refused_metric_, core_->refused.load(std::memory_order_relaxed));
 }
 
@@ -185,6 +192,12 @@ void ActivityGuard::release() noexcept {
     // only lag the slot count by this one store, never lead it.
     core->total.fetch_sub(1, std::memory_order_relaxed);
     core->releases.fetch_add(1, std::memory_order_relaxed);
+    if (core->metered.load(std::memory_order_acquire)) {
+        const std::lock_guard<std::mutex> lock(core->mutex);
+        if (core->metrics != nullptr) {
+            core->metrics->set(core->active_metric, core->total.load(std::memory_order_relaxed));
+        }
+    }
 }
 
 std::size_t ActivityRegistry::held_slots() const noexcept {
