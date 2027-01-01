@@ -242,8 +242,8 @@ void title_padding(const tessera::ui::style::CompiledStyleSheet& sheet) {
     sink = {};
     (void)f.host->paint(sink, true);
     if (sink.tops.size() == 5) {
-        expect_near("list marker below padding-top: 10%", sink.tops[3], 80.0f);
-        expect_near("list text below padding-top: 10%", sink.tops[4], 80.0f);
+        expect_near("list text below padding-top: 10%", sink.tops[3], 80.0f);
+        expect_near("list marker below padding-top: 10%", sink.tops[4], 80.0f);
     } else {
         tessera::testing::err() << "calc_percent: " << sink.tops.size()
                                 << " runs with a list item\n";
