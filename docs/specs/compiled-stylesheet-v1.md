@@ -290,8 +290,8 @@ the per-file values are produced.
 - **`@font-feature-values`.** Retained beside `items` with the enclosing `@media` queries, not as an
   item kind: the alias table is a family/name lookup the cascade never orders, and two rules for one
   family combine (a repeated name keeps the later value). Like `@property` registrations it is not
-  serialized into a blob, so a blob-loaded sheet carries no alias table and a named
-  `font-variant-alternates` argument selects nothing there.
+  serialized into a blob (the static tables of section 12 carry both), so a blob-loaded sheet carries
+  no alias table and a named `font-variant-alternates` argument selects nothing there.
 - **`AppHost`.** `AppHost::register_embedded_stylesheets(std::span<const EmbeddedStylesheet>)` loads
   each blob with `load_stylesheet_blob` — no CSS parsing — and combines it with the host's
   constructor sheet, which keeps the lowest source order, in table order. It replaces the host's
@@ -443,9 +443,11 @@ same for both, and a table materializes into exactly the model a blob loads into
 - **Shape.** About twenty flat arrays, each element a trivially copyable struct: items, declarations,
   selector lists, complex selectors, compounds, classes, attributes, pseudos, combinators, media
   lists, queries and conditions, container queries and conditions, `@scope` regions, keyframe steps,
-  diagnostics and layer names (`include/tessera/ui/style/stylesheet/static_stylesheet.hpp`). A list is a
+  diagnostics, `@property` registrations, `@font-feature-values` blocks with their aliases, and layer
+  names (`include/tessera/ui/style/stylesheet/static_stylesheet.hpp`). A list is a
   `(begin, count)` range into one array, so a sheet is arrays and no pointers. `@scope`, `::part()`,
-  nested `:not()`/`:is()` lists, `@layer` order, `@container` and `@media` survive: the corpus test
+  nested `:not()`/`:is()` lists, `@layer` order, `@container` and `@media` survive, as do `@property`
+  and `@font-feature-values` (which the blob does not carry; section 10): the corpus test
   compares the materialized model with `prepare_stylesheet` field by field and byte for byte after
   `serialize_stylesheet`.
 - **Symbols, not strings.** A tag, id or class in a compound is a build-time symbol

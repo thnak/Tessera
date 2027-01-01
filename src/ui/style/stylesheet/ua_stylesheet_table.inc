@@ -588,6 +588,9 @@ inline constexpr std::array<tus::StaticItem, 45> kUaSheet_items = {{
     {0u, {0u, 0u}, 45, {172u, 28u}, 4294967295u, {0u, 0u}, {0u, 0u}, {0u, 0u}, -1, "", {0u, 0u}, false},
     {0u, {0u, 0u}, 46, {200u, 28u}, 4294967295u, {0u, 0u}, {0u, 0u}, {0u, 0u}, -1, "", {0u, 0u}, false},
 }};
+inline constexpr std::array<tus::StaticPropertyRegistration, 0> kUaSheet_property_registrations{};
+inline constexpr std::array<tus::StaticFontFeatureValues, 0> kUaSheet_font_feature_values{};
+inline constexpr std::array<tus::StaticFontFeatureAlias, 0> kUaSheet_font_feature_aliases{};
 inline constexpr tus::StaticStyleSheetView kUaSheetView = {
     15792377158544620726u,
     kUaSheet_layers,
@@ -612,6 +615,9 @@ inline constexpr tus::StaticStyleSheetView kUaSheetView = {
     kUaSheet_keywords,
     kUaSheet_colors,
     kUaSheet_aggregates,
+    kUaSheet_property_registrations,
+    kUaSheet_font_feature_values,
+    kUaSheet_font_feature_aliases,
 };
 inline constexpr std::array<tus::StaticSymbolEntry, 29> kUaSheet_symbols = {{
     {"Button", tus::Symbol{0xB3881A91u}},

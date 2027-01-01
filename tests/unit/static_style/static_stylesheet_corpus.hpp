@@ -43,6 +43,10 @@ a[href^='http'], [data-x~=y], [lang|=en], [title*=ab] { text-decoration: underli
 @starting-style { .anim { opacity: 0; } }
 .unknown { not-a-property: 1; color: red; }
 @page { margin: 1px; }
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 45deg; }
+@property --any { syntax: "*"; inherits: true; }
+@font-feature-values "Corpus Serif", Other { @stylistic { fancy: 1; } @styleset { pair: 2 4; } }
+@media (min-width: 600px) { @font-feature-values Wide { @swash { swirly: 3; } } }
 )css";
 
 } // namespace static_style_corpus

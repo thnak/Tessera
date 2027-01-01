@@ -138,6 +138,30 @@ struct StaticItem {
     bool starting_style = false;     // Rule: from an `@starting-style` block (issue #1313)
 };
 
+// One `@property` registration (issue #1307), in source order.
+struct StaticPropertyRegistration {
+    std::string_view name;
+    std::string_view syntax;
+    std::string_view initial_value;
+    std::uint64_t offset = 0;
+    bool universal = false;
+    bool inherits = false;
+    bool has_initial_value = false;
+};
+
+struct StaticFontFeatureAlias {
+    std::string_view name;
+    StaticRange values;    // into `refs`: feature indices
+    std::uint8_t kind = 0; // FontFeatureValuesKind
+};
+
+// One `@font-feature-values` block (issue #1031).
+struct StaticFontFeatureValues {
+    std::string_view family;
+    StaticRange media;   // into `refs`: indices into `media_lists`
+    StaticRange aliases; // into `font_feature_aliases`
+};
+
 // The whole sheet as spans over constexpr arrays. Trivially copyable; a generated header holds one
 // per sheet.
 struct StaticStyleSheetView {
@@ -165,6 +189,9 @@ struct StaticStyleSheetView {
     std::span<const std::string_view> keywords;
     std::span<const ColorRgba> colors;
     std::span<const StaticAggregate> aggregates;
+    std::span<const StaticPropertyRegistration> property_registrations;
+    std::span<const StaticFontFeatureValues> font_feature_values;
+    std::span<const StaticFontFeatureAlias> font_feature_aliases;
 };
 
 // One embedded sheet as the generated `<module>_style_tables.hpp` lists it.
@@ -199,6 +226,9 @@ struct FlatStyleSheet {
     std::vector<std::string_view> keywords;
     std::vector<ColorRgba> colors;
     std::vector<StaticAggregate> aggregates;
+    std::vector<StaticPropertyRegistration> property_registrations;
+    std::vector<StaticFontFeatureValues> font_feature_values;
+    std::vector<StaticFontFeatureAlias> font_feature_aliases;
     // The characters the entries above view. A deque never moves its elements, so the views stay
     // valid while the table is moved; the table is not copyable for the same reason.
     std::deque<std::string> text;
@@ -222,7 +252,8 @@ struct FlatStyleSheet {
 // What the engine resolves from a table: the prepared model, built without parsing a token, a
 // selector or a number, and without interning a name (the symbols are in the table). The result
 // equals `prepare_stylesheet` of the source up to the properties `PreparedStyleSheet` does not
-// serialize (`selector`, `offset`, `property_registrations`).
+// serialize (`selector`, `offset`). Unlike the blob it carries `@property` registrations and
+// `@font-feature-values` blocks.
 [[nodiscard]] PreparedStyleSheet materialize_static_stylesheet(const StaticStyleSheetView& view);
 
 // C++ source for the table of `flat` as `inline constexpr` arrays named with `identifier`, plus

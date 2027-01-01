@@ -177,6 +177,50 @@ bool same_item(const style::PreparedItem& a, const style::PreparedItem& b) {
     return false;
 }
 
+void test_tables_carry_property_and_font_feature_values() {
+    testing::note_case("tables_carry_property_and_font_feature_values");
+    const style::PreparedStyleSheet prepared = style::prepare_stylesheet(static_style_corpus::kCss);
+    const style::PreparedStyleSheet from_tables =
+        style::materialize_static_stylesheet(corpus::kCorpusView);
+
+    testing::expect(prepared.property_registrations.size() == 2, "the corpus registers properties");
+    testing::expect(from_tables.property_registrations.size() ==
+                        prepared.property_registrations.size(),
+                    "the tables carry every @property");
+    for (std::size_t i = 0; i < prepared.property_registrations.size() &&
+                            i < from_tables.property_registrations.size();
+         ++i) {
+        const auto& x = prepared.property_registrations[i];
+        const auto& y = from_tables.property_registrations[i];
+        testing::expect(x.name == y.name && x.syntax == y.syntax && x.universal == y.universal &&
+                            x.inherits == y.inherits &&
+                            x.has_initial_value == y.has_initial_value &&
+                            x.initial_value == y.initial_value && x.offset == y.offset,
+                        "a registration is the same");
+    }
+
+    testing::expect(prepared.font_feature_values.size() == 2, "the corpus names feature values");
+    testing::expect(from_tables.font_feature_values.size() == prepared.font_feature_values.size(),
+                    "the tables carry every @font-feature-values");
+    for (std::size_t i = 0;
+         i < prepared.font_feature_values.size() && i < from_tables.font_feature_values.size();
+         ++i) {
+        const auto& x = prepared.font_feature_values[i];
+        const auto& y = from_tables.font_feature_values[i];
+        bool same = x.family == y.family && x.media.size() == y.media.size() &&
+                    x.aliases.size() == y.aliases.size();
+        for (std::size_t j = 0; same && j < x.media.size(); ++j) {
+            same = same_media(x.media[j], y.media[j]);
+        }
+        for (std::size_t j = 0; same && j < x.aliases.size(); ++j) {
+            same = x.aliases[j].kind == y.aliases[j].kind &&
+                   x.aliases[j].name == y.aliases[j].name &&
+                   x.aliases[j].values == y.aliases[j].values;
+        }
+        testing::expect(same, "a feature values block is the same");
+    }
+}
+
 void test_tables_materialize_to_the_prepared_model() {
     testing::note_case("tables_materialize_to_the_prepared_model");
     const style::PreparedStyleSheet prepared = style::prepare_stylesheet(static_style_corpus::kCss);
@@ -295,6 +339,7 @@ void test_host_styles_from_tables() {
 } // namespace
 
 int main() {
+    test_tables_carry_property_and_font_feature_values();
     test_tables_materialize_to_the_prepared_model();
     test_typed_values_are_what_the_parser_produces();
     test_host_styles_from_tables();

@@ -8199,10 +8199,13 @@ struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::st
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticContainerQuery
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticDeclaration
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticDiagnostic
+struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticFontFeatureAlias
+struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticFontFeatureValues
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticItem
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticKeyframeStep
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticMediaCondition
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticMediaQuery
+struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticPropertyRegistration
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticPseudo
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticRange
 struct include/tessera/ui/style/stylesheet/static_stylesheet.hpp tessera::ui::style::StaticScope

@@ -186,6 +186,22 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
                literal(v.keyframes_name) + ", " + range(v.keyframe_steps) + ", " +
                boolean(v.starting_style) + "}";
     });
+    arr("tus::StaticPropertyRegistration", "property_registrations", flat.property_registrations,
+        [](const StaticPropertyRegistration& v) {
+            return "{" + literal(v.name) + ", " + literal(v.syntax) + ", " +
+                   literal(v.initial_value) + ", " + unsigned_text(v.offset) + ", " +
+                   boolean(v.universal) + ", " + boolean(v.inherits) + ", " +
+                   boolean(v.has_initial_value) + "}";
+        });
+    arr("tus::StaticFontFeatureValues", "font_feature_values", flat.font_feature_values,
+        [](const StaticFontFeatureValues& v) {
+            return "{" + literal(v.family) + ", " + range(v.media) + ", " + range(v.aliases) + "}";
+        });
+    arr("tus::StaticFontFeatureAlias", "font_feature_aliases", flat.font_feature_aliases,
+        [](const StaticFontFeatureAlias& v) {
+            return "{" + literal(v.name) + ", " + range(v.values) + ", " + unsigned_text(v.kind) +
+                   "}";
+        });
     const std::string id(identifier);
     out += "inline constexpr tus::StaticStyleSheetView k" + id + "View = {\n";
     out += "    " + unsigned_text(flat.source_hash) + ",\n";
@@ -210,7 +226,10 @@ std::string write_static_stylesheet_source(const FlatStyleSheet& flat,
                              "refs",
                              "keywords",
                              "colors",
-                             "aggregates"}) {
+                             "aggregates",
+                             "property_registrations",
+                             "font_feature_values",
+                             "font_feature_aliases"}) {
         out += "    k" + id + "_" + name + ",\n";
     }
     out += "};\n";

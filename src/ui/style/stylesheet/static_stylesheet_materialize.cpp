@@ -46,6 +46,17 @@ public:
         for (const StaticItem& item : view_.items) {
             prepared.items.push_back(item_of(item));
         }
+        prepared.property_registrations.reserve(view_.property_registrations.size());
+        for (const StaticPropertyRegistration& row : view_.property_registrations) {
+            prepared.property_registrations.push_back(PropertyRegistration{
+                std::string(row.name), std::string(row.syntax), row.universal, row.inherits,
+                row.has_initial_value, std::string(row.initial_value),
+                static_cast<std::size_t>(row.offset)});
+        }
+        prepared.font_feature_values.reserve(view_.font_feature_values.size());
+        for (const StaticFontFeatureValues& row : view_.font_feature_values) {
+            prepared.font_feature_values.push_back(font_feature_values_of(row));
+        }
         return prepared;
     }
 
@@ -138,6 +149,21 @@ private:
                                    static_cast<ContainerOp>(condition.op), condition.value});
         }
         return query;
+    }
+
+    FontFeatureValuesBlock font_feature_values_of(const StaticFontFeatureValues& row) const {
+        FontFeatureValuesBlock block;
+        block.family = std::string(row.family);
+        for (const std::uint32_t index : slice(view_.refs, row.media)) {
+            block.media.push_back(media_list(index));
+        }
+        for (const StaticFontFeatureAlias& alias : slice(view_.font_feature_aliases, row.aliases)) {
+            const auto values = slice(view_.refs, alias.values);
+            block.aliases.push_back(FontFeatureValueAlias{
+                static_cast<FontFeatureValuesKind>(alias.kind), std::string(alias.name),
+                std::vector<std::uint32_t>(values.begin(), values.end())});
+        }
+        return block;
     }
 
     PreparedItem item_of(const StaticItem& row) const {

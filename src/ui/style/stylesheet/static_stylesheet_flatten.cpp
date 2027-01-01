@@ -44,6 +44,15 @@ public:
         for (const PreparedItem& item : prepared.items) {
             out_.items.push_back(flatten_item(item));
         }
+        for (const PropertyRegistration& registration : prepared.property_registrations) {
+            out_.property_registrations.push_back(StaticPropertyRegistration{
+                keep(registration.name), keep(registration.syntax),
+                keep(registration.initial_value), registration.offset, registration.universal,
+                registration.inherits, registration.has_initial_value});
+        }
+        for (const FontFeatureValuesBlock& block : prepared.font_feature_values) {
+            flatten_font_feature_values(block);
+        }
         out_.symbol_names.assign(names_.begin(), names_.end());
     }
 
@@ -197,6 +206,23 @@ private:
         return static_cast<std::uint32_t>(out_.container_queries.size() - 1);
     }
 
+    void flatten_font_feature_values(const FontFeatureValuesBlock& block) {
+        StaticFontFeatureValues row;
+        row.family = keep(block.family);
+        std::vector<std::uint32_t> media;
+        for (const MediaQueryList& list : block.media) {
+            media.push_back(media_list(list));
+        }
+        row.media = refs_of(media);
+        row.aliases.begin = static_cast<std::uint32_t>(out_.font_feature_aliases.size());
+        for (const FontFeatureValueAlias& alias : block.aliases) {
+            out_.font_feature_aliases.push_back(StaticFontFeatureAlias{
+                keep(alias.name), refs_of(alias.values), static_cast<std::uint8_t>(alias.kind)});
+        }
+        row.aliases.count = static_cast<std::uint32_t>(block.aliases.size());
+        out_.font_feature_values.push_back(row);
+    }
+
     StaticItem flatten_item(const PreparedItem& item) {
         StaticItem row;
         row.kind = static_cast<std::uint8_t>(item.kind);
@@ -308,6 +334,9 @@ StaticStyleSheetView FlatStyleSheet::view() const {
     result.keywords = keywords;
     result.colors = colors;
     result.aggregates = aggregates;
+    result.property_registrations = property_registrations;
+    result.font_feature_values = font_feature_values;
+    result.font_feature_aliases = font_feature_aliases;
     return result;
 }
 
