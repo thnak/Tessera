@@ -21,4 +21,13 @@ void handle_developer_files(const ir::IrModule& module, const std::filesystem::p
                             const std::vector<std::string>& package_roots, bool check_only,
                             bool verbose, Outcome& outcome);
 
+// `--developer-unit` (gap V-23): writes the translation unit that compiles the developer classes
+// the build does not list yet. `compiled_sources` is the file of `--compiled-sources`, one path per
+// line. With no developer directory the classes are in `output_dir` and the amalgamation already
+// includes them, so the unit is empty.
+void write_developer_unit(const ir::IrModule& module, const std::filesystem::path& developer_dir,
+                          const std::vector<std::string>& package_roots,
+                          const std::filesystem::path& unit,
+                          const std::filesystem::path& compiled_sources, Outcome& outcome);
+
 } // namespace tessera::compiler::codegen::cli::detail

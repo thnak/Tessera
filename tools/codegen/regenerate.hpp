@@ -138,6 +138,12 @@ struct Options {
     // compiler as a custom command then has one fixed source path to compile without knowing the
     // import graph at configure time (issue #1846, tessera_add_app).
     std::string amalgamate_path;
+    // --developer-unit FILE with --compiled-sources LIST: write a second translation unit that
+    // includes each developer `<Component>.cpp` of `dev_dir` that LIST (one path per line, the
+    // sources the build already compiles) does not name. A class scaffolded by this run is then
+    // compiled by this same build, and a listed one is never compiled twice (gap V-23).
+    std::string developer_unit_path;
+    std::string compiled_sources_path;
     // --remarks[=PASS]: also report what the optimize passes decided (ADR-097 section 4), as
     // `remark` records of the diagnostics document and lines on the console. `remarks_pass`
     // limits them to one pass; empty means all.

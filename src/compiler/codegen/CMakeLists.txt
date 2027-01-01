@@ -3491,6 +3491,7 @@ if (TESSERA_BUILD_TESTS)
         # not move) and one real negative compile whose diagnostics must name TSX lines, not lines
         # of the generated base. Kept in its own file so this list stays readable.
         include(${CMAKE_CURRENT_SOURCE_DIR}/line_map_tests.cmake)
+        include(${CMAKE_CURRENT_SOURCE_DIR}/app_helper_tests.cmake)
 
         # ADR-103: object-literal record props on a component reference (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)

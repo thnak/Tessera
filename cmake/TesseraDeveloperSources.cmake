@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+#
+# The list of C++ sources a generated target already compiles, which tessera_codegen compares with
+# the developer directory (--compiled-sources, gap V-23). Included by TesseraApp.cmake.
+
+include_guard(GLOBAL)
+
+# Appends the C++ sources of `target` and of every target it links to the global property
+# `property`.
+function(_tessera_collect_sources target property)
+    get_target_property(_alias "${target}" ALIASED_TARGET)
+    if (_alias)
+        set(target "${_alias}")
+    endif ()
+    get_property(_seen GLOBAL PROPERTY ${property}_seen)
+    if (target IN_LIST _seen)
+        return ()
+    endif ()
+    set_property(GLOBAL APPEND PROPERTY ${property}_seen "${target}")
+    get_target_property(_imported "${target}" IMPORTED)
+    if (_imported)
+        return ()
+    endif ()
+    get_target_property(_base "${target}" SOURCE_DIR)
+    foreach (_kind IN ITEMS SOURCES INTERFACE_SOURCES)
+        get_target_property(_sources "${target}" ${_kind})
+        if (NOT _sources)
+            continue ()
+        endif ()
+        foreach (_source IN LISTS _sources)
+            if (_source MATCHES "^\\$<TARGET_OBJECTS:([^<>]+)>$")
+                set(_object "${CMAKE_MATCH_1}")
+                if (TARGET "${_object}")
+                    _tessera_collect_sources("${_object}" ${property})
+                endif ()
+                continue ()
+            endif ()
+            # A conditional source counts as listed: compiling it here too could define it twice.
+            if (_source MATCHES ">:([^<>]+)>+$")
+                set(_source "${CMAKE_MATCH_1}")
+            endif ()
+            if (_source MATCHES "\\.(cpp|cc|cxx)$")
+                get_filename_component(_absolute "${_source}" ABSOLUTE BASE_DIR "${_base}")
+                set_property(GLOBAL APPEND PROPERTY ${property} "${_absolute}")
+            endif ()
+        endforeach ()
+    endforeach ()
+    get_target_property(_links "${target}" LINK_LIBRARIES)
+    get_target_property(_interface "${target}" INTERFACE_LINK_LIBRARIES)
+    foreach (_link IN LISTS _links _interface)
+        if (TARGET "${_link}")
+            _tessera_collect_sources("${_link}" ${property})
+        endif ()
+    endforeach ()
+endfunction()
+
+# Writes the list file, only when it changes, so that an unchanged list reruns nothing.
+function(_tessera_write_compiled_sources target output)
+    string(SHA256 _key "${output}")
+    set(_property "TESSERA_SOURCES_${_key}")
+    set_property(GLOBAL PROPERTY ${_property} "")
+    set_property(GLOBAL PROPERTY ${_property}_seen "")
+    _tessera_collect_sources("${target}" ${_property})
+    get_property(_sources GLOBAL PROPERTY ${_property})
+    list(REMOVE_DUPLICATES _sources)
+    list(SORT _sources)
+    list(JOIN _sources "\n" _text)
+    string(APPEND _text "\n")
+    set(_previous "")
+    if (EXISTS "${output}")
+        file(READ "${output}" _previous)
+    endif ()
+    if (NOT _previous STREQUAL _text)
+        file(WRITE "${output}" "${_text}")
+    endif ()
+endfunction()
+
+# Writes the list at the end of the calling directory, after its target_sources() and
+# target_link_libraries() calls.
+function(_tessera_defer_compiled_sources target output)
+    cmake_language(EVAL CODE
+        "cmake_language(DEFER CALL _tessera_write_compiled_sources [[${target}]] [[${output}]])")
+endfunction()

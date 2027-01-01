@@ -25,6 +25,7 @@ using detail::handle_developer_files;
 using detail::ir_diagnostic_text;
 using detail::safe_file_name;
 using detail::SourceFile;
+using detail::write_developer_unit;
 
 void report_diagnostic(Outcome& outcome, std::string_view path, const jsx::Diagnostic& diagnostic) {
     report(outcome, diagnostic.severity == jsx::Severity::Error, diagnostic_text(path, diagnostic),
@@ -267,6 +268,11 @@ void write_generated_files(const Options& options, const ProjectIdentity& identi
         if (options.verbose) {
             report(outcome, false, amalgamation.string() + ": written");
         }
+    }
+    if (outcome.exit_code == 0 && !options.developer_unit_path.empty() && !options.check_only &&
+        !options.dry_run) {
+        write_developer_unit(module, options.dev_dir, package_roots, options.developer_unit_path,
+                             options.compiled_sources_path, outcome);
     }
     if (drift) {
         outcome.exit_code = 1;

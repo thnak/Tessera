@@ -157,8 +157,29 @@ TSX/CSS/locales/services/JSON under `ui/`, `src/`, `locales/` and the bundled pa
 imported TSX or stylesheet reruns codegen. Developer classes are scaffolded once into `DEV_DIR` and
 never rewritten (ADR-040).
 
-The bundled `tessera-ui` package is staged into `<root>/packages` only when the project's
-`tessera.json` declares `packages`, mirroring the `tessera new` templates.
+**Developer sources.** The build that scaffolds a class also compiles it. A second fixed-name unit,
+`<gen>/<ident>_developer.cpp` (`--developer-unit`), includes every `DEV_DIR/<Component>.cpp` that
+neither the target nor a target it links lists as a source (`--compiled-sources`). So
+`SOURCES src/App.cpp`, a `file(GLOB ... CONFIGURE_DEPENDS)` of `DEV_DIR`, `target_sources()` in the
+same directory and listing nothing all work, and no class is compiled twice. A developer class that
+is compiled by a target this one does not link must not sit in `DEV_DIR`. A conditional source
+(`$<...:file.cpp>`) counts as listed.
+
+**Bundled components.** When the project's `tessera.json` declares `packages`, `tessera-ui` is copied
+into `<root>/packages` and kept current at every configure. `<root>/packages/tessera-ui.stage` records
+what was copied (a hash per file, line endings ignored); commit it with `packages/`.
+
+| File in `<root>/packages/tessera-ui` | On update |
+|---|---|
+| untouched | replaced by the bundled one, or removed when the bundle dropped it |
+| new in the bundle | added |
+| edited | kept; a warning names it when the bundled one differs from what was copied |
+| deleted | stays deleted |
+| added by you | left alone |
+
+To take a bundled file back, delete it and its line in the record; to take all of them, delete
+`packages/tessera-ui`. A copy made before the record existed is not overwritten where it differs,
+because an edit cannot be told from an old version: delete the directory once to start recording.
 
 ## 4. vcpkg overlay port
 

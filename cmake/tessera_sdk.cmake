@@ -423,6 +423,8 @@ install(FILES
     "${PROJECT_SOURCE_DIR}/cmake/TesseraApp.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAssets.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraGlyphs.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/TesseraPackages.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/TesseraDeveloperSources.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/tessera_app_variant.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/TesseraAddOns.cmake"
     "${PROJECT_SOURCE_DIR}/cmake/embed_assets.cmake"

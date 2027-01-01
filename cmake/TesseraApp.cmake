@@ -20,12 +20,16 @@
 # generated base headers and generated/scaffolded `.cpp` files are discovered by the compiler at
 # build time, and adding a component to TSX only needs that file to be passed (or be imported by
 # the entry). Developer classes in DEV_DIR (default <root>/src) are written once by the generator,
-# never rewritten, and their `.cpp` files are supplied through SOURCES by the project.
+# never rewritten. Their `.cpp` files may be listed in SOURCES (or in a linked target); any that is
+# not listed is compiled through a second fixed-name unit, so the build that scaffolds a class also
+# links it.
 
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAssets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraGlyphs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraPackages.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/TesseraDeveloperSources.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/TesseraAddOns.cmake" OPTIONAL)
 # The generated-component precompiled header (issue #1893); installed next to this file in the SDK.
 include("${CMAKE_CURRENT_LIST_DIR}/tessera_component_pch.cmake")
@@ -90,7 +94,8 @@ function(_tessera_default_packages out)
 endfunction()
 
 # Package roots are project-relative (`tessera.json` packages[].root = packages/tessera-ui), so the
-# bundled tessera-ui is staged beside the project's sources when missing. Never overwrites.
+# bundled tessera-ui is staged beside the project's sources and kept current. A file the project
+# edited is never overwritten (TesseraPackages.cmake).
 function(_tessera_stage_packages root packages_dir)
     if (packages_dir STREQUAL "" OR NOT EXISTS "${packages_dir}/tessera-ui")
         return()
@@ -106,9 +111,7 @@ function(_tessera_stage_packages root packages_dir)
     if (_error OR _entry STREQUAL "null")
         return()
     endif ()
-    if (NOT EXISTS "${root}/packages/tessera-ui")
-        file(COPY "${packages_dir}/tessera-ui" DESTINATION "${root}/packages")
-    endif ()
+    tessera_sync_bundled_ui("${root}" "${packages_dir}")
 endfunction()
 
 function(_tessera_abs out value base)
@@ -121,15 +124,24 @@ function(_tessera_abs out value base)
 endfunction()
 
 # The codegen custom command shared by both helpers. Sets <amalgamation_var> to the fixed-name
-# translation unit that the target compiles, and <stamp_var> to the rule's declared OUTPUT. When
+# translation unit that the target compiles, <developer_var> to the unit of the developer classes
+# it does not list, and <stamp_var> to the rule's declared OUTPUT. When
 # `variant_manifest` is non-empty, also reports used hooks (`--used-hooks`) and merges them into
 # that app variant manifest (issue #1559).
 function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_inputs
-                                variant_manifest amalgamation_var stamp_var)
+                                variant_manifest amalgamation_var developer_var stamp_var)
     _tessera_codegen_tool(_tool)
     string(MAKE_C_IDENTIFIER "${target}" _ident)
+    # TESSERA_CODEGEN_EXECUTABLE is a path, which $<TARGET_FILE:> does not accept.
+    set(_tool_file "${_tool}")
+    if (TARGET "${_tool}")
+        set(_tool_file "$<TARGET_FILE:${_tool}>")
+    endif ()
     set(_amalgamation "${gen}/${_ident}_generated.cpp")
     set(_stamp "${gen}/${_ident}_codegen.stamp")
+    set(_developer_unit "${gen}/${_ident}_developer.cpp")
+    set(_compiled_sources "${gen}/${_ident}_compiled_sources.txt")
+    _tessera_defer_compiled_sources("${target}" "${_compiled_sources}")
     set(_used_hooks_flag "")
     set(_variant_command "")
     set(_variant_outputs "")
@@ -149,8 +161,8 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
     endif ()
     set(_tsx_abs "")
     foreach (_tsx IN LISTS tsx_inputs)
-        _tessera_abs(_tsx_abs "${_tsx}" "${root}")
-        list(APPEND _tsx_abs "${_tsx_abs}")
+        _tessera_abs(_one "${_tsx}" "${root}")
+        list(APPEND _tsx_abs "${_one}")
     endforeach ()
     if (NOT _tsx_abs)
         message(FATAL_ERROR
@@ -164,6 +176,10 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         "${root}/ui/*.tsx" "${root}/ui/*.ts" "${root}/ui/*.css" "${root}/ui/*.json"
         "${root}/locales/*.json" "${root}/tessera.json"
         "${root}/src/*.hpp" "${root}/src/*.h")
+    # The project's own package copies are what the compiler reads.
+    file(GLOB_RECURSE _staged_inputs CONFIGURE_DEPENDS
+        "${root}/packages/*.tsx" "${root}/packages/*.css" "${root}/packages/*.json")
+    list(APPEND _inputs ${_staged_inputs})
     if (EXISTS "${packages_dir}/tessera-ui")
         file(GLOB_RECURSE _package_inputs CONFIGURE_DEPENDS
             "${packages_dir}/tessera-ui/*.tsx" "${packages_dir}/tessera-ui/*.css"
@@ -184,17 +200,19 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
     # created by the first run joins the list at the next configure; the first build is ordered by
     # the stamp below, which is enough for it.
     file(GLOB_RECURSE _generated CONFIGURE_DEPENDS "${gen}/*")
-    list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" ${_addon_outputs}
+    list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" "${_developer_unit}"
+        "${_compiled_sources}" ${_addon_outputs}
         ${_variant_outputs} ${_variant_byproducts})
 
     add_custom_command(
         OUTPUT "${_stamp}"
-        BYPRODUCTS "${_amalgamation}" ${_generated} ${_addon_outputs}
+        BYPRODUCTS "${_amalgamation}" "${_developer_unit}" ${_generated} ${_addon_outputs}
             ${_variant_outputs} ${_variant_byproducts}
         COMMAND ${CMAKE_COMMAND} -E make_directory "${gen}"
-        COMMAND $<TARGET_FILE:${_tool}> --write --out "${gen}" --namespace "${ns}"
+        COMMAND "${_tool_file}" --write --out "${gen}" --namespace "${ns}"
                 --root "${root}" --dev-dir "${dev_dir}"
-                --amalgamate "${_amalgamation}" ${_used_hooks_flag} ${_tsx_abs}
+                --amalgamate "${_amalgamation}" --developer-unit "${_developer_unit}"
+                --compiled-sources "${_compiled_sources}" ${_used_hooks_flag} ${_tsx_abs}
         ${_variant_command}
         # Touch only the stamp, the declared OUTPUT: the rule must run when an input changes, and
         # restat then prunes everything downstream that did not change. The generated files follow
@@ -202,11 +220,12 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         # amalgamation untouched and no compile follows (previously the unconditional touch of the
         # amalgamation forced every project source to recompile).
         COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
-        DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs}
+        DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs} "${_compiled_sources}"
         WORKING_DIRECTORY "${root}"
         COMMENT "Generating ${target} from TSX"
         VERBATIM)
     set(${amalgamation_var} "${_amalgamation}" PARENT_SCOPE)
+    set(${developer_var} "${_developer_unit}" PARENT_SCOPE)
     set(${stamp_var} "${_stamp}" PARENT_SCOPE)
 endfunction()
 
@@ -271,10 +290,11 @@ function(tessera_add_app target)
         set(_variant_manifest "${CMAKE_CURRENT_BINARY_DIR}/tessera-variant.json")
     endif ()
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${_tsx}" "${_variant_manifest}" _amalgamation _codegen_stamp)
+        "${_packages}" "${_tsx}" "${_variant_manifest}" _amalgamation _developer_unit
+        _codegen_stamp)
 
     set(_sources ${ARG_SOURCES})
-    add_executable(${target} ${_sources} "${_amalgamation}")
+    add_executable(${target} ${_sources} "${_amalgamation}" "${_developer_unit}")
     # Order-only: every project source must compile after the compiler has run, but an unchanged
     # generated header must not force a recompile. The headers' producers are registered as
     # byproducts of the rule, and the include scanner rebuilds exactly the sources that include a
@@ -354,9 +374,9 @@ function(tessera_add_component_library target)
     endif ()
     _tessera_stage_packages("${_root}" "${_packages}")
     _tessera_codegen_rule(${target} "${_root}" "${_gen}" "${_namespace}" "${_dev}"
-        "${_packages}" "${ARG_TSX}" "" _amalgamation _codegen_stamp)
+        "${_packages}" "${ARG_TSX}" "" _amalgamation _developer_unit _codegen_stamp)
 
-    add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}")
+    add_library(${target} STATIC ${ARG_SOURCES} "${_amalgamation}" "${_developer_unit}")
     # Same order-only rule as tessera_add_app (issue #1893).
     add_custom_target(${target}_codegen DEPENDS "${_codegen_stamp}")
     add_dependencies(${target} ${target}_codegen)

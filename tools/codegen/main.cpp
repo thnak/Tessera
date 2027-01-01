@@ -109,6 +109,10 @@ constexpr std::string_view kUsage =
     "  --amalgamate FILE after a successful write, write a C++ translation unit that includes\n"
     "                    every generated and scaffolded .cpp of this run in --out; a custom\n"
     "                    command compiles that one fixed source path (issue #1846)\n"
+    "  --developer-unit FILE, --compiled-sources LIST\n"
+    "                    write FILE, a translation unit that includes each developer .cpp of\n"
+    "                    --dev-dir that LIST (one source path per line) does not name, so a class\n"
+    "                    scaffolded by this run is compiled by the same build\n"
     "  --namespace NAME  C++ namespace / IR module name (default: first file stem)\n"
     "  --salt SALT       id salt, overriding `app.namespace` of tessera.json (found at --root or\n"
     "                    above the first input); with a salt every node gets a numeric uiId\n"
@@ -225,6 +229,7 @@ int main(int argc, char** argv) {
                    arg == "--style-coverage" || arg == "--catalog" || arg == "--dev-dir" ||
                    arg == "--coverage-css" || arg == "--list-outputs" || arg == "--used-hooks" ||
                    arg == "--amalgamate" || arg == "--import-i18next" || arg == "--ns" ||
+                   arg == "--developer-unit" || arg == "--compiled-sources" ||
                    arg == "--catalog-out" || arg == "--asset-manifest") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
@@ -255,6 +260,10 @@ int main(int argc, char** argv) {
                 options.used_hooks_path = value;
             } else if (arg == "--amalgamate") {
                 options.amalgamate_path = value;
+            } else if (arg == "--developer-unit") {
+                options.developer_unit_path = value;
+            } else if (arg == "--compiled-sources") {
+                options.compiled_sources_path = value;
             } else if (arg == "--catalog") {
                 options.catalog_path = value;
             } else if (arg == "--import-i18next") {
