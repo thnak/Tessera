@@ -50,10 +50,10 @@ struct StyleBridgeResult {
 //
 // Transitions need a "before" style, so the bridge keeps one snapshot per node that declares a
 // transition, and per node under one that transitions `color` (inherited color fades with it,
-// animation-v1 section 1.1). Snapshots exist only for those nodes, which keeps a large static tree from paying a
-// full `ComputedStyle` per node; the trade-off is recorded in animation-runtime/ section 9: a
-// transition declaration that appears in the *same* style change as the property change has no
-// baseline and therefore starts on the next change instead of that one.
+// animation-v1 section 1.1). Snapshots exist only for those nodes, which keeps a large static tree
+// from paying a full `ComputedStyle` per node; the trade-off is recorded in animation-runtime/
+// section 9: a transition declaration that appears in the *same* style change as the property
+// change has no baseline and therefore starts on the next change instead of that one.
 //
 // The sync is change-driven, one walk per style stage, so it never runs on a paint-only frame.
 class StyleBridge {
