@@ -379,6 +379,8 @@ bool scale_path_shapes_rule() {
     path::PathShape shape = triangle_path();
     shape.paint.stroke = path::StrokeStyle{path::Rgba8{9, 9, 9, 255}, 2.0f, path::LineCap::round,
                                            path::LineJoin::miter, 4.0f};
+    shape.paint.stroke->dash = {6.0f, 3.0f};
+    shape.paint.stroke->dash_offset = 1.5f;
     const auto scaled = path::scale_path_shapes(std::span<const path::PathShape>(&shape, 1), 2.0f);
     bool ok = expect(scaled.size() == 1, "scaled copy is produced for scale != 1");
     if (scaled.size() == 1) {
@@ -398,6 +400,10 @@ bool scale_path_shapes_rule() {
         }
         ok = expect(scaled[0].paint.stroke.has_value() && scaled[0].paint.stroke->width == 4.0f,
                     "stroke width scales with the geometry") &&
+             ok;
+        ok = expect(scaled[0].paint.stroke->dash == std::vector<float>{12.0f, 6.0f} &&
+                        scaled[0].paint.stroke->dash_offset == 3.0f,
+                    "dash lengths and offset scale with the geometry") &&
              ok;
     }
     ok = expect(path::scale_path_shapes(std::span<const path::PathShape>(&shape, 1), 1.0f).empty(),

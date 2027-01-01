@@ -7,6 +7,7 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/stylesheet/prepared_stylesheet.hpp"
 #include "window_image.hpp"
 #include "window_internal.hpp"
@@ -47,7 +48,29 @@ rhi::Extent2D physical_extent(const CaptureOptions& options) {
 namespace {
 
 using Grab = std::function<CapturedFrame()>;
-using Drive = std::function<void(AppHost&, const Grab&)>;
+
+// One frame of the rig: the behaviors' clock first, then the host, in a window's order.
+class Frames {
+public:
+    Frames(AppHost& host, CaptureBinding* behaviors)
+        : host_(host),
+          behaviors_(behaviors) {}
+
+    void step(double dt, double alpha = 0.0) {
+        now_s_ += dt;
+        if (behaviors_ != nullptr) {
+            behaviors_->frame_tick(now_s_);
+        }
+        (void)host_.begin_frame(dt, alpha);
+    }
+
+private:
+    AppHost& host_;
+    CaptureBinding* behaviors_;
+    double now_s_ = 0.0;
+};
+
+using Drive = std::function<void(AppHost&, Frames&, const Grab&)>;
 
 // The sheet as handed to the capture: frozen when compiled, re-resolvable when prepared (issue
 // #1251). The public overloads funnel into this one shape so the rig below is written once.
@@ -109,6 +132,12 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
     if (options.configure_host) {
         options.configure_host(host);
     }
+    // After `configure_host`, where an app mounts; before the first frame, as a window binds
+    // before its first. Declared after the host so it detaches first.
+    std::unique_ptr<CaptureBinding> behaviors;
+    if (options.bind_behaviors) {
+        behaviors = options.bind_behaviors(host);
+    }
     if (options.lend_device) {
         // The lent rasterizer shares the vector stack's ThorVG bytes when the stack drew one;
         // otherwise the capture makes its own. Either way the capture stays on the CPU
@@ -156,42 +185,50 @@ bool run_capture(ui::Node& root, CaptureSheet sheet, const CaptureOptions& optio
         readback->read(frame.rgba.data(), frame.rgba.size());
         return frame;
     };
-    drive(host, grab);
+    Frames frames(host, behaviors.get());
+    drive(host, frames, grab);
+    behaviors.reset();
+    if (options.before_teardown) {
+        options.before_teardown(host);
+    }
     return true;
 }
 
 // The one-frame drive behind every `capture_frame` overload: run three frames (layout, then the
 // `prepare` change applied, then one settle frame), run any requested advance in 60 Hz steps as a
-// real loop would, and grab. The sheet arrives as the variant the overloads selected.
+// real loop would, settle what is still queued (at most `kCaptureSettleFrames`), and grab. The
+// sheet arrives as the variant the overloads selected.
 std::optional<CapturedFrame> capture_one(ui::Node& root, CaptureSheet sheet,
                                          const CaptureOptions& options,
                                          const std::function<void()>& prepare) {
     std::optional<CapturedFrame> result;
-    const bool ran =
-        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
+    const bool ran = run_capture(
+        root, std::move(sheet), options, [&](AppHost&, Frames& frames, const Grab& grab) {
             // First frame lays the scene out so `prepare` can hit-test or change state; the second
             // frame applies that state (scheduler flush, style, layout); the third settles what the
             // second queued - a deferred handler update lands its child prop writes on the next
             // flush, and those writes restyle in the frame after - before the captured paint. A
             // real loop runs all three before anything is presented.
-            (void)host.begin_frame(0.0);
+            frames.step(0.0);
             if (prepare) {
                 prepare();
             }
-            (void)host.begin_frame(0.0, 1.0);
-            (void)host.begin_frame(0.0, 1.0);
+            frames.step(0.0, 1.0);
+            frames.step(0.0, 1.0);
             // A real loop runs animations in 60 Hz frames; one frame as long as the whole advance
             // would not show what a window shows, so the advance is cut into frames of that size.
             double remaining = options.advance_seconds;
             while (remaining > 1e-9) {
                 const double step = std::min(remaining, 1.0 / 60.0);
-                (void)host.begin_frame(step, 1.0);
+                frames.step(step, 1.0);
                 remaining -= step;
             }
-            result = grab();
-            if (options.before_teardown) {
-                options.before_teardown(host);
+            for (int settle = 0; settle < kCaptureSettleFrames && options.scheduler != nullptr &&
+                                 options.scheduler->pending();
+                 ++settle) {
+                frames.step(0.0, 1.0);
             }
+            result = grab();
         });
     return ran ? result : std::nullopt;
 }
@@ -208,21 +245,18 @@ capture_many(ui::Node& root, CaptureSheet sheet, const CaptureOptions& options,
     }
     std::uint32_t produced = 0;
     const bool ran =
-        run_capture(root, std::move(sheet), options, [&](AppHost& host, const Grab& grab) {
-            (void)host.begin_frame(0.0); // lays the scene out so `before_frame` can hit-test
+        run_capture(root, std::move(sheet), options, [&](AppHost&, Frames& rig, const Grab& grab) {
+            rig.step(0.0); // lays the scene out so `before_frame` can hit-test
             for (std::uint32_t index = 0; index < frames; ++index) {
                 if (before_frame) {
                     before_frame(index);
                 }
-                (void)host.begin_frame(frame_seconds, 1.0);
+                rig.step(frame_seconds, 1.0);
                 const CapturedFrame frame = grab();
                 if (on_frame) {
                     on_frame(frame);
                 }
                 ++produced;
-            }
-            if (options.before_teardown) {
-                options.before_teardown(host);
             }
         });
     return ran ? std::optional<std::uint32_t>(produced) : std::nullopt;

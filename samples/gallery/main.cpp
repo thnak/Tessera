@@ -47,7 +47,6 @@
 //   initial state
 
 #include "args.hpp"
-#include "capture_behaviors.hpp"
 #include "capture_state.hpp"
 #include "charts_host.hpp"
 #include "form_module.hpp"
@@ -59,6 +58,7 @@
 #include "stb_image_write.h"
 #include "tessera/app/behavior_host.hpp"
 #include "tessera/app/bench_report.hpp"
+#include "tessera/app/capture_behaviors.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/cutout.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -183,15 +183,11 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     options.image_assets = &image_bundle;
     tessera::app::AppHost* chart_host = nullptr;
     using Page = std::remove_cvref_t<decltype(scene.page)>;
-    std::unique_ptr<gallery::CaptureBehaviors<Page>> behaviors;
     options.configure_host = [&](tessera::app::AppHost& host) {
         chart_host = &host;
         configure(host, resources, args);
         // An overlay page (wavec) mounts over the host's overlay layer; other pages ignore it.
         scene.mount_overlays(host.overlays());
-        if constexpr (gallery::kMeasuresItself<Page>) {
-            behaviors = std::make_unique<gallery::CaptureBehaviors<Page>>(host, scene.page);
-        }
     };
     options.lend_device =
         [&]([[maybe_unused]] tessera::rendering::rhi::Device& device,
@@ -210,7 +206,6 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
             }
         };
     options.before_teardown = [&](tessera::app::AppHost& host) {
-        behaviors.reset();
         scene.unmount_overlays();
         if (charts != nullptr) {
             (void)host.remove_node_paint_hook(*charts->paint_hook());
@@ -219,6 +214,12 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
             charts.reset();
         }
     };
+    // Only the pages whose components measure themselves bind behaviors; the others are captured
+    // without them, so their goldens do not depend on it.
+    if constexpr (std::is_same_v<Page, gallery::LayoutPage> ||
+                  std::is_same_v<Page, gallery::NavigationPage>) {
+        tessera::app::capture_behaviors(options, scene.page);
+    }
     options.advance_seconds = static_cast<double>(args.advance_ms) / 1000.0;
     // The sheet is compiled before the host sees the scripted device, so its hinge is given here.
     const tessera::ui::style::MediaContext media =

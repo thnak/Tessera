@@ -17,6 +17,11 @@ std::vector<PathShape> scale_path_shapes(std::span<const PathShape> shapes, floa
         }
         if (shape.paint.stroke.has_value()) {
             shape.paint.stroke->width *= scale;
+            // Dash lengths and phase are in the same user units as the geometry.
+            for (float& length : shape.paint.stroke->dash) {
+                length *= scale;
+            }
+            shape.paint.stroke->dash_offset *= scale;
         }
         // The gradient transform maps gradient space to document coordinates, so scaling the
         // document scales every coefficient of its 2x3 affine (the gradient-space coordinates

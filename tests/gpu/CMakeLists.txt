@@ -2378,6 +2378,37 @@ if (TARGET tessera_app_window)
         tessera_path)
     add_test(NAME app_window_vector COMMAND app_window_vector_tests)
 
+    # Behaviors on the capture path (gap V-26): a CLI-generated page with `useElementSize` and an
+    # `onScroll` route. Host-only, like every fixture the target-built code generator produces.
+    if (NOT CMAKE_CROSSCOMPILING AND TARGET tessera_codegen_cli)
+        set(_capture_fixture ${PROJECT_SOURCE_DIR}/tests/fixtures/capture/ScrollRoute.tsx)
+        set(_capture_gen ${CMAKE_CURRENT_BINARY_DIR}/capture_behaviors)
+        add_custom_command(
+            OUTPUT ${_capture_gen}/ScrollRoute.g.hpp
+                   ${_capture_gen}/ScrollRoute.hpp
+                   ${_capture_gen}/ScrollRoute.cpp
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_capture_gen}
+            COMMAND $<TARGET_FILE:tessera_codegen_cli> --write
+                    --out ${_capture_gen} --namespace demo --salt demo ${_capture_fixture}
+            DEPENDS tessera_codegen_cli ${_capture_fixture}
+            COMMENT "Generating the capture behaviors fixture"
+            VERBATIM)
+        add_executable(app_capture_behaviors_tests
+            capture_behaviors_tests.cpp
+            ${_capture_gen}/ScrollRoute.cpp
+            ${_capture_gen}/ScrollRoute.g.hpp)
+        target_include_directories(app_capture_behaviors_tests PRIVATE ${_capture_gen})
+        target_compile_definitions(app_capture_behaviors_tests PRIVATE
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+        target_link_libraries(app_capture_behaviors_tests PRIVATE
+            tessera_app_window
+            tessera_text_edit
+            tessera_animation)
+        add_test(NAME app_capture_behaviors COMMAND app_capture_behaviors_tests)
+        set_tests_properties(app_capture_behaviors PROPERTIES
+            SKIP_REGULAR_EXPRESSION "skipped")
+    endif ()
+
     # The raster-image stack on the capture path (#1299): an Image payload with an embedded bundle
     # paints; a missing asset stays the documented no-op. Windowless, so it runs wherever capture
     # does and skips cleanly otherwise.
