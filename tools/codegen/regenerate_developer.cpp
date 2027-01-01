@@ -182,7 +182,8 @@ void write_developer_unit(const ir::IrModule& module, const fs::path& developer_
                 line.pop_back();
             }
             if (!line.empty()) {
-                listed.emplace_back(line);
+                // CMake writes the list in UTF-8, not in the ANSI code page of Windows.
+                listed.emplace_back(std::u8string(line.begin(), line.end()));
             }
         }
     }
@@ -204,7 +205,15 @@ void write_developer_unit(const ir::IrModule& module, const fs::path& developer_
                 return fs::equivalent(path, source, ignored);
             });
             if (!is_listed) {
-                includes.insert(fs::absolute(source).generic_string());
+                // Relative to the unit and in UTF-8, so a non-ASCII project path still resolves.
+                const fs::path absolute = fs::absolute(source).lexically_normal();
+                fs::path shown = absolute.lexically_relative(
+                    fs::absolute(unit).parent_path().lexically_normal());
+                if (shown.empty()) { // another drive
+                    shown = absolute;
+                }
+                const std::u8string utf8 = shown.generic_u8string();
+                includes.emplace(utf8.begin(), utf8.end());
             }
         }
     }

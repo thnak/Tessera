@@ -286,10 +286,12 @@ std::string readme(const Options& options, std::string_view template_name) {
         text += "the bundled `tessera-ui` package (the `packages` entry of `tessera.json`). CMake "
                 "copies the\n";
         text += "package into `packages/` (gitignored) from `-DTESSERA_SOURCE_DIR` or "
-                "`-DTESSERA_PACKAGES_DIR`; the\n";
-        text += "app loads its stylesheets and the Instrument theme from there at run time, so run "
-                "it from the\n";
-        text += "project root.\n";
+                "`-DTESSERA_PACKAGES_DIR`. Edits\n";
+        text +=
+            "to that copy are kept; to commit them, drop `packages/` from `.gitignore`. The app "
+            "loads its\n";
+        text += "stylesheets and the Instrument theme from there at run time, so run it from the "
+                "project root.\n";
         text += "\n";
     }
     text += "Version control is yours to initialise: `tessera new` does not run `git init`.\n";

@@ -176,6 +176,12 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         "${root}/ui/*.tsx" "${root}/ui/*.ts" "${root}/ui/*.css" "${root}/ui/*.json"
         "${root}/locales/*.json" "${root}/tessera.json"
         "${root}/src/*.hpp" "${root}/src/*.h")
+    # Adding or deleting a developer .cpp changes what the developer unit includes; editing one does
+    # not, so the rule depends on the list of names (rewritten only when it changes).
+    file(GLOB _developer_cpps CONFIGURE_DEPENDS "${dev_dir}/*.cpp")
+    list(JOIN _developer_cpps "\n" _developer_names)
+    set(_developer_listing "${gen}/${_ident}_developer_files.txt")
+    file(CONFIGURE OUTPUT "${_developer_listing}" CONTENT "@_developer_names@\n" @ONLY)
     # The project's own package copies are what the compiler reads.
     file(GLOB_RECURSE _staged_inputs CONFIGURE_DEPENDS
         "${root}/packages/*.tsx" "${root}/packages/*.css" "${root}/packages/*.json")
@@ -201,8 +207,8 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
     # the stamp below, which is enough for it.
     file(GLOB_RECURSE _generated CONFIGURE_DEPENDS "${gen}/*")
     list(REMOVE_ITEM _generated "${_stamp}" "${_amalgamation}" "${_developer_unit}"
-        "${_compiled_sources}" ${_addon_outputs}
-        ${_variant_outputs} ${_variant_byproducts})
+        "${_compiled_sources}" "${_developer_listing}"
+        ${_addon_outputs} ${_variant_outputs} ${_variant_byproducts})
 
     add_custom_command(
         OUTPUT "${_stamp}"
@@ -221,6 +227,7 @@ function(_tessera_codegen_rule target root gen ns dev_dir packages_dir tsx_input
         # amalgamation forced every project source to recompile).
         COMMAND ${CMAKE_COMMAND} -E touch "${_stamp}"
         DEPENDS ${_tool} ${_tsx_abs} ${_inputs} ${_addon_inputs} "${_compiled_sources}"
+            "${_developer_listing}"
         WORKING_DIRECTORY "${root}"
         COMMENT "Generating ${target} from TSX"
         VERBATIM)

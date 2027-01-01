@@ -35,8 +35,16 @@ if (MODE STREQUAL "elsewhere")
     target_sources(fixture PRIVATE src/App.cpp)
     add_library(logic STATIC EXCLUDE_FROM_ALL src/Badge.cpp)
     target_link_libraries(fixture PUBLIC logic)
+elseif (MODE STREQUAL "genex")
+    # Two files in one generator expression, and a linked target of a directory added later.
+    target_sources(fixture PRIVATE "$<$<BOOL:1>:${CMAKE_CURRENT_SOURCE_DIR}/src/App.cpp;${CMAKE_CURRENT_SOURCE_DIR}/src/Badge.cpp>")
+elseif (MODE STREQUAL "later")
+    target_link_libraries(fixture PUBLIC logic)
+    add_subdirectory(logic)
 endif ()
 ]=])
+file(WRITE "${_project}/logic/CMakeLists.txt"
+    "add_library(logic STATIC EXCLUDE_FROM_ALL ../src/App.cpp ../src/Badge.cpp)\n")
 
 function (run)
     execute_process(COMMAND ${ARGN} RESULT_VARIABLE _result OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
@@ -59,7 +67,7 @@ function (expect_unit binary)
     endforeach ()
 endfunction ()
 
-foreach (_mode IN ITEMS glob unlisted elsewhere)
+foreach (_mode IN ITEMS glob unlisted elsewhere genex later)
     set(_binary "${WORK_DIR}/${_mode}")
     # "elsewhere" lists the classes by name, so it runs on the ones the earlier modes scaffolded.
     run("${CMAKE_COMMAND}" -S "${_project}" -B "${_binary}" -G "${GENERATOR}"
@@ -76,3 +84,12 @@ foreach (_mode IN ITEMS glob unlisted elsewhere)
         expect_unit("${_binary}")
     endif ()
 endforeach ()
+
+# A deleted developer class leaves the unit on the next build, without a touched TSX.
+set(_binary "${WORK_DIR}/unlisted")
+file(REMOVE "${_project}/src/Badge.cpp")
+run("${CMAKE_COMMAND}" --build "${_binary}" --target fixture_codegen)
+file(READ "${_binary}/generated/fixture_developer.cpp" _unit)
+if (NOT EXISTS "${_project}/src/Badge.cpp" AND _unit MATCHES "/src/Badge\\.cpp")
+    message(FATAL_ERROR "the deleted Badge.cpp is still included:\n${_unit}")
+endif ()

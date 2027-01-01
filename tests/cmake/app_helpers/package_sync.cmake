@@ -104,3 +104,10 @@ file(REMOVE_RECURSE "${_app}")
 sync(_log)
 expect(Same.tsx "same 2")
 expect(Deleted.tsx "deleted 2")
+
+# A file renamed only in case stays on disk under its new name, also where names ignore case.
+file(RENAME "${_bundle}/Same.tsx" "${_bundle}/SAME.tsx")
+sync(_log)
+sync(_log)
+expect(SAME.tsx "same 2")
+file(RENAME "${_bundle}/SAME.tsx" "${_bundle}/Same.tsx")

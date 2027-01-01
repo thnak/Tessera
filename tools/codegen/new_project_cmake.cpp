@@ -81,8 +81,9 @@ std::string cmake_lists(const Options& options, bool library) {
         text += "# The bundled component library (the `packages` entry of tessera.json resolves to "
                 "packages/tessera-ui).\n";
         text += "# A package root is project-relative, so it is staged here from the framework; "
-                "packages/ is\n";
-        text += "# gitignored. Route A (an SDK) passes -DTESSERA_PACKAGES_DIR=<sdk>/packages.\n";
+                "edits are kept.\n";
+        text += "# packages/ is gitignored. Route A (an SDK) passes "
+                "-DTESSERA_PACKAGES_DIR=<sdk>/packages.\n";
         text +=
             "set(TESSERA_PACKAGES_DIR \"\" CACHE PATH \"Directory holding the tessera-ui package "
             "(route A)\")\n";
@@ -101,6 +102,11 @@ std::string cmake_lists(const Options& options, bool library) {
         text += "endif ()\n";
         text += "tessera_sync_bundled_ui(\"${CMAKE_CURRENT_SOURCE_DIR}\" "
                 "\"${TESSERA_PACKAGES_DIR}\")\n";
+        // The compiler reads the project's copy, so an edit there must rerun it.
+        text += "file(GLOB_RECURSE PACKAGE_INPUTS CONFIGURE_DEPENDS\n";
+        text += "    ${CMAKE_CURRENT_SOURCE_DIR}/packages/*.tsx\n";
+        text += "    ${CMAKE_CURRENT_SOURCE_DIR}/packages/*.css\n";
+        text += "    ${CMAKE_CURRENT_SOURCE_DIR}/packages/*.json)\n";
         text += "\n";
     }
     text += "# The generated base lives in the build output directory, never in the source tree\n";
@@ -156,7 +162,7 @@ std::string cmake_lists(const Options& options, bool library) {
             " --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}\n";
     text += library ? "    DEPENDS ${TESSERA_CODEGEN} ${APP_TSX} "
                       "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json "
-                      "${TESSERA_PACKAGES_DIR}/tessera-ui ${ADD_ON_INPUTS}\n"
+                      "${PACKAGE_INPUTS} ${ADD_ON_INPUTS}\n"
                     : "    DEPENDS ${TESSERA_CODEGEN} ${APP_TSX} "
                       "${CMAKE_CURRENT_SOURCE_DIR}/ui/elements.json ${ADD_ON_INPUTS}\n";
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
