@@ -7,7 +7,9 @@
 #include "emit_expr.hpp"
 #include "emit_expr_calls.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
+#include "value_ops.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -209,6 +211,18 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
     if (callee.empty()) {
         return fail("unsupported function `" + expr.id + "`; no C++ spelling in this slice");
     }
+    // `std::min`, `std::max` and `std::clamp` take one type. A JSX number may be a C++ `float` (an
+    // event field), `double` (a literal or a cell) or an integer, so any floating operand puts the
+    // whole call in `double`.
+    const bool floating = (expr.id == "min" || expr.id == "max" || expr.id == "clamp") &&
+                          std::ranges::any_of(expr.operands, [&](const ir::ExprPtr& operand) {
+                              if (!operand) {
+                                  return false;
+                              }
+                              const std::string type =
+                                  expr_ir_type_string(*operand, component, records, locals);
+                              return type == "float" || type == "double";
+                          });
     std::string text = std::string(callee) + "(";
     for (std::size_t i = 0; i < expr.operands.size(); ++i) {
         if (!expr.operands[i]) {
@@ -221,7 +235,7 @@ ExprEmission emit_call_expr(const ir::Expr& expr, const ir::Component& component
         if (i != 0) {
             text += ", ";
         }
-        text += arg.text;
+        text += floating ? "static_cast<double>(" + arg.text + ")" : arg.text;
     }
     text += ")";
     return ExprEmission{std::move(text), {}};

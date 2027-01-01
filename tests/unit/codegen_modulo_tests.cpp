@@ -107,6 +107,27 @@ void test_int_division() {
           "a literal zero divisor is an error");
 }
 
+// `std::min`/`std::max` deduce one type: a floating operand casts them all (an event `float` with
+// a literal did not compile).
+void test_min_of_mixed_types() {
+    const auto call = [](ir::ExprPtr left, ir::ExprPtr right) {
+        std::vector<ir::ExprPtr> args;
+        args.push_back(std::move(left));
+        args.push_back(std::move(right));
+        return ir::make_call("min", std::move(args));
+    };
+    const std::string mixed = generated_text(module_with_count_expr(ir::make_call("toInt", [&] {
+        std::vector<ir::ExprPtr> args;
+        args.push_back(call(ir::make_ref("state::count"), ir::make_literal(2.5)));
+        return args;
+    }())));
+    check(has(mixed, "std::min(static_cast<double>(state_count_), static_cast<double>(2.5))"),
+          "a floating operand puts the call in double");
+    const std::string whole =
+        generated_text(module_with_count_expr(call(ir::make_ref("state::count"), int_literal(3))));
+    check(has(whole, "std::min(state_count_, 3)"), "an all-int call is unchanged");
+}
+
 void test_rejections() {
     check(generated_text(module_with_count_expr(
                              ir::make_binary("%", ir::make_ref("state::count"), int_literal(0))))
@@ -126,6 +147,7 @@ int main() {
     test_minus_one_literal_uses_the_total_form();
     test_double_state();
     test_int_division();
+    test_min_of_mixed_types();
     test_rejections();
     return failures == 0 ? 0 : 1;
 }
