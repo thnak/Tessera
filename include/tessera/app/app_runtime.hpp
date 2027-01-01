@@ -25,6 +25,18 @@
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/worker_io_executor.hpp"
 
+#include <memory>
+#include <vector>
+
+namespace tessera::appfw {
+class Storage;
+struct StorageConfig;
+} // namespace tessera::appfw
+
+namespace tessera::hal {
+class FileSystem;
+} // namespace tessera::hal
+
 namespace tessera::app {
 
 class AppRuntime final {
@@ -50,6 +62,12 @@ public:
     [[nodiscard]] runtime::IoTaskExecutor& io() noexcept {
         return io_;
     }
+
+    // A store over `config` on this runtime's I/O worker and the native file system, whose root
+    // directory is created. The runtime owns it: the reference lasts as long as the runtime, and
+    // there is no file system or executor to keep alive. Each call opens a new store. Call it at
+    // start-up: creating the directory blocks. Include `tessera/appfw/storage.hpp`.
+    [[nodiscard]] appfw::Storage& open_storage(const appfw::StorageConfig& config);
 
     // Takes `host`'s frame hook to run this runtime's hooks; add yours with `add_frame_hook`
     // rather than `set_frame_hook`. `host` must be a window of `device()`. With several attached
@@ -86,7 +104,10 @@ private:
 
     // Destroyed in reverse: the device stops using the queue before the worker and the queue go.
     runtime::CompletionQueue completions_;
+    // Before `io_`, so a job still running while the worker stops has its file system.
+    std::unique_ptr<hal::FileSystem> files_;
     runtime::WorkerIoExecutor io_;
+    std::vector<std::unique_ptr<appfw::Storage>> stores_;
     FrameHooks hooks_;
     WindowDevice device_;
 };

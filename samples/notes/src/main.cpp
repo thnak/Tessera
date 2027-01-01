@@ -34,7 +34,6 @@
 #include "tessera/appfw/storage.hpp"
 #include "tessera/diagnostics/memory.hpp"
 #include "tessera/diagnostics/trace.hpp"
-#include "tessera/hal/filesystem.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/runtime/async.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -350,11 +349,9 @@ int main(int argc, char** argv) {
     tessera::app::WindowDevice& group = runtime.device();
     tessera::runtime::CompletionQueue& completions = runtime.completions();
     tessera::runtime::IoTaskExecutor& executor = runtime.io();
-    const auto files = tessera::hal::create_native_file_system();
-    (void)files->create_directory(data_dir);
     tessera::appfw::StorageConfig storage_config;
     storage_config.root = data_dir;
-    tessera::appfw::Storage storage(storage_config, executor, *files);
+    tessera::appfw::Storage& storage = runtime.open_storage(storage_config);
     std::unique_ptr<tessera::appfw::ShellBackend> shell_backend;
     if (tessera::hal::Platform* const platform = group.platform(); platform != nullptr) {
         shell_backend = notes::create_shell_backend(*platform, executor, completions);
