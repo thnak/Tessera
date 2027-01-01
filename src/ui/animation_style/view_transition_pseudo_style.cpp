@@ -54,6 +54,15 @@ bool is_custom_property(std::string_view property) {
     return property.size() >= 2 && property[0] == '-' && property[1] == '-';
 }
 
+// A cheap text test before a selector is parsed. The compositor resolves several pseudo-elements
+// for every composed frame, and parsing each rule of a large sheet for each of them cost more than
+// the frame itself. A name can only be spelled otherwise with a CSS escape.
+bool may_name_view_transition_pseudo(std::string_view selector) {
+    return selector.find("::") != std::string_view::npos &&
+           (selector.find("view-transition") != std::string_view::npos ||
+            selector.find('\\') != std::string_view::npos);
+}
+
 bool declarations_match(const ViewTransitionPseudoSelector& selector,
                         const style::SelectorList& list) {
     for (const style::ComplexSelector& complex : list.selectors) {
@@ -278,6 +287,9 @@ ViewTransitionPseudoStyle compute_impl(const style::CompiledStyleSheet& sheet,
     }
     std::vector<style::CascadeDeclaration> base_declarations;
     for (const style::CompiledRule& rule : sheet.rules()) {
+        if (!may_name_view_transition_pseudo(rule.selector)) {
+            continue;
+        }
         const style::SelectorParseResult parsed = style::parse_selector_list(rule.selector);
         if (!parsed.ok || !declarations_match(wanted, parsed.list)) {
             continue;
