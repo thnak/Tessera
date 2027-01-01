@@ -2378,6 +2378,16 @@ if (TARGET tessera_app_window)
         tessera_path)
     add_test(NAME app_window_vector COMMAND app_window_vector_tests)
 
+    # A frame that draws more vector textures than the cache budget.
+    add_executable(app_window_vector_memory_tests
+        app_window_vector_memory_tests.cpp)
+    target_compile_definitions(app_window_vector_memory_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_vector_memory_tests PRIVATE
+        tessera_app_window
+        tessera_path)
+    add_test(NAME app_window_vector_memory COMMAND app_window_vector_memory_tests)
+
     # Behaviors on the capture path (gap V-26): a CLI-generated page with `useElementSize` and an
     # `onScroll` route. Host-only, like every fixture the target-built code generator produces.
     if (NOT CMAKE_CROSSCOMPILING AND TARGET tessera_codegen_cli)
@@ -2451,7 +2461,7 @@ if (TARGET tessera_app_window)
     set_tests_properties(app_window_image PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
-    set_tests_properties(app_window_vector PROPERTIES
+    set_tests_properties(app_window_vector app_window_vector_memory PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
     set_tests_properties(app_window_render_scale PROPERTIES

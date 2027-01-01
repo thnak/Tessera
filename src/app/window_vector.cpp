@@ -93,8 +93,14 @@ void VectorStack::flush() {
     }
 }
 
-void VectorStack::end_frame(bool older_frames_done) {
-    if (textures_ != nullptr && older_frames_done) {
+void VectorStack::end_frame(std::uint32_t older_frames_running) {
+    if (textures_ != nullptr) {
+        textures_->advance_frame(older_frames_running);
+    }
+}
+
+void VectorStack::release_retired() {
+    if (textures_ != nullptr && textures_->stats().retired != 0U) {
         textures_->end_frame();
     }
 }

@@ -85,6 +85,23 @@ Measured on lavapipe, a 1200 x 800 window walking through 48 images of 1280 x 80
 
 `app_window_image_memory` holds the bound.
 
+## Vector textures
+
+A frame may evict a texture its own draw list samples, when it draws more than the path cache holds
+(256 textures or 64 MiB). The driver used to call `end_frame()` right after the submit whenever the
+previous frame had finished, which destroyed those textures under the running GPU; and past twice
+the budget the cache destroyed them during the paint. Now the parking lot has no bound of its own,
+and the driver calls `PathTextureCache::advance_frame(n)` after each submit, where `n` counts the
+older frames of the device group still running. A texture is destroyed once the frame that evicted
+it and every frame before it have finished, so what is parked is what the frames in flight drew,
+also when the GPU is always busy. A settled scene holds none. `app_window_vector_memory` covers
+both overflows under synchronization validation.
+
+## Vector textures and images differ
+
+`ImageTextureCache` still bounds its parking lot and destroys past the bound, so one frame that
+draws more than twice its budget of distinct images is not covered by the rule above.
+
 ## The bug this found in `ImageTextureCache`
 
 The issue's own comment predicted it, and it was real: `evict_until_fits` ran **after**
