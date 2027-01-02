@@ -104,7 +104,7 @@ void test_span_link_and_label() {
     check(link != nullptr && label != nullptr, "both spans carry their pair");
     if (link != nullptr) {
         check_eq(expr_text(link->props.at("aria-href").get()), literal_of("/x"), "span href");
-        check(link->props.count("tabIndex") == 0, "a span link is not a Tab stop");
+        check(link->props.count("tabIndex") == 1, "a span link is a Tab stop, as in a browser");
         check_eq(expr_text(link->props.at("role").get()), literal_of("link"), "span role link");
     }
     if (label != nullptr) {
@@ -132,7 +132,7 @@ void test_dynamic_href() {
         for (const ir::Node& child : span_result->component.root.children) {
             if (child.props.count("aria-href") == 1) {
                 found = true;
-                check(child.props.count("tabIndex") == 0, "a span link is not a Tab stop");
+                check(child.props.count("tabIndex") == 1, "a dynamic span link is a Tab stop");
             }
         }
         check(found, "the span carries the dynamic aria-href");

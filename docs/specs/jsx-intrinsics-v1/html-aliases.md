@@ -190,8 +190,8 @@ nothing, and a forwarded click never forwards again.
 
 As a child of `Text`, `a` is an inline span: the injected `role="link"` plus `onClick` make the run a
 clickable, accessible link. `href` and `htmlFor` on a span are accepted: a span is a child scene node with its own run bounds, so a click on the run
-resolves to it and the default action walks up from there. `href` becomes `aria-href` without a Tab stop (a span has
-no focus order, so a keyboard user reaches the link through the accessibility click, not Tab), and `htmlFor` forwards to
+resolves to it and the default action walks up from there. A link span is a Tab stop as a link node is (`tabIndex={0}`
+unless the author wrote one), with its `:focus-visible` outline around the run, and `htmlFor` forwards to
 the control as on a node. A dynamic `href={url}` works on a span as on a node (issue #1151).
 
 ### 3.6 Inline spans (`span`, `b`, `strong`, `i`, `em`, `code`, `a`, `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `abbr`, `cite`, `q`, `br` inside `Text`)
@@ -199,8 +199,8 @@ the control as on a node. A dynamic `href={url}` works on a span as on a node (i
 Inside `Text` these tags accept the `Text` attribute set: `className`, `style`, `role`, the `aria-*`
 attributes, `onClick` and `key`. `id` is accepted as common metadata. `ref`, `tabIndex`,
 `autoFocus` and any event other than `onClick` are rejected on a span
-(`TESSERA_JSX_SPAN_ATTRIBUTE`, suggestion: put them on the parent `Text`): a span is not a box and
-has no focus order. No other attribute is rewritten; the `a` rewrites of section 3.5 still apply.
+(`TESSERA_JSX_SPAN_ATTRIBUTE`, suggestion: put them on the parent `Text`): a span is not a box; only a
+link span takes `tabIndex` (section 3.5). No other attribute is rewritten; the `a` rewrites of section 3.5 still apply.
 The span rules (static text, non-metric styles, hit testing, accessibility, limits) are
 [`elements-basic.md`](elements-basic.md) section 2.1.
 

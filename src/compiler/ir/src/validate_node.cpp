@@ -287,7 +287,8 @@ void NodeWalker::check_spans(const Node& node) {
         }
         for (const auto& [name, value] : child.props) {
             (void)value;
-            if (!is_span_prop(name)) {
+            if (!is_span_prop(name) &&
+                !(name == "tabIndex" && child.props.count("aria-href") != 0)) {
                 context.report("TESSERA_IR_SPAN",
                                "`" + name + "` is not a span attribute (section 3.6)",
                                child.source);

@@ -105,6 +105,14 @@ inline bool is_inline_span_child(const Node& parent, const Node& child) {
     return data && data->kind == PaintKind::Text && data->has_span(child.id());
 }
 
+// A Text with inline spans paints their runs itself, so a change on a span node alone (a focus
+// ring, `:hover`) makes the parent's recorded ops stale.
+inline bool needs_record(const Node& node) {
+    const auto& data = node.paint_data();
+    return node.dirty() != Dirty::Clean ||
+           (data && !data->spans().empty() && node.subtree_dirty() != Dirty::Clean);
+}
+
 // Paints the children in stacking order. A wide parent with a vertical index visits only the
 // children that can reach the cull rectangle; every other parent walks all of them, inline-span
 // children excluded.

@@ -7,6 +7,7 @@
 
 #include "tessera/testing/err_stream.hpp"
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -310,6 +311,62 @@ void test_hit_test_routes_click_to_span() {
     expect(plain_pressed.target == scene.text, "a plain run resolves to the parent Text");
 }
 
+// V-47: a link span with the Tab stop lowering gives it is reached by Tab, draws its
+// `:focus-visible` outline around its run and follows its href on Enter.
+void test_span_link_is_a_tab_stop() {
+    Scene scene = make_scene(true);
+    scene.second_span->set_aria("aria-href", "/terms");
+    scene.second_span->set_focusable(true);
+    scene.second_span->set_tab_index(0);
+    RecordingSink sink;
+    paint_scene(*scene.root, scene.styles, sink, PaintContext{});
+
+    InputRouter router;
+    router.focus_manager().set_root(*scene.root);
+    std::string followed;
+    router.set_link_handler([&followed](Node&, std::string_view href) { followed = href; });
+    InputEvent press;
+    press.type = InputEventType::KeyDown;
+    press.key = tessera::ui::key::kTab;
+    router.dispatch(*scene.root, press);
+    expect(router.focus_manager().focused() == scene.second_span, "Tab reaches the link span");
+    press.key = tessera::ui::key::kEnter;
+    router.dispatch(*scene.root, press);
+    expect(followed == "/terms", "Enter follows the focused span link");
+
+    scene.styles.set(4, styled({{"font-size", "16"},
+                                {"color", "#000000"},
+                                {"outline-style", "solid"},
+                                {"outline-width", "2px"},
+                                {"outline-color", "#ff0000"}}));
+    RecordingSink ringed;
+    paint_scene(*scene.root, scene.styles, ringed, PaintContext{});
+    bool top_edge = false;
+    for (const auto& [rect, color] : ringed.fills) {
+        top_edge = top_edge || (rect.x == 10.0f + 31 * kAdvance - 2.0f &&
+                                rect.width == 5 * kAdvance + 4.0f && rect.height == 2.0f);
+    }
+    expect(top_edge, "the outline surrounds the link's run");
+
+    // Focus changes only the span node: the parent's cached paint must not be replayed over it.
+    tessera::ui::paint::PaintCache cache;
+    PaintContext cached;
+    cached.paint_cache = &cache;
+    const ComputedStyle focused_style = scene.styles.compute(*scene.second_span);
+    scene.styles.set(4, styled({{"font-size", "16"}, {"color", "#000000"}}));
+    RecordingSink plain;
+    paint_scene(*scene.root, scene.styles, plain, cached);
+    for (Node* node : {scene.root.get(), scene.text, scene.first_span, scene.second_span}) {
+        node->clear_dirty(tessera::ui::Dirty::All);
+        node->clear_subtree_dirty(tessera::ui::Dirty::All);
+    }
+    scene.styles.set(4, focused_style);
+    scene.second_span->mark_dirty(tessera::ui::Dirty::Style);
+    RecordingSink repainted;
+    paint_scene(*scene.root, scene.styles, repainted, cached);
+    expect(repainted.fills.size() == 4, "the cached paragraph repaints with the ring");
+}
+
 void test_transform_skips_span_bounds() {
     Scene scene = make_scene();
     tessera::rendering::rhi::Mat3 transform;
@@ -416,6 +473,7 @@ int main() {
     test_italic_and_wrap();
     test_hit_test_routes_click_to_span();
     test_transform_skips_span_bounds();
+    test_span_link_is_a_tab_stop();
     if (failures != 0) {
         tessera::testing::err() << failures << " check(s) failed\n";
         return 1;
