@@ -16,6 +16,20 @@
     color: var(--on-surface);
   }
 
+  /* The visible label stacks above the trigger, which keeps the width it has without one. */
+  .tsel.tsel-labelled {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tsel-label {
+    flex-shrink: 0;
+    margin-bottom: var(--space-1);
+    min-height: var(--line-height-label);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+  }
+
   .tsel-trigger {
     display: flex;
     flex-direction: row;

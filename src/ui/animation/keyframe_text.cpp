@@ -249,6 +249,18 @@ void format_keyframe_number_into(std::string& out, double value) {
     format_number_into(out, value);
 }
 
+bool interpolate_z_index_into(std::string& out, std::string_view from, std::string_view to,
+                              double t, float& value) {
+    const NumericValue lhs = parse_numeric(from);
+    const NumericValue rhs = parse_numeric(to);
+    if (!lhs.ok || !rhs.ok || !lhs.unit.empty() || !rhs.unit.empty()) {
+        return false;
+    }
+    value = static_cast<float>(std::floor(lhs.value + (rhs.value - lhs.value) * t + 0.5));
+    format_number_into(out, value);
+    return true;
+}
+
 std::string& interpolate_keyframe_value_into(std::string& out, std::string_view property,
                                              std::string_view from, std::string_view to, double t,
                                              const style::PropertyRegistration* registration) {

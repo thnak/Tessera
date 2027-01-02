@@ -142,6 +142,7 @@ void test_select() {
     check_eq(aria(trigger, "aria-haspopup"), "listbox", "Select: haspopup");
     check_eq(aria(trigger, "aria-expanded"), "false", "Select: closed");
     check_eq(text_of(trigger), "Select|v", "Select: placeholder while unset");
+    check_eq(text_of(trigger->parent()), "Fruit|Select|v", "Select: the label shows");
     f.focus(trigger);
     f.press(key::kArrowDown);
     check(f.open_overlays() == 1 && f.by("listbox", "Fruit") != nullptr, "Select: ArrowDown opens");
@@ -178,6 +179,7 @@ void test_select() {
 
     ui::Node* locked = f.by("button", "Locked fruit");
     check_eq(aria(locked, "aria-disabled"), "true", "disabled Select");
+    check_eq(text_of(locked->parent()), "Select|v", "Select: hideLabel draws no label");
     f.click(locked);
     f.focus(f.by("button", "Locked fruit"));
     f.press(key::kEnter);

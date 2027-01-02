@@ -87,9 +87,10 @@ bool is_keyword(const style::ComputedStyle& style, style::PropertyId id, style::
     return value != nullptr && *value == text;
 }
 
-// A sticky box stacks above the in-flow boxes it slides over, and a component host
-// (`display: contents`, no box of its own) around it stacks with it among its siblings. Read
-// from the host's style before its children are synced: `resolve` may reuse the storage.
+// A component host (`display: contents`) has no box, so the stacking of what it renders is what
+// ranks against the host's siblings: the level its rendered children agree on, or the top sticky
+// one (a sticky box stacks above the in-flow boxes it slides over). Read from the host's style
+// before its children are synced: `resolve` may reuse the storage.
 struct HostStacking {
     bool host = false;
     int z_index = 0;
@@ -102,21 +103,46 @@ HostStacking host_stacking(const style::ComputedStyle& style) {
     return {true, z_index_value(style)};
 }
 
-void lift_sticky_host(Node& node, const HostStacking& stacking) {
-    // A host flagged earlier is revisited even when the last sticky box is gone.
-    if (!stacking.host || (sticky::size() == 0 && !node.sticky())) {
+// Runs after the children's sync, and alone sets a host's level.
+void lift_host(Node& node, const HostStacking& stacking, SceneStyleSyncResult& result) {
+    if (!stacking.host) {
         return;
     }
-    int z_index = stacking.z_index;
-    bool lifted = false;
+    std::optional<int> shared;
+    bool agree = true;
+    bool sticky_child = false;
+    int sticky_top = stacking.z_index;
     for (const auto& child : node.live_children()) {
+        if (!child->rendered()) {
+            continue;
+        }
+        agree = agree && (!shared || *shared == child->z_index());
+        shared = child->z_index();
         if (child->sticky()) {
-            lifted = true;
-            z_index = std::max(z_index, child->z_index());
+            sticky_child = true;
+            sticky_top = std::max(sticky_top, child->z_index());
         }
     }
-    node.set_sticky(lifted);
-    node.set_z_index(z_index);
+    int z_index = agree && shared && *shared != 0 ? *shared : stacking.z_index;
+    if (sticky_child) {
+        z_index = sticky_top;
+    }
+    node.set_sticky(sticky_child);
+    if (z_index != node.z_index()) {
+        node.set_z_index(z_index);
+        ++result.changed_z_index;
+    }
+}
+
+// Whether a scoped sync has to look at an ancestor of its roots again: it may be a host whose level
+// comes, or came, from below.
+bool may_lift(const Node& node) {
+    if (sticky::size() != 0 || node.z_index() != 0) {
+        return true;
+    }
+    const auto& children = node.live_children();
+    return std::any_of(children.begin(), children.end(),
+                       [](const auto& child) { return child->z_index() != 0; });
 }
 
 // Which dependency kinds a subtree contains (the node itself included).
@@ -217,7 +243,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         for (const auto& child : node.live_children()) {
             layers.merge(sync_node(*child, styles, glass, memo, result));
         }
-        lift_sticky_host(node, stacking);
+        lift_host(node, stacking, result);
         node.set_glass_subtree(layers.glass);
         node.set_filter_subtree(layers.filter);
         node.set_blend_subtree(layers.blend);
@@ -228,8 +254,10 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // the node here, so a window honours them, not only the tests that call the sync directly.
     (void)style_apply::apply_scroll_style(node, style);
 
+    // A host's level is decided after its children, by `lift_host`.
+    const HostStacking stacking = host_stacking(style);
     const int z_index = z_index_value(style);
-    if (z_index != node.z_index()) {
+    if (!stacking.host && z_index != node.z_index()) {
         node.set_z_index(z_index);
         ++result.changed_z_index;
     }
@@ -363,14 +391,13 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     result.filter_nodes += layers.filter ? 1 : 0;
     result.blend_nodes += layers.blend ? 1 : 0;
 
-    const HostStacking stacking = host_stacking(style);
     if (memo != nullptr) {
         memo->put(node.id(), style, node.bounds().width, node.bounds().height);
     }
     for (const auto& child : node.live_children()) {
         layers.merge(sync_node(*child, styles, glass, memo, result));
     }
-    lift_sticky_host(node, stacking);
+    lift_host(node, stacking, result);
     node.set_glass_subtree(layers.glass);
     node.set_filter_subtree(layers.filter);
     node.set_blend_subtree(layers.blend);
@@ -425,8 +452,8 @@ SceneStyleSyncResult sync_scene_style_scoped(StyleProvider& styles,
         // Only the subtree refold is owed here: the ancestor's own style and box are unchanged, so
         // its z-index/transform/outsets are already applied. Re-running the full sync would be
         // correct but would re-derive what the memo already proves.
-        if (sticky::size() != 0) {
-            lift_sticky_host(*ancestor, host_stacking(styles.resolve(*ancestor)));
+        if (may_lift(*ancestor)) {
+            lift_host(*ancestor, host_stacking(styles.resolve(*ancestor)), result);
         }
         fold_subtree(*ancestor,
                      {ancestor->glass_blur_sigma() > 0.0f, ancestor->filter_reach() > 0.0f,

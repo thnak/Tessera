@@ -50,6 +50,7 @@ that draws its popup.
 | `onChange` | `(key: string) => void` | required | Reports the new `key` once per choice | Compile error; a string payload needs #1091 (section 9) |
 | `placeholder` | text | `"Select…"` | Shown while no value is chosen | n/a |
 | `disabled` | boolean | false | The trigger does not open; the value is still shown | n/a |
+| `hideLabel` | boolean | false | Draws no visible label (the implementation shows `label` above the trigger, as Select does) | n/a |
 | `size` | `sm`, `md`, `lg` | `md` | Trigger height from the element-size tokens | Falls back to `md` with a dev diagnostic |
 
 ## 4. Behavior rules

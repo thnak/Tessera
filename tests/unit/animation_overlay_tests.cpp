@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/animation/style_overlay.hpp"
+#include "tessera/ui/style/syntax/keyframes.hpp"
 
 #include <string>
 #include <utility>
@@ -96,6 +98,27 @@ int main() {
                     has(direct, "width", "20px") && has(direct, "color", "rgb(0, 0, 255)"),
                 "direct declarations")) {
         return 5;
+    }
+
+    // `z-index` interpolates as an integer (CSS Values 4: round half towards +infinity).
+    {
+        tessera::ui::style::AtRule rule;
+        rule.name = "keyframes";
+        rule.prelude = "raise";
+        rule.block = "from { z-index: 0; } to { z-index: 10; }";
+        rule.has_block = true;
+        const auto parsed = tessera::ui::style::parse_keyframes(rule);
+        tessera::ui::animation::KeyframeTiming timing;
+        timing.duration = 1.0;
+        for (const auto& [time, value] : {std::pair{0.25, "3"}, std::pair{0.62, "6"}}) {
+            const auto sampled =
+                tessera::ui::animation::sample_keyframes(parsed.keyframes, timing, time);
+            ComputedStyle target;
+            apply_declarations(target, sampled);
+            if (!expect(has(target, "z-index", value), "z-index is an interpolated integer")) {
+                return 6;
+            }
+        }
     }
 
     tessera::testing::out() << "animation_overlay: ok\n";

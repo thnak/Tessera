@@ -14,6 +14,16 @@
     flex-shrink: 0;
   }
 
+  .tdp-label {
+    flex-shrink: 0;
+    margin-bottom: var(--space-1);
+    min-height: var(--line-height-label);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+    line-height: var(--line-height-label);
+    color: var(--on-surface);
+  }
+
   .tdp-row {
     display: flex;
     flex-direction: row;

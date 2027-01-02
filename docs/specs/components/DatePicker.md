@@ -17,7 +17,7 @@ verified_by: [library_date_core, library_calendar_toast, date_core_math (typed p
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `placeholder`, `value`, `defaultValue`, `controlled`, `today`, `min`, `max`, `firstDay`, `months`, `showWeekNumbers`, `markedDays`, `disabledDays`, `weekdays`, `monthNames`, `typeable`, `clearable`, `clearLabel`, `openLabel`, `invalidMessage`, `rangeMessage`, `presetLabels`, `presetDays`, `presetsPlacement`, `presetsLabel`, `dayFirst`, `disabled`, `onChange` | section 3 |
+| Props | `label`, `placeholder`, `value`, `defaultValue`, `controlled`, `today`, `min`, `max`, `firstDay`, `months`, `showWeekNumbers`, `markedDays`, `disabledDays`, `weekdays`, `monthNames`, `typeable`, `clearable`, `clearLabel`, `openLabel`, `invalidMessage`, `rangeMessage`, `presetLabels`, `presetDays`, `presetsPlacement`, `presetsLabel`, `dayFirst`, `disabled`, `hideLabel`, `onChange` | section 3 |
 | Behavior | Field opens a popup, a pick sets the date and closes it; typed text, Clear, presets | FR1 to FR10 |
 | Overlay | `<Overlay layer="overlay" anchor={field}>` (ADR-081), focus into the popup | FR2, FR3 |
 | Accessibility | Named button (or textbox and button) with `aria-expanded`, popup is a named `dialog`, errors are alerts | AR1 to AR5 |
@@ -37,7 +37,8 @@ Own props:
 
 | Prop | Type | Default | Meaning |
 |---|---|---|---|
-| `label` | string | required | Field and dialog name |
+| `label` | string | required | Visible label above the field, and the field and dialog name |
+| `hideLabel` | bool | false | Draws no visible label; `label` stays the accessible name |
 | `placeholder` | string | "Select a date" | Shown when the value is 0 (the button text, or the input placeholder) |
 | `value`, `defaultValue`, `controlled` | int, int, bool | 0, 0, false | As Rating |
 | `typeable` | bool | false | A text input (`yyyymmdd`, eight digits) plus an open-calendar button, instead of one button |
@@ -105,7 +106,7 @@ RTL). No motion. Light, dark and density by tokens.
 
 ## 6. Anatomy, parts and theming
 
-`tdp`, `tdp-row` (`-enabled`/`-disabled`, `-open`/`-closed`, `-filled`/`-empty`, `-invalid`/`-valid`),
+`tdp`, `tdp-label` (the visible label, also `::part(field-label)`), `tdp-row` (`-enabled`/`-disabled`, `-open`/`-closed`, `-filled`/`-empty`, `-invalid`/`-valid`),
 `tdp-trigger` (also `tdp-field`, the button the runtime test finds), `tdp-input`, `tdp-value`, `tdp-glyph`, `tdp-clear`, `tdp-open-btn`, `tdp-error`, `tdp-pop`,
 `tdp-body`, `tdp-main`; presets use `tcal-presets*` (calendar.css). Tokens: surface, surface-raised,
 border, border-strong, accent, danger, radius-md/lg, control-height, control-padding-x,
