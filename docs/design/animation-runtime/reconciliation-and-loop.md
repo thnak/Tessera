@@ -123,6 +123,11 @@ discrete switch at 50 %. The interpolated value goes through the same overlay as
 so the shadow's reach is re-synced each frame and damage covers the previous, wider reach
 (`frame_pipeline_shadow_damage`).
 
+**`z-index`** interpolates as an integer in keyframes and transitions: the blend rounds to the
+nearest integer, halves towards +infinity (CSS Values 4 section 9), so the stacking order steps
+through every level in between. An `auto` endpoint is not a number and switches at 50 %. Pinned by
+`animation_overlay`.
+
 **`clip-path` shape animation** (#674, ADR-068 slice 6). Two shapes of the same function interpolate
 component by component (`animation/clip_path_interpolation.cpp`): `inset()` its four edges and four
 corner radii (a side without `round` blends from square corners), `circle()`/`ellipse()` the radii and

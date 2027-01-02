@@ -402,8 +402,8 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 **V1 decisions for the Paint/Transforms rows (decided 2026-11-10; the code matches):**
 
 - `z-index` orders painting (ascending) and hit testing (descending); ties keep child order;
-  `auto`/invalid is 0. Stacking is per parent (siblings only); V1 has no stacking contexts, because
-  isolating opacity/transform needs offscreen layers the batched renderer does not have.
+  `auto`/invalid is 0. Stacking is per parent (no stacking contexts: they need offscreen layers),
+  except that a `display: contents` host ranks at the level its rendered children share.
 - `transform` and `transform-origin` (default `50% 50%`) resolve to a node matrix
   (`translate`, `scale`, `rotate`, `skew`, `matrix` and the axis variants, left to right as in
   CSS); an invalid value means no transform. Hit testing and node boxes follow the matrix. The

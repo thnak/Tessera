@@ -77,6 +77,50 @@ bool z_index_values() {
            expect(result.nodes == 5 && result.changed_z_index == 2, "two nodes changed");
 }
 
+// A component host (`display: contents`) has no box, so the `z-index` of the element it renders
+// ranks against the host's siblings, as it does in a browser where the host does not exist.
+bool z_index_passes_component_hosts() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    Node& host = root.add_child(std::make_unique<Node>(2));
+    Node& inner = host.add_child(std::make_unique<Node>(3));
+    Node& card = inner.add_child(std::make_unique<Node>(4));
+    Node& sibling = root.add_child(std::make_unique<Node>(5));
+    Node& pair = root.add_child(std::make_unique<Node>(6));
+    pair.add_child(std::make_unique<Node>(7));
+    pair.add_child(std::make_unique<Node>(8));
+    for (Node* node : {&host, &inner, &card, &sibling}) {
+        node->set_bounds({0, 0, 50, 50});
+    }
+    StubStyles styles;
+    styles.set(2, styled({{"display", "contents"}}));
+    styles.set(3, styled({{"display", "contents"}}));
+    styles.set(4, styled({{"z-index", "5"}}));
+    styles.set(5, styled({{"z-index", "2"}}));
+    styles.set(6, styled({{"display", "contents"}}));
+    styles.set(7, styled({{"z-index", "3"}}));
+    styles.set(8, styled({{"z-index", "-1"}}));
+    sync_scene_style(root, styles);
+    bool ok = expect(host.z_index() == 5 && inner.z_index() == 5,
+                     "nested hosts take the root's z-index") &&
+              expect(sibling.z_index() == 2 && pair.z_index() == 0,
+                     "siblings keep theirs; a host of differing levels stays at auto") &&
+              expect(root.hit_test_deep(10, 10) == &card, "the raised card is on top");
+
+    // A steady scene changes nothing, and a lowered root lowers the host again.
+    const auto again = sync_scene_style(root, styles);
+    ok = expect(again.changed_z_index == 0, "a second sync changes nothing") && ok;
+    styles.set(4, styled({{"z-index", "-2"}}));
+    sync_scene_style(root, styles);
+    ok = expect(host.z_index() == -2, "a negative level passes too") && ok;
+    // A scoped restyle of the element alone refolds the hosts above it.
+    styles.set(4, styled({}));
+    const Node* const dirty[] = {&card};
+    tessera::ui::paint::sync_scene_style_scoped(styles, dirty);
+    return expect(host.z_index() == 0 && inner.z_index() == 0, "a scoped sync clears the hosts") &&
+           ok;
+}
+
 bool transform_drives_bounds_and_hit_testing() {
     Node root(1);
     root.set_bounds({0, 0, 400, 400});
@@ -263,6 +307,7 @@ bool clip_path_polygon_and_inset_hit_testing() {
 int main() {
     bool ok = true;
     ok = z_index_values() && ok;
+    ok = z_index_passes_component_hosts() && ok;
     ok = transform_drives_bounds_and_hit_testing() && ok;
     ok = shadow_outsets_reach_damage() && ok;
     ok = only_changes_dirty_and_invisible_skipped() && ok;

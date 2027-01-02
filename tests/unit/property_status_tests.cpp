@@ -237,7 +237,8 @@ std::vector<AnimatableRow> read_animatable_rows() {
 bool is_animation_test_name(const std::string& name) {
     return name.ends_with("_interpolation_tests") || name == "animation_tests" ||
            name == "animation_style_tests" || name == "transition_runtime_tests" ||
-           name == "keyframes_tests" || name == "svg_animation_tests";
+           name == "keyframes_tests" || name == "svg_animation_tests" ||
+           name == "animation_overlay_tests";
 }
 
 // The value sampled half way through a two-step keyframe block of `property`; `early`/`late`
@@ -276,6 +277,7 @@ const std::map<std::string, KindSample>& kind_samples() {
         {"length", {"", "10px", "20px"}},
         {"length-list", {"", "10px 20px", "30px 40px"}},
         {"number", {"", "0", "1"}},
+        {"integer", {"z-index", "0", "10"}},
         {"color", {"", "red", "blue"}},
         {"shadow", {"box-shadow", "0px 0px 0px 0px black", "10px 10px 10px 0px black"}},
         {"transform", {"transform", "translateX(0px)", "translateX(10px)"}},

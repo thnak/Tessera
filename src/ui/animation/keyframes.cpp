@@ -309,6 +309,12 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
+        float level = 0.0f;
+        if (property == "z-index" &&
+            interpolate_z_index_into(sampled.value, declaration.value, target->value, t, level)) {
+            sampled.typed = style::ComputedValue::number(level);
+            continue;
+        }
         if (is_paint_color_property(property)) {
             style::ColorRgba from_color;
             style::ColorRgba to_color;

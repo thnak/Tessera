@@ -450,7 +450,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `mix-blend-mode` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `box-shadow` | interpolated | `shadow` | CSS `<shadow-list>`: per-component, lists padded with transparent zero shadows, `inset` must match (`interpolate_box_shadow`) | `box_shadow_interpolation_tests` |
 | `text-shadow` | interpolated | `shadow` | CSS `<shadow-list>` (`interpolate_text_shadow`) | `text_shadow_interpolation_tests` |
-| `z-index` | no | - | CSS interpolates `<integer>` and rounds; the sampler emits a fractional string and does not round, so the result is not a valid integer | - |
+| `z-index` | interpolated | `integer` | CSS `<integer>`: linear, rounded to the nearest integer, halves towards +infinity; `auto` flips at 50% | `animation_overlay_tests` |
 | `clip-path` | interpolated | `clip-path` | CSS basic shapes of the same kind (`interpolate_clip_path`); a different shape flips | `clip_path_interpolation_tests` |
 | `transform` | interpolated | `transform` | CSS transform lists: matching function lists interpolate per function, others through matrix decomposition (`interpolate_transform`) | `transform_interpolation_tests` |
 | `transform-origin` | no | - | CSS interpolates the position pair; `50% 50%` fails the numeric parse and flips | - |
