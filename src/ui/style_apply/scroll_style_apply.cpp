@@ -89,9 +89,18 @@ OverscrollEffect overscroll_effect_value(const ComputedStyle& style) {
 // `scrollbar-width` and `scrollbar-color` (thumb, then track) and the inline direction. An invalid
 // or `auto` colour keeps the engine's neutral thumb; the property validator has already rejected a
 // malformed value, so a failure here only means a form it does not model (a function with spaces).
-bool overflow_scrolls(const ComputedStyle& style, PropertyId id) {
+// As in a browser, `visible` (the default) computes to `auto` when the other axis is `hidden`,
+// `auto` or `scroll`, so that axis scrolls too.
+bool overflow_scrolls(const ComputedStyle& style, PropertyId id, PropertyId other) {
     const std::string value = keyword(style, id);
-    return value == "auto" || value == "scroll";
+    if (value == "auto" || value == "scroll") {
+        return true;
+    }
+    if (!value.empty() && value != "visible") {
+        return false;
+    }
+    const std::string across = keyword(style, other);
+    return across == "auto" || across == "scroll" || across == "hidden";
 }
 
 ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
@@ -151,8 +160,8 @@ ScrollInputs resolve_scroll_inputs(const ComputedStyle& style) {
                         overflow_anchor_value(style),
                         scrollbar_look_value(style),
                         resolve_sticky_insets(style),
-                        overflow_scrolls(style, PropertyId::OverflowX),
-                        overflow_scrolls(style, PropertyId::OverflowY)};
+                        overflow_scrolls(style, PropertyId::OverflowX, PropertyId::OverflowY),
+                        overflow_scrolls(style, PropertyId::OverflowY, PropertyId::OverflowX)};
 }
 
 } // namespace

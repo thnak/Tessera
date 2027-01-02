@@ -283,7 +283,13 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     const bool clip_y = overflow_y.is("hidden") || overflow_y.is("clip");
     const bool scroll_x = overflow_x.is("scroll") || overflow_x.is("auto");
     const bool scroll_y = overflow_y.is("scroll") || overflow_y.is("auto");
-    out.scroll_container = scroll_x || scroll_y;
+    // A `visible` axis beside a `hidden` one computes to `auto`, so that box scrolls as well.
+    const auto visible = [](const detail::KeywordRead& read) {
+        return !read.is("hidden") && !read.is("clip") && !read.is("scroll") && !read.is("auto");
+    };
+    out.scroll_container = scroll_x || scroll_y ||
+                           (overflow_x.is("hidden") && visible(overflow_y)) ||
+                           (overflow_y.is("hidden") && visible(overflow_x));
     if (clip_y) {
         out.overflow = Overflow::Hidden;
     } else if (scroll_y) {

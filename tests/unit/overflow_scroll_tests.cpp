@@ -15,7 +15,8 @@ int main() {
     using tessera::ui::Node;
     const auto sheet = tessera::ui::style::compile_stylesheet(
         ".list { display: flex; flex-direction: column; height: 100px; overflow-y: auto; } "
-        ".row { height: 40px; flex-shrink: 0; } .list.off { overflow-y: visible; }");
+        ".row { height: 40px; flex-shrink: 0; } .list.off { overflow-y: visible; } "
+        ".list.sideways { overflow-y: visible; overflow-x: hidden; }");
     Node root(1);
     auto owned = std::make_unique<Node>(2);
     owned->set_class_name("list");
@@ -44,7 +45,7 @@ int main() {
             ++failures;
         }
     };
-    expect(list->scrollable_y() && !list->scrollable_x(), "overflow-y: auto scrolls that axis");
+    expect(list->scrollable_y() && list->scrollable_x(), "the other axis computes to auto");
     expect(list->content_height() == 400.0f, "the content is every row");
     expect(root.hit_test_deep(10.0f, 250.0f) == &root, "rows past the box are not hit");
     (void)tessera::ui::scroll_by(*list, 0.0f, 1000.0f);
@@ -54,6 +55,12 @@ int main() {
     list->set_class_name("list off");
     (void)host.begin_frame(0.016);
     host.end_frame();
-    expect(!list->scrollable_y(), "visible turns scrolling off again");
+    expect(!list->scrollable_y() && !list->scrollable_x(), "visible turns scrolling off again");
+
+    list->set_class_name("list sideways");
+    (void)host.begin_frame(0.032);
+    host.end_frame();
+    expect(list->scrollable_y() && !list->scrollable_x(),
+           "a visible axis beside a hidden one scrolls, as in a browser");
     return failures == 0 ? 0 : 1;
 }
