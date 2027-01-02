@@ -215,7 +215,7 @@ field, so a stylesheet value reaches the wrap without a second parse.
 | `Normal` | `normal`, `pre-line`, unknown | collapses to one space advance | trimmed | yes |
 | `NoWrap` | `nowrap` | collapses to one space advance | trimmed (one line) | no |
 | `Pre` | `pre` | literal | literal (whole text, one line) | no |
-| `PreWrap` | `pre-wrap` | literal | trimmed | yes |
+| `PreWrap` | `pre-wrap` | literal | preserved; a soft wrap's spaces hang | yes |
 | `BreakSpaces` | `break-spaces` | literal; every preserved space is its own unit | preserved | yes |
 
 - **Collapsing** (`normal`, `nowrap`) measures an interior separator run as the advance of one
@@ -224,9 +224,12 @@ field, so a stylesheet value reaches the wrap without a second parse.
   space, `bar`, so the painted advances are 24 + 8 + 24 = 56 = the line width. A single plain space
   stays inside its neighbouring painted run, so ordinary prose is still one glyph run per line.
 - **Trimming** is the task-106 LB18 rule: a whitespace run belongs to the segment before it, so a
-  break always sits *after* the spaces and the wrap trims both edges of every segment. A trailing
+  break always sits *after* the spaces and `normal`/`nowrap` trim both edges of every segment. A trailing
   space never advances a line and never reaches the painted slice; a leading space never starts one.
   `nowrap` is one line, so the same edge rule trims its two ends; `white-space-collapse: preserve` (issue #1252) opts a collapsing mode out of both.
+- **`pre-wrap` edges** (CSS Text 3 section 4.1.3): a paragraph's leading and trailing spaces are part
+  of its first and last line and count while they fit; what does not fit hangs (never widens the
+  line). The spaces at a soft wrap hang, outside both the line's width and its range.
 - **`break-spaces`** preserves every run and gives each ASCII collapsible whitespace character its
   own line unit, so a break opportunity exists after every preserved space and a line may start,
   end, or consist only of spaces. A non-space run stays one unit unless it is wider than the
@@ -303,7 +306,7 @@ used and emits one `TextDraw` per segment, so a line's painted advances sum to i
 | Mode | Source range to painted segments |
 |---|---|
 | `Normal`, `NoWrap` | content spans plus one borrowed space per collapsible run; a single plain space stays inside its span; line edges trim |
-| `Pre`, `PreWrap` | one segment spanning the trimmed line range: every preserved byte paints |
+| `Pre`, `PreWrap` | one segment spanning the line range: every byte in it paints |
 | `BreakSpaces` | one segment spanning the line range: every preserved space paints because the wrap made it a line unit |
 
 When the sequence is one segment covering the whole line range, the run's box width is the laid-out

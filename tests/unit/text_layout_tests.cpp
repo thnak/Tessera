@@ -253,7 +253,8 @@ bool white_space_mode_matrix() {
                      "trailing run") &&
         expect_lines("hello world   ", 200.0f, WhiteSpace::Pre, {{0, 14, 112.0f}},
                      "trailing run") &&
-        expect_lines("hello world   ", 200.0f, WhiteSpace::PreWrap, {{0, 11, 88.0f}},
+        // pre-wrap keeps both edges: trailing spaces count while they fit (CSS Text 3, 4.1.3).
+        expect_lines("hello world   ", 200.0f, WhiteSpace::PreWrap, {{0, 14, 112.0f}},
                      "trailing run") &&
         expect_lines("hello world   ", 200.0f, WhiteSpace::BreakSpaces, {{0, 14, 112.0f}},
                      "trailing run") &&
@@ -261,6 +262,17 @@ bool white_space_mode_matrix() {
         expect_lines("   hello", 200.0f, WhiteSpace::NoWrap, {{3, 8, 40.0f}}, "leading run") &&
         expect_lines("   hello", 200.0f, WhiteSpace::Pre, {{0, 8, 64.0f}}, "leading run") &&
         expect_lines("   hello", 200.0f, WhiteSpace::BreakSpaces, {{0, 8, 64.0f}}, "leading run") &&
+        expect_lines("   hello", 200.0f, WhiteSpace::PreWrap, {{0, 8, 64.0f}}, "leading run") &&
+        // Spaces that do not fit hang: they never widen the line or move to the next one.
+        expect_lines("hello     ", 48.0f, WhiteSpace::PreWrap, {{0, 10, 48.0f}}, "hang at end") &&
+        expect_lines("hello   world", 48.0f, WhiteSpace::PreWrap, {{0, 5, 40.0f}, {8, 13, 40.0f}},
+                     "hang at a soft wrap") &&
+        expect_lines("   hello", 48.0f, WhiteSpace::PreWrap, {{0, 3, 24.0f}, {3, 8, 40.0f}},
+                     "indent that does not fit beside its word") &&
+        expect_lines("a \n  b", 200.0f, WhiteSpace::PreWrap, {{0, 2, 16.0f}, {3, 6, 24.0f}},
+                     "edges at a hard break") &&
+        expect_lines("   \n", 200.0f, WhiteSpace::PreWrap, {{0, 3, 24.0f}, {4, 4, 0.0f}},
+                     "space paragraph") &&
         ok;
 
     // Tabs are collapsible whitespace: one advance under the collapsing modes, one per tab byte
