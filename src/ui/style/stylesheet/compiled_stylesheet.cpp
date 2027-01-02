@@ -17,6 +17,10 @@
 namespace tessera::ui::style {
 namespace {
 
+bool is_tessera_ui_layer(std::string_view name) {
+    return name == "tessera-ui" || name.starts_with("tessera-ui.");
+}
+
 bool selectors_cross_part(const SelectorList& selectors) {
     return std::any_of(
         selectors.selectors.begin(), selectors.selectors.end(), [](const ComplexSelector& complex) {
@@ -103,7 +107,7 @@ CompiledStyleSheet::CompiledStyleSheet(StyleSheet sheet, Origin origin, Property
       registry_(std::move(registry)),
       typed_tables_(std::make_shared<TypedTables>()),
       media_(media) {
-    resolve(prepare_stylesheet(sheet, registry_));
+    resolve(prepare_stylesheet(sheet, registry_), origin_, false, false);
 }
 
 CompiledStyleSheet::CompiledStyleSheet(const PreparedStyleSheet& prepared, Origin origin,
@@ -112,7 +116,7 @@ CompiledStyleSheet::CompiledStyleSheet(const PreparedStyleSheet& prepared, Origi
       registry_(std::move(registry)),
       typed_tables_(std::make_shared<TypedTables>()),
       media_(media) {
-    resolve(prepared);
+    resolve(prepared, origin_, false, false);
 }
 
 CompiledStyleSheet::CompiledStyleSheet(std::span<const StylesheetSource> sheets,
@@ -160,9 +164,13 @@ std::uint32_t CompiledStyleSheet::layer_slot(std::string_view name, std::string_
     return slot;
 }
 
-void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
+void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared, Origin origin, bool library,
+                                 bool appending) {
     constexpr std::uint32_t kUnassigned = UINT32_MAX;
     std::vector<std::uint32_t> layer_ids(prepared.layers.size(), kUnassigned);
+    // `tessera-ui` itself: the layer unlayered library rules land in and the parent of the
+    // library's own named layers. It is created before any of them, so it always sorts below them.
+    const std::uint32_t library_base = library ? layer_slot("tessera-ui", {}) : kUnlayeredLayer;
     // Layer order follows the first applicable appearance, so a layer that only appears inside a
     // non-matching `@media` never takes a slot.
     const auto assign_layer = [&](std::uint32_t index) {
@@ -171,15 +179,23 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
         }
         if (layer_ids[index] == kUnassigned) {
             const std::string& name = prepared.layers[index];
-            layer_ids[index] = name.empty() ? next_layer_++ : layer_slot(name, {});
+            if (name.empty()) {
+                layer_ids[index] = next_layer_++;
+            } else {
+                // A library sheet may already write its CSS inside `@layer tessera-ui`: keep the
+                // name instead of nesting it twice.
+                const bool nest = library && !is_tessera_ui_layer(name);
+                layer_ids[index] = layer_slot(name, nest ? "tessera-ui" : std::string_view{});
+            }
         }
         return layer_ids[index];
     };
 
-    // A fresh resolve owns the sheet's tables: copy them in entry order so every typed index the
-    // prepared declarations carry stays valid.
-    detail::copy_typed_tables(*typed_tables_, *prepared.typed_tables);
-    diagnostics_ = prepared.diagnostics;
+    // The prepared declarations index the prepared sheet's tables; each is re-expressed in this
+    // sheet's tables as it is copied.
+    const TypedTables& source_tables = *prepared.typed_tables;
+    diagnostics_.insert(diagnostics_.end(), prepared.diagnostics.begin(),
+                        prepared.diagnostics.end());
     property_registrations_.insert(property_registrations_.end(),
                                    prepared.property_registrations.begin(),
                                    prepared.property_registrations.end());
@@ -194,7 +210,9 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
         case PreparedItemKind::Rule: {
             const std::size_t rule_index = rules_.size();
             const std::uint32_t layer =
-                item.layer == kUnlayeredLayer ? kUnlayeredLayer : assign_layer(item.layer);
+                item.layer == kUnlayeredLayer ? library_base : assign_layer(item.layer);
+            std::vector<Declaration> declarations = item.declarations;
+            detail::remap_declarations(declarations, source_tables, *typed_tables_);
             // The authored selector text is carried when the sheet was prepared from source; a
             // blob-loaded sheet has none, so it is printed back from the parsed list. Either way
             // `style.info` names the rule a developer would recognise.
@@ -202,8 +220,8 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
             if (selector.empty()) {
                 selector = selector_list_text(item.selectors);
             }
-            if (origin_ == Origin::Theme) {
-                for (const Declaration& declaration : item.declarations) {
+            if (origin == Origin::Theme) {
+                for (const Declaration& declaration : declarations) {
                     if (declaration.property.size() >= 2 && declaration.property[0] == '-' &&
                         declaration.property[1] == '-' && declaration.typed.tag != ValueTag::None) {
                         typed_tokens_[declaration.property] =
@@ -212,14 +230,14 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                 }
             }
             rules_.push_back(
-                CompiledRule{.declarations = item.declarations,
+                CompiledRule{.declarations = std::move(declarations),
                              .source_order = next_source_order_,
                              .layer = layer,
                              .part_crossing = selectors_cross_part(item.selectors),
                              .containers = item.containers,
                              .scopes = item.scopes,
                              .starting_style = item.starting_style,
-                             .origin = origin_,
+                             .origin = origin,
                              .selector = std::move(selector),
                              .offset = item.offset,
                              .source_path = {},
@@ -253,7 +271,17 @@ void CompiledStyleSheet::resolve(const PreparedStyleSheet& prepared) {
                 has_container_units_ =
                     has_container_units_ || declarations_use_container_units(step.declarations);
             }
-            keyframes_.push_back(item.keyframes);
+            // CSS keeps the first definition of a keyframes name in the cascade.
+            if (!appending || std::none_of(keyframes_.begin(), keyframes_.end(),
+                                           [&item](const KeyframeBlock& block) {
+                                               return block.name == item.keyframes.name;
+                                           })) {
+                KeyframeBlock adopted = item.keyframes;
+                for (KeyframeStep& step : adopted.steps) {
+                    detail::remap_declarations(step.declarations, source_tables, *typed_tables_);
+                }
+                keyframes_.push_back(std::move(adopted));
+            }
             break;
         }
     }

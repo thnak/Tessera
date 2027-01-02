@@ -12,21 +12,6 @@
 
 namespace tessera::ui::style::detail {
 
-// Copies `source` into `destination` preserving entry order and therefore every index: the
-// destination must be empty for the copied indices to stay valid.
-inline void copy_typed_tables(TypedTables& destination, const TypedTables& source) {
-    for (std::uint32_t i = 0; i < source.keywords.size(); ++i) {
-        (void)destination.keywords.intern(source.keywords.text(i));
-    }
-    for (std::uint32_t i = 0; i < source.colors.size(); ++i) {
-        (void)destination.colors.intern(source.colors.at(i));
-    }
-    for (std::uint32_t i = 0; i < source.aggregates.size(); ++i) {
-        const AggregateTable::Entry& entry = source.aggregates.at(i);
-        (void)destination.aggregates.intern(entry.kind, entry.text, entry.value);
-    }
-}
-
 [[nodiscard]] inline bool typed_tables_equal(const TypedTables& lhs, const TypedTables& rhs) {
     if (lhs.keywords.size() != rhs.keywords.size() || lhs.colors.size() != rhs.colors.size() ||
         lhs.aggregates.size() != rhs.aggregates.size()) {

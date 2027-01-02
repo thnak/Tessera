@@ -26,10 +26,12 @@ bool has_keyframes_named(const std::vector<KeyframeBlock>& blocks, std::string_v
 
 void CompiledStyleSheet::append_sheet(const PreparedStyleSheet& prepared, Origin origin,
                                       bool library) {
-    // Resolve into a temporary and merge the resolved form, so the cascade (and the layer remap) is
-    // implemented once.
-    const CompiledStyleSheet resolved(prepared, origin, registry_, media_);
-    append_sheet(resolved, library);
+    memo_.clear(); // rule indices and the cascade order both change
+    // A computed style holds the table it was built on; never extend a table in use.
+    if (typed_tables_.use_count() != 1) {
+        typed_tables_ = std::make_shared<TypedTables>(*typed_tables_);
+    }
+    resolve(prepared, origin, library, true);
 }
 
 void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool library) {

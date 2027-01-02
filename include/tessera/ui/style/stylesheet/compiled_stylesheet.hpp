@@ -307,7 +307,9 @@ public:
     }
 
 private:
-    void resolve(const PreparedStyleSheet& prepared);
+    // Resolves `prepared` straight into this cascade, continuing its layer table, typed tables and
+    // source order. `appending` drops a keyframes name this sheet already has.
+    void resolve(const PreparedStyleSheet& prepared, Origin origin, bool library, bool appending);
     // Every rule that matches `node` under the given host context; when `outer_only` is true the
     // sheet is outside the node's isolation boundary, so only theme-origin declarations and
     // `::part()` rules cross (ADR-141 section 3). The list is this sheet's scratch: the next match
