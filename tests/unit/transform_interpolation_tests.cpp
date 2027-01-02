@@ -83,19 +83,23 @@ bool every_argument_slot_blends() {
 }
 
 bool individual_longhands_blend() {
-    const auto is_half = [](const char* property, const char* from, const char* to,
-                            const char* want) {
-        std::string out;
-        return tessera::ui::animation::interpolate_individual_transform_into(out, property, from,
-                                                                             to, 0.5) &&
-               out == want;
+    using tessera::ui::style::Declaration;
+    tessera::ui::style::IndividualTransformValues values;
+    const auto is_half = [&values](const char* property, const char* from, const char* to,
+                                   const char* want) {
+        Declaration sampled{property, from, false, 0};
+        values = {};
+        return tessera::ui::animation::blend_individual_transform(
+                   sampled, Declaration{property, from, false, 0},
+                   Declaration{property, to, false, 0}, 0.5, &values) &&
+               sampled.value == want;
     };
-    std::string out;
-    return is_half("translate", "none", "10px 20px", "5px 10px") &&
+    return is_half("translate", "none", "10px 20px", "5px 10px") && values.translate &&
+           values.translate->y == 10.0f && !values.scale &&
            is_half("translate", "0px", "-100% 0px", "-50% 0px") &&
-           is_half("scale", "1", "3 5", "2 3") &&
-           !tessera::ui::animation::interpolate_individual_transform_into(out, "translate", "10px",
-                                                                          "50%", 0.5);
+           is_half("scale", "1", "3 5", "2 3") && values.scale && values.scale->y == 3.0f &&
+           // px against % needs the box: the nearer endpoint.
+           is_half("translate", "10px", "50%", "50%") && values.translate->x_percent;
 }
 
 int main() {

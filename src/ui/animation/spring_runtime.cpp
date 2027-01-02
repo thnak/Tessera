@@ -105,6 +105,12 @@ void SpringRuntime::tick_into(AnimationTickResult& result, double dt) {
         declaration.value = format_value(entry.spring.position());
         declaration.important = false;
         declaration.offset = 0;
+        // A spring drives one number, which of the longhands only `scale` reads.
+        sample.individual = {};
+        if (style::property_id(declaration.property) == style::PropertyId::Scale) {
+            const float factor = static_cast<float>(entry.spring.position());
+            sample.individual.scale = style::ScaleValue{factor, factor};
+        }
         result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
         sample.declarations.resize(1);
 

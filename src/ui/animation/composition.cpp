@@ -5,6 +5,7 @@
 #include "tessera/foundation/value/color_value.hpp"
 #include "tessera/ui/animation/composition.hpp"
 #include "tessera/ui/style/color/color.hpp"
+#include "transform_typed.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -276,6 +277,8 @@ void compose_sample_span(std::span<const AnimationSample> earlier, const Animati
                 value.payload = std::bit_cast<std::uint32_t>(rounded);
                 declaration.typed = value;
             }
+            // The typed longhand of this sample follows the composed text.
+            read_individual_transform(declaration, sample.individual);
         }
     }
 }

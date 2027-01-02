@@ -236,7 +236,8 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const style::TransformValue* sampled_transform,
                           const std::shared_ptr<const style::SampledPaintValues>& sampled_paint,
                           const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw,
-                          TransformBasis* basis) {
+                          TransformBasis* basis,
+                          const style::IndividualTransformValues* individual) {
     if (declarations.empty()) {
         return;
     }
@@ -286,7 +287,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
     TransformBasis own_basis;
     captured.transform = sampled_transform_matrix(
         declarations, sampled_transform, basis != nullptr ? *basis : own_basis,
-        scene_node.bounds().width, scene_node.bounds().height);
+        scene_node.bounds().width, scene_node.bounds().height, individual);
     captured.paint = paint_sample_detail::merge_paint_values(sampled_paint, std::move(extra_typed),
                                                              have_extra_typed);
     captured.raw_paint =

@@ -211,7 +211,7 @@ void FramePipeline::capture_sample(const Node& target, const animation::Animatio
     }
     capture_paint_sample(current_samples_, target, sample.declarations,
                          sample.transform ? &*sample.transform : nullptr, sample.paint,
-                         sample.raw_paint, basis);
+                         sample.raw_paint, basis, &sample.individual);
 }
 
 } // namespace tessera::ui::frame

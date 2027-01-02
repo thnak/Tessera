@@ -65,6 +65,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
                            const std::vector<style::PropertyRegistration>* registrations = nullptr,
                            std::optional<style::TransformValue>* out_transform = nullptr,
                            std::shared_ptr<const style::SampledPaintValues>* out_paint = nullptr,
-                           std::shared_ptr<const style::SampledRawPaintValues>* out_raw = nullptr);
+                           std::shared_ptr<const style::SampledRawPaintValues>* out_raw = nullptr,
+                           style::IndividualTransformValues* out_individual = nullptr);
 
 } // namespace tessera::ui::animation

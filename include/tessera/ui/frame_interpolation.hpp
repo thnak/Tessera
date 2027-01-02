@@ -71,13 +71,7 @@ struct PaintSample {
 
 // The transform-family values of one node. A sample overrides the ones it animates and keeps the
 // rest, which come from the computed style.
-struct TransformBasis {
-    std::optional<style::TransformValue> transform;
-    std::optional<style::TransformOriginValue> origin;
-    std::optional<style::TranslateValue> translate;
-    std::optional<style::RotateValue> rotate;
-    std::optional<style::ScaleValue> scale;
-};
+using TransformBasis = style::TransformBasis;
 
 using TransformBases = std::unordered_map<NodeId, TransformBasis>;
 
@@ -96,7 +90,8 @@ void record_transform_basis(TransformBases& bases, NodeId node, const style::Com
 [[nodiscard]] std::optional<rendering::rhi::Mat3>
 sampled_transform_matrix(const std::vector<style::Declaration>& declarations,
                          const style::TransformValue* sampled_transform, TransformBasis& basis,
-                         float width, float height);
+                         float width, float height,
+                         const style::IndividualTransformValues* individual = nullptr);
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
 // sentinel on MSVC); this keeps its storage across ticks, so a steady animation allocates nothing
@@ -199,7 +194,7 @@ void capture_paint_sample(
     const style::TransformValue* sampled_transform = nullptr,
     const std::shared_ptr<const style::SampledPaintValues>& sampled_paint = {},
     const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw = {},
-    TransformBasis* basis = nullptr);
+    TransformBasis* basis = nullptr, const style::IndividualTransformValues* individual = nullptr);
 
 // Blends two consecutive tick samples for a render that is `alpha` of the way from `previous` to
 // `current` (alpha is expected in [0, 1]; anything else is clamped). The result has exactly the
