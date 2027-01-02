@@ -320,6 +320,8 @@ void ViewTransitionController::commit_update(double now) {
         pair_options.diagnostics = shared_capture_.diagnostics;
         shared_plan_ = pair_shared_elements(shared_old_snapshot_, new_snapshot, pair_options);
     }
+    new_capture_incomplete_ = false;
+    commit_seconds_ = now;
     if (hooks_.capture_new != nullptr) {
         // The host has styled/laid out the new UI; it renders the new root image (group nodes
         // omitted) and each group's new snapshot now that the plan is known.
@@ -410,6 +412,9 @@ void ViewTransitionController::tick(double now_seconds) {
                 // moved on since (a measured size, a decoded picture), so draw it once.
                 full_damage_ = true;
             } else {
+                if (new_capture_incomplete_) {
+                    hold_for_new_capture(now_seconds);
+                }
                 compose(now_seconds);
             }
         }
@@ -418,6 +423,20 @@ void ViewTransitionController::tick(double now_seconds) {
         throw;
     }
     drain();
+}
+
+// A decode slower than this animates with its stand-in: a late transition reads as a dead click.
+void ViewTransitionController::hold_for_new_capture(double now) {
+    constexpr double kMaxWaitSeconds = 0.3;
+    if (now - commit_seconds_ > kMaxWaitSeconds) {
+        new_capture_incomplete_ = false;
+        return;
+    }
+    start_seconds_ = now;
+    if (!capture_busy_ && hooks_.capture_new != nullptr) {
+        new_capture_incomplete_ = false;
+        hooks_.capture_new(hooks_.context);
+    }
 }
 
 std::uint32_t ViewTransitionController::seed() const {

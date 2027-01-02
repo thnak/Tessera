@@ -186,6 +186,7 @@ void ViewTransitionGpu::capture_new() {
     ensure_pool_frame();
     omit_ids_.clear();
     const auto& plan = host_->view_transitions().shared_plan();
+    const std::uint64_t decodes_pending = sink_->image_stats().decode_pending;
     try {
         if (pending_ == nullptr) {
             pending_ = device_->create_command_list();
@@ -210,6 +211,8 @@ void ViewTransitionGpu::capture_new() {
         } else {
             images_.mark_new_rendered();
         }
+        host_->view_transitions().set_new_capture_incomplete(sink_->image_stats().decode_pending !=
+                                                             decodes_pending);
         images_.note_used(frame_index_);
     } catch (...) {
         broken_ = true;

@@ -452,7 +452,25 @@ void test_sampling_motion_fit_reduced_motion_and_low_power() {
 
 } // namespace
 
+// A raised bar is composed after the later sibling that moves under it.
+void test_capture_follows_z_order() {
+    Node root{1};
+    root.set_bounds({0, 0, 400, 600});
+    Node& bar = add(root, 2, 0, 0, 400, 50);
+    name_node(bar, "bar");
+    bar.set_z_index(10);
+    Node& scene = add(root, 3, 0, 50, 400, 200);
+    name_node(scene, "scene");
+
+    const SharedElementSnapshot snapshot =
+        capture_shared_elements(root, {}, SharedElementCaptureOptions{400.0f, 600.0f});
+    check(snapshot.elements.size() == 2 && snapshot.elements[0].name == "scene" &&
+              snapshot.elements[1].name == "bar" && snapshot.elements[1].paint_order == 1,
+          "paint order honours z-index");
+}
+
 int main() {
+    test_capture_follows_z_order();
     test_parse_and_fit_rect();
     test_capture_rectangles_and_rules();
     test_pairing_duplicates_and_budget();

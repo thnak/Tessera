@@ -145,6 +145,13 @@ public:
         hooks_ = hooks;
     }
 
+    // Said by `capture_new` when the new UI painted stand-ins for pictures still decoding: the
+    // transition holds on the old image and captures again each tick, for a bounded time, so the
+    // snapshot that animates in is the sharp one.
+    void set_new_capture_incomplete(bool incomplete) noexcept {
+        new_capture_incomplete_ = incomplete;
+    }
+
     // Queues the update; it runs at the next `tick`. Several starts in one tick run every update
     // in call order and produce one transition that uses the last call's spec.
     ViewTransitionHandle start(std::function<void()> update, const ViewTransitionSpec& spec);
@@ -254,6 +261,7 @@ private:
     void skip_id(std::uint64_t id);
     void begin(double now);
     void compose(double now);
+    void hold_for_new_capture(double now);
     void end_active(ViewTransitionSkipReason reason, bool normal);
     void queue_resolve(const std::shared_ptr<detail::ViewTransitionCompletionState>& state,
                        ViewTransitionSkipReason reason);
@@ -277,6 +285,8 @@ private:
     Easing easing_;
     ViewTransitionEffect seed_effect_ = ViewTransitionEffect::Crossfade;
     double start_seconds_ = 0.0;
+    double commit_seconds_ = 0.0;
+    bool new_capture_incomplete_ = false;
     bool finishing_ = false;
     bool suppress_style_ = false;
     bool suppress_presence_ = false;

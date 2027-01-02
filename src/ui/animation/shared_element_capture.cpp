@@ -4,6 +4,7 @@
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/z_order.hpp"
 #include "tessera/ui/style/computed/computed_style.hpp"
 
 #include <algorithm>
@@ -128,11 +129,11 @@ void collect(const ui::Node& node, SharedElementStyleSource styles,
     }
     const rendering::rhi::Rect box = node.world_bounds();
     ancestors.push_back(SharedElementAncestor{node.id(), to_rect(box)});
-    for (const auto& child : node.live_children()) {
-        if (child != nullptr) {
-            collect(*child, styles, options, out, order, ancestors);
-        }
-    }
+    // Paint order, z-index included: a raised bar stays above the group that grows under it.
+    for_each_by_z(node.live_children(), false, [&](const ui::Node& child) {
+        collect(child, styles, options, out, order, ancestors);
+        return false;
+    });
     ancestors.pop_back();
 }
 

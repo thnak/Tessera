@@ -297,8 +297,8 @@ allows any name:
          └─ ::view-transition-new(<name>)
 ```
 
-Groups are ordered above the root group in the paint order of the new UI (ties by name, ascending,
-so the order is deterministic). Properties allowed on these pseudo-elements are those of that
+Groups are ordered above the root group in the paint order of the new UI, `z-index` included (ties
+by name, ascending, so the order is deterministic). Properties allowed on these pseudo-elements are those of that
 section, plus `width`, `height` and `transform` on `::view-transition-group(<name>)` only (a
 paint-time box; it never lays out other nodes). Per-group custom properties, set on the group:
 

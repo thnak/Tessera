@@ -426,7 +426,51 @@ void zero_duration_and_seed() {
 
 } // namespace
 
+struct Recapture {
+    ViewTransitionController* vt = nullptr;
+    int captures = 0;
+    int incomplete_for = 0;
+
+    static void capture_new(void* context) {
+        auto* self = static_cast<Recapture*>(context);
+        self->vt->set_new_capture_incomplete(self->captures++ < self->incomplete_for);
+    }
+};
+
+// A new snapshot with pictures still decoding holds the transition on the old image.
+void holds_for_a_sharp_new_capture() {
+    for (const int incomplete_for : {2, 1000}) {
+        ViewTransitionController vt;
+        vt.set_environment(window());
+        Recapture state{&vt, 0, incomplete_for};
+        ViewTransitionHooks hooks;
+        hooks.context = &state;
+        hooks.capture_new = &Recapture::capture_new;
+        vt.set_hooks(hooks);
+        ManualClock clock;
+        (void)vt.start([] {}, linear_spec(ViewTransitionEffect::Crossfade));
+        vt.tick(clock.now_seconds());
+        clock.advance(0.05);
+        vt.tick(clock.now_seconds());
+        expect(near(vt.pseudo_tree().vars.progress, 0.0f), "progress held while decoding");
+        clock.advance(0.05);
+        vt.tick(clock.now_seconds());
+        clock.advance(0.1);
+        vt.tick(clock.now_seconds());
+        if (incomplete_for == 2) {
+            expect(state.captures == 3, "captured again until complete");
+            expect(near(vt.pseudo_tree().vars.progress, 0.5f), "then the clock runs");
+        } else {
+            clock.advance(0.15);
+            vt.tick(clock.now_seconds());
+            const float waited = vt.pseudo_tree().vars.progress;
+            expect(waited > 0.0f, "a slow decode is waited for only so long");
+        }
+    }
+}
+
 int main() {
+    holds_for_a_sharp_new_capture();
     lifecycle_and_progress();
     easing_default_is_ease_in_out();
     built_in_effects();
