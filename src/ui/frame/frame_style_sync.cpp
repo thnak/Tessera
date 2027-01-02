@@ -89,8 +89,8 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
         style_bridge_snapshot_ = {};
         return {};
     }
-    DiffingStyleProvider diffing(styles, previous_styles_, ++style_sync_generation_,
-                                 style_diff_changed_);
+    DiffingStyleProvider diffing(styles, previous_styles_, transform_bases_,
+                                 ++style_sync_generation_, style_diff_changed_);
     paint::SceneStyleSyncResult result =
         paint::sync_scene_style_scoped(diffing, roots, config_.glass, &scene_sync_memo_);
     // No `prune()` here, deliberately. `prune()` drops every node this pass did not visit, and a
@@ -165,8 +165,8 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
         style_bridge_snapshot_ = {};
         return {};
     }
-    DiffingStyleProvider diffing(styles, previous_styles_, ++style_sync_generation_,
-                                 style_diff_changed_);
+    DiffingStyleProvider diffing(styles, previous_styles_, transform_bases_,
+                                 ++style_sync_generation_, style_diff_changed_);
     paint::SceneStyleSyncResult result =
         paint::sync_scene_style(root, diffing, config_.glass, &scene_sync_memo_);
     diffing.prune();
@@ -237,9 +237,7 @@ void FramePipeline::sample_zero_time(Node& root) {
         if (target == nullptr) {
             continue;
         }
-        capture_paint_sample(current_samples_, *target, sample.declarations,
-                             sample.transform ? &*sample.transform : nullptr, sample.paint,
-                             sample.raw_paint);
+        capture_sample(*target, sample);
         interpolated_valid_ = false;
         if (const auto captured = current_samples_.find(sample.target);
             captured != current_samples_.end() && !previous_samples_.contains(sample.target)) {

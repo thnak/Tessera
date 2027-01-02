@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "node_lookup.hpp"
-#include "paint_filter.hpp"
-#include "paint_shadow.hpp"
-#include "paint_text_shadow.hpp"
-#include "painted_geometry.hpp"
 #include "redraw_cull.hpp"
 #include "style_diff.hpp"
 #include "tessera/foundation/value/sampled_paint_values.hpp"
@@ -29,21 +25,8 @@
 namespace tessera::ui::frame {
 namespace {
 
-namespace rhi = tessera::rendering::rhi;
-using detail::device_corners;
-using detail::moved_less_than;
-using detail::painted_world;
-using detail::transformed_aabb;
-
 // `interaction_style_thunk` and `kNoKeyframes` moved to frame_style_sync.cpp (issue #735, slice B);
 // they are not needed here, and GCC rejects an unused file-local function under -Werror.
-
-bool sample_has_reach(const PaintSample& sample) {
-    const auto any = [](const auto& values) {
-        return values && (values->box_shadow || values->text_shadow || values->filter);
-    };
-    return any(sample.paint) || any(sample.raw_paint);
-}
 
 rendering::RedrawPlan normalized_plan(rendering::RedrawPlan plan, rendering::rhi::Extent2D target,
                                       const rendering::RedrawPolicy& policy) {
@@ -213,15 +196,14 @@ FrameTick FramePipeline::tick_impl(Node& root, double dt, double alpha, bool int
     // would allocate a fresh one every frame (#701).
     previous_samples_.swap(current_samples_);
     current_samples_.clear();
+    ++sample_stamp_;
     if (interpolate_) {
         for (const animation::AnimationSample& sample : current_animation_.samples) {
             Node* const target = lookup.find(sample.target);
             if (target == nullptr) {
                 continue;
             }
-            capture_paint_sample(current_samples_, *target, sample.declarations,
-                                 sample.transform ? &*sample.transform : nullptr, sample.paint,
-                                 sample.raw_paint);
+            capture_sample(*target, sample);
         }
     }
 
@@ -325,137 +307,7 @@ FrameRender FramePipeline::finish_frame(Node& root) {
     dirty_->collect(root, Dirty::Paint | Dirty::Render);
     result.damage = damage_tracker_->add_scene_damage(*dirty_, *damage_, config_.dpi_scale,
                                                       config_.damage_margin);
-    // Damage above is derived from the authoritative tick bounds. An interpolated frame paints
-    // between the two ticks, which can fall outside both of them (a box moving more than its own
-    // width per tick, a rotation whose intermediate AABB is wider than either endpoint). Add each
-    // transform-sampled node's painted box so a partial redraw cannot leave stale pixels behind.
-    const InterpolationPaintView view = interpolation_view();
-    if (view.empty()) {
-        last_damaged_corners_.clear();
-        last_shadow_samples_.clear();
-    } else {
-        detail::NodeLookup lookup(node_lookup_buffer_);
-        detail::resolve_ids(root, lookup, view.samples(),
-                            [](const auto& entry) { return entry.first; });
-        for (const auto& [node_id, sample] : view.samples()) {
-            // An interpolated reach property (`box-shadow` since #1731; `text-shadow` and
-            // `filter` since #1738) can paint past the authoritative style's synced outsets:
-            // damage the union of this and the previous frame's sampled reach, so a growing halo
-            // paints its new pixels and a shrinking one clears its old ones. The bounds already
-            // carry the node's box; the reach grows them like `node_damage_rect` does.
-            if (sample_has_reach(sample)) {
-                Node* const found = lookup.find(node_id);
-                if (found != nullptr && found->rendered()) {
-                    const Node& node = *found;
-                    style::ComputedStyle overlaid;
-                    if (sample.raw_paint) {
-                        if (sample.raw_paint->box_shadow) {
-                            overlaid.set("box-shadow", *sample.raw_paint->box_shadow);
-                        }
-                        if (sample.raw_paint->text_shadow) {
-                            overlaid.set("text-shadow", *sample.raw_paint->text_shadow);
-                        }
-                        if (sample.raw_paint->filter) {
-                            overlaid.set("filter", *sample.raw_paint->filter);
-                        }
-                    }
-                    if (sample.paint) {
-                        overlaid.apply_paint_overlay(sample.paint);
-                    }
-                    const paint::detail::ShadowOutsets box_reach =
-                        paint::detail::shadow_outsets(overlaid);
-                    const paint::detail::TextShadowOutsets text_reach =
-                        paint::detail::text_shadow_outsets(overlaid);
-                    const paint::detail::ShadowOutsets halo_reach =
-                        paint::detail::filter_outsets(overlaid, config_.glass);
-                    const float reach_left = box_reach.left + text_reach.left + halo_reach.left;
-                    const float reach_top = box_reach.top + text_reach.top + halo_reach.top;
-                    const float reach_right = box_reach.right + text_reach.right + halo_reach.right;
-                    const float reach_bottom =
-                        box_reach.bottom + text_reach.bottom + halo_reach.bottom;
-                    const Node::PaintOutsets& synced = node.paint_outsets();
-                    const float left = std::max({reach_left, synced.left});
-                    const float top = std::max({reach_top, synced.top});
-                    const float right = std::max({reach_right, synced.right});
-                    const float bottom = std::max({reach_bottom, synced.bottom});
-                    const auto previous = last_shadow_samples_.find(node_id);
-                    const float prev_left = previous != last_shadow_samples_.end()
-                                                ? std::max(previous->second[0], left)
-                                                : left;
-                    const float prev_top = previous != last_shadow_samples_.end()
-                                               ? std::max(previous->second[1], top)
-                                               : top;
-                    const float prev_right = previous != last_shadow_samples_.end()
-                                                 ? std::max(previous->second[2], right)
-                                                 : right;
-                    const float prev_bottom = previous != last_shadow_samples_.end()
-                                                  ? std::max(previous->second[3], bottom)
-                                                  : bottom;
-                    last_shadow_samples_[node_id] =
-                        std::array<float, 4>{reach_left, reach_top, reach_right, reach_bottom};
-                    const rhi::Mat3 world = painted_world(node, view);
-                    const float scale = std::max({std::hypot(world.m[0], world.m[3]),
-                                                  std::hypot(world.m[1], world.m[4]), 0.0f});
-                    rhi::Rect rect = transformed_aabb(
-                        world, rhi::Rect{0.0f, 0.0f, node.bounds().width, node.bounds().height});
-                    rect.x -= prev_left * scale;
-                    rect.y -= prev_top * scale;
-                    rect.width += (prev_left + prev_right) * scale;
-                    rect.height += (prev_top + prev_bottom) * scale;
-                    if (rect.width > 0.0f && rect.height > 0.0f) {
-                        damage_->add(rect, config_.damage_margin);
-                    }
-                }
-            }
-            if (!sample.transform) {
-                continue;
-            }
-            Node* const found = lookup.find(node_id);
-            if (found == nullptr) {
-                continue;
-            }
-            const Node& node = *found;
-            if (!node.rendered()) {
-                continue;
-            }
-            const rhi::Mat3 world = painted_world(node, view);
-            const rhi::Rect local_box{0.0f, 0.0f, node.bounds().width, node.bounds().height};
-            const std::array<float, 8> corners =
-                device_corners(world, local_box, config_.dpi_scale);
-            const auto last = last_damaged_corners_.find(node_id);
-            if (last != last_damaged_corners_.end() && config_.interpolation_epsilon_px > 0.0f &&
-                moved_less_than(corners, last->second, config_.interpolation_epsilon_px)) {
-                ++result.interpolation_suppressed;
-                continue;
-            }
-            last_damaged_corners_[node_id] = corners;
-            rhi::Rect rect = transformed_aabb(
-                world, rhi::Rect{0.0f, 0.0f, node.bounds().width, node.bounds().height});
-            // Box-shadow reach is box-local: scale it like node_damage_rect does.
-            const Node::PaintOutsets& outsets = node.paint_outsets();
-            const float scale = std::max(
-                {std::hypot(world.m[0], world.m[3]), std::hypot(world.m[1], world.m[4]), 0.0f});
-            rect.x -= outsets.left * scale;
-            rect.y -= outsets.top * scale;
-            rect.width += (outsets.left + outsets.right) * scale;
-            rect.height += (outsets.top + outsets.bottom) * scale;
-            if (rect.width > 0.0f && rect.height > 0.0f) {
-                damage_->add(rect, config_.damage_margin);
-            }
-        }
-        // A node that stops being transform-sampled is painted from its tick transform from now on,
-        // so its old interpolated position is no longer what is on screen.
-        std::erase_if(last_damaged_corners_, [&view](const auto& entry) {
-            const auto sample = view.samples().find(entry.first);
-            return sample == view.samples().end() || !sample->second.transform;
-        });
-        std::erase_if(last_shadow_samples_, [&view](const auto& entry) {
-            const auto sample = view.samples().find(entry.first);
-            return sample == view.samples().end() || !sample_has_reach(sample->second);
-        });
-        result.damage.rects = damage_->rects().size();
-        result.damage.full_redraw = damage_->full_redraw();
-    }
+    add_interpolation_damage(root, result);
     // Dependencies last: every damage source of the frame (dirty nodes, interpolated boxes) is in
     // the accumulator by now, so a glass node whose 3 sigma dependency region intersects any of it
     // gets its full box repainted (glass-v1 section 7), and so does a filtered node whose halo

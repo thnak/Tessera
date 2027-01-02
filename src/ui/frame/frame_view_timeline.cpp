@@ -48,17 +48,11 @@ struct AxisSpan {
 AxisSpan subject_in_ancestor_content(const Node& subject, const Node* stop,
                                      ScrollAxis axis) noexcept {
     float start = 0.0F;
-    float extent = 0.0F;
+    // The subject's own size: the ancestors only move it.
+    const float extent = axis == ScrollAxis::X ? subject.bounds().width : subject.bounds().height;
     for (const Node* current = &subject; current != nullptr && current != stop;
          current = current->parent()) {
-        const tessera::rendering::rhi::Rect& box = current->bounds();
-        if (axis == ScrollAxis::X) {
-            start += box.x;
-            extent = box.width;
-        } else {
-            start += box.y;
-            extent = box.height;
-        }
+        start += axis == ScrollAxis::X ? current->bounds().x : current->bounds().y;
         const Node* parent = current->parent();
         if (parent == nullptr || parent == stop) {
             break;

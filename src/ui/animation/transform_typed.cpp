@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/style/values/transform_parse.hpp"
 #include "transform_typed.hpp"
 
 #include <algorithm>
@@ -12,10 +13,6 @@ namespace tessera::ui::animation {
 namespace {
 
 constexpr std::size_t kMaxFunctions = 8;
-
-bool same_form(const style::TransformOp& a, const style::TransformOp& b) {
-    return a.kind == b.kind && a.form == b.form && a.argc == b.argc;
-}
 
 // Function-by-function interpolation keeps the text interpolator's precision contract: every
 // argument is written with `%.4f`, so the matrix the paint pass resolves matches the CSS text it
@@ -67,47 +64,46 @@ std::string_view function_name(style::TransformOp::Kind kind, style::TransformOp
     return "";
 }
 
-// `scale(s)` is stored with one authored argument and both axes filled, so both must be blended.
-std::size_t blended_arguments(const style::TransformOp& op) {
-    const bool uniform_scale =
-        op.kind == style::TransformOp::Kind::Scale && op.form == style::TransformOp::Form::Default;
-    return uniform_scale ? 2 : op.argc;
+// Argument slots a function holds. The parser keeps x at 0 and y at 1 whatever the authored form:
+// `translateY(b)` is (0, b), and `scale(s)` and `translate(a)` fill both.
+std::size_t argument_slots(style::TransformOp::Kind kind) {
+    switch (kind) {
+    case style::TransformOp::Kind::Rotate:
+        return 1;
+    case style::TransformOp::Kind::Matrix:
+        return 6;
+    default:
+        return 2;
+    }
 }
 
-bool can_interpolate(const style::TransformValue& from, const style::TransformValue& to,
-                     style::TransformValue& out, bool& swapped_identity) {
-    swapped_identity = false;
-    if (from.count > kMaxFunctions || to.count > kMaxFunctions) {
+// The identity function that pairs with `op` when the other list is `none` or shorter.
+style::TransformOp identity_of(style::TransformOp op) {
+    op.args.fill(op.kind == style::TransformOp::Kind::Scale ? 1.0f : 0.0f);
+    return op;
+}
+
+// Blends one pair of functions; false when they cannot be blended number by number. Authored
+// forms must match, except that one and two argument `translate()`/`scale()` are the same function.
+bool blend_op(const style::TransformOp& a, const style::TransformOp& b, double t,
+              style::TransformOp& out) {
+    if (a.kind != b.kind || a.form != b.form || a.kind == style::TransformOp::Kind::Matrix) {
         return false;
     }
-    if (from.count != 0 && to.count != 0 && from.count != to.count) {
-        return false;
+    out = a.argc >= b.argc ? a : b;
+    std::uint32_t percent = 0;
+    for (std::size_t j = 0; j < argument_slots(a.kind); ++j) {
+        const std::uint32_t bit = 1u << j;
+        if (a.kind == style::TransformOp::Kind::Translate &&
+            ((a.percent_mask ^ b.percent_mask) & bit) != 0 && a.args[j] != 0.0f &&
+            b.args[j] != 0.0f) {
+            return false; // px against % needs the box; a zero takes the other side's unit
+        }
+        percent |= (a.args[j] != 0.0f ? a.percent_mask : b.percent_mask) & bit;
+        const double from = static_cast<double>(a.args[j]);
+        out.args[j] = round_argument(from + (static_cast<double>(b.args[j]) - from) * t);
     }
-    const std::size_t count = from.count != 0 ? from.count : to.count;
-    for (std::size_t i = 0; i < count; ++i) {
-        const style::TransformOp& a = from.count != 0 ? from.ops[i] : to.ops[i];
-        const style::TransformOp& b = to.count != 0 ? to.ops[i] : from.ops[i];
-        if (!same_form(a, b)) {
-            return false;
-        }
-        if (a.kind == style::TransformOp::Kind::Matrix ||
-            b.kind == style::TransformOp::Kind::Matrix) {
-            return false;
-        }
-        if (a.kind == style::TransformOp::Kind::Translate) {
-            const std::uint8_t mask = 3u & ((1u << std::min<std::size_t>(a.argc, 2)) - 1u);
-            if ((a.percent_mask & mask) != (b.percent_mask & mask)) {
-                return false;
-            }
-        } else if (a.kind == style::TransformOp::Kind::Rotate ||
-                   a.kind == style::TransformOp::Kind::Skew) {
-            // Angles in a mismatched unit are discrete in the text grammar. Typed ops store
-            // radians, so first compare the authored unit suffix when it is still available: a
-            // pair of different syntaxes is kept discrete by the text fallback.
-        }
-    }
-    swapped_identity = from.count == 0 && to.count != 0;
-    (void)out;
+    out.percent_mask = static_cast<decltype(out.percent_mask)>(percent);
     return true;
 }
 
@@ -116,62 +112,77 @@ bool can_interpolate(const style::TransformValue& from, const style::TransformVa
 std::optional<style::TransformValue> interpolate_transform_typed(const style::TransformValue& from,
                                                                  const style::TransformValue& to,
                                                                  double t) {
-    style::TransformValue out;
-    bool swapped = false;
-    if (!can_interpolate(from, to, out, swapped)) {
+    if (from.count > kMaxFunctions || to.count > kMaxFunctions) {
         return std::nullopt;
     }
-    if (swapped) {
-        // Identity (from none) to `to`: pair each function with its identity carrying `to`'s form.
-        for (std::size_t i = 0; i < to.count; ++i) {
-            style::TransformOp id = to.ops[i];
-            const float neutral = id.kind == style::TransformOp::Kind::Scale ? 1.0f : 0.0f;
-            id.args.fill(neutral);
-            out.ops[i] = id;
+    style::TransformValue out;
+    out.count = std::max(from.count, to.count);
+    for (std::size_t i = 0; i < out.count; ++i) {
+        const style::TransformOp a = i < from.count ? from.ops[i] : identity_of(to.ops[i]);
+        const style::TransformOp b = i < to.count ? to.ops[i] : identity_of(from.ops[i]);
+        if (!blend_op(a, b, t, out.ops[i])) {
+            return std::nullopt;
         }
-        out.count = to.count;
-    } else if (from.count == 0 && to.count == 0) {
-        out.count = 0;
-        return out;
-    } else {
-        out.count = from.count;
-        for (std::size_t i = 0; i < from.count; ++i) {
-            out.ops[i] = from.ops[i];
-        }
-        if (to.count == 0) {
-            // `from` to none: pair every function with its identity in `from`'s form.
-            for (std::size_t i = 0; i < out.count; ++i) {
-                style::TransformOp id = out.ops[i];
-                const float neutral = id.kind == style::TransformOp::Kind::Scale ? 1.0f : 0.0f;
-                id.args.fill(neutral);
-                const style::TransformOp& a = out.ops[i];
-                const style::TransformOp& b = id;
-                style::TransformOp blended = a;
-                for (std::size_t j = 0; j < blended_arguments(a); ++j) {
-                    const double value = static_cast<double>(a.args[j]) +
-                                         (static_cast<double>(b.args[j]) - a.args[j]) * t;
-                    blended.args[j] = round_argument(value);
-                }
-                out.ops[i] = blended;
-            }
-            return out;
-        }
-    }
-    const std::size_t count = out.count;
-    for (std::size_t i = 0; i < count; ++i) {
-        const style::TransformOp& a = from.count != 0 ? from.ops[i] : out.ops[i];
-        const style::TransformOp& b = to.count != 0 ? to.ops[i] : out.ops[i];
-        style::TransformOp blended = a;
-        for (std::size_t j = 0; j < blended_arguments(a); ++j) {
-            const double value =
-                static_cast<double>(a.args[j]) +
-                (static_cast<double>(b.args[j]) - static_cast<double>(a.args[j])) * t;
-            blended.args[j] = round_argument(value);
-        }
-        blended.percent_mask = a.percent_mask;
-        out.ops[i] = blended;
     }
     return out;
+}
+
+bool interpolate_individual_transform_into(std::string& out, std::string_view property,
+                                           std::string_view from, std::string_view to, double t) {
+    const auto blend = [t](float a, float b) {
+        return static_cast<double>(round_argument(a + (static_cast<double>(b) - a) * t));
+    };
+    // `none` leaves the identity in place.
+    const auto read = [](auto parse, std::string_view text, auto& value) {
+        if (text == "none") {
+            return true;
+        }
+        const auto parsed = parse(text);
+        if (parsed) {
+            value = *parsed;
+        }
+        return parsed.has_value();
+    };
+    if (property == "translate") {
+        const auto parse = [](std::string_view text) { return style::parse_translate_value(text); };
+        style::TranslateValue a;
+        style::TranslateValue b;
+        if (!read(parse, from, a) || !read(parse, to, b) ||
+            (a.x_percent != b.x_percent && a.x != 0.0f && b.x != 0.0f) ||
+            (a.y_percent != b.y_percent && a.y != 0.0f && b.y != 0.0f)) {
+            return false;
+        }
+        out.clear();
+        append_number(out, blend(a.x, b.x));
+        out += (a.x != 0.0f ? a.x_percent : b.x_percent) ? "% " : "px ";
+        append_number(out, blend(a.y, b.y));
+        out += (a.y != 0.0f ? a.y_percent : b.y_percent) ? "%" : "px";
+        return true;
+    }
+    if (property == "scale") {
+        style::ScaleValue a;
+        style::ScaleValue b;
+        if (!read(style::parse_scale_value, from, a) || !read(style::parse_scale_value, to, b)) {
+            return false;
+        }
+        out.clear();
+        append_number(out, blend(a.x, b.x));
+        out += ' ';
+        append_number(out, blend(a.y, b.y));
+        return true;
+    }
+    if (property == "rotate") {
+        style::RotateValue a;
+        style::RotateValue b;
+        if (!read(style::parse_rotate_value, from, a) || !read(style::parse_rotate_value, to, b)) {
+            return false;
+        }
+        out.clear();
+        append_number(out, blend(a.radians, b.radians));
+        out += "rad";
+        return true;
+    }
+    return false;
 }
 
 void format_transform_typed_into(std::string& out, const style::TransformValue& value) {

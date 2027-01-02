@@ -31,10 +31,11 @@ public:
     using Baseline = StyleBaseline;
 
     DiffingStyleProvider(paint::StyleProvider& inner,
-                         std::unordered_map<NodeId, Baseline>& previous, std::uint64_t generation,
-                         std::vector<std::pair<NodeId, bool>>& changed)
+                         std::unordered_map<NodeId, Baseline>& previous, TransformBases& bases,
+                         std::uint64_t generation, std::vector<std::pair<NodeId, bool>>& changed)
         : inner_(inner),
           previous_(previous),
+          bases_(bases),
           generation_(generation),
           changed_(changed) {
         changed_.clear();
@@ -68,6 +69,7 @@ public:
                 Baseline{next.identity(), next, generation_,
                          next.contains(style::PropertyRef{"opacity"}.id) ||
                              next.effective_typed(style::PropertyId::Opacity).has_value()});
+            record_transform_basis(bases_, node.id(), next);
             ++visited_;
             return next;
         }
@@ -93,6 +95,7 @@ public:
         // Adopt the new block and its values, so the next frame's comparison is the pointer test.
         found->second.identity = next.identity();
         found->second.style = next;
+        record_transform_basis(bases_, node.id(), next);
         return next;
     }
 
@@ -105,7 +108,12 @@ public:
             return;
         }
         for (auto it = previous_.begin(); it != previous_.end();) {
-            it = it->second.generation == generation_ ? std::next(it) : previous_.erase(it);
+            if (it->second.generation == generation_) {
+                ++it;
+            } else {
+                bases_.erase(it->first);
+                it = previous_.erase(it);
+            }
         }
     }
 
@@ -116,6 +124,7 @@ public:
 private:
     paint::StyleProvider& inner_;
     std::unordered_map<NodeId, Baseline>& previous_;
+    TransformBases& bases_;
     std::uint64_t generation_ = 0;
     std::size_t visited_ = 0; // baselines stamped with `generation_` by this provider
     std::vector<std::pair<NodeId, bool>>& changed_;

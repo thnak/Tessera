@@ -56,6 +56,10 @@ per-tick, and simulation state is never mutated by the renderer.
 `parse_style_animations` applies the list on top of the longhand or shorthand parse, so `AnimationSpec`
 and `KeyframeTiming` carry a `Composition`. The runtime composes at sample time (`composition.cpp`):
 
+- A property that a `@keyframes` list declares without a 0% or a 100% keyframe gets that endpoint
+  from the element's computed value when the animation starts (`opacity` 1 and transforms `none`
+  when the style has none), as CSS Animations 1 section 3 does. A property with no value in the
+  style and no such default still holds its one authored value.
 - The underlying value of a property is the latest value an earlier sample of the same target gave
   it in the same tick, so animations stack in start order; with none, it is the computed value
   captured when the entry started (`AnimationInput::base`, filled by `start_animation` from the

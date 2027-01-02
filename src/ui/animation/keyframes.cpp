@@ -297,6 +297,11 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
+        if (interpolate_individual_transform_into(sampled.value, property, declaration.value,
+                                                  target->value, t)) {
+            sampled.typed = style::ComputedValue{};
+            continue;
+        }
         if (property == "opacity") {
             float from_value = 0.0f;
             float to_value = 0.0f;

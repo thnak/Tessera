@@ -454,9 +454,9 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `clip-path` | interpolated | `clip-path` | CSS basic shapes of the same kind (`interpolate_clip_path`); a different shape flips | `clip_path_interpolation_tests` |
 | `transform` | interpolated | `transform` | CSS transform lists: matching function lists interpolate per function, others through matrix decomposition (`interpolate_transform`) | `transform_interpolation_tests` |
 | `transform-origin` | no | - | CSS interpolates the position pair; `50% 50%` fails the numeric parse and flips | - |
-| `translate` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
-| `rotate` | no | - | CSS interpolates the angle; Tessera does not sample this property specially and the result is not verified | - |
-| `scale` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
+| `translate` | interpolated | `translate` | CSS pair, component by component, `none` is `0px 0px`; a px/% pair with both sides non-zero flips | `transform_interpolation_tests` |
+| `rotate` | interpolated | `rotate` | CSS `<angle>`: linear, `none` is `0deg` | `transform_interpolation_tests` |
+| `scale` | interpolated | `scale` | CSS pair, component by component, `none` is `1 1` | `transform_interpolation_tests` |
 | `scroll-margin-top` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
 | `scroll-margin-right` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |
 | `scroll-margin-bottom` | no | - | CSS interpolates the length; a snap position is computed from the value at rest, so an interpolated value only changes where the next settle lands | - |

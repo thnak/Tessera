@@ -132,8 +132,9 @@ the scope decision.
   mid-step, and 1 as the next tick comes due. Non-finite or non-positive input yields 0 instead of
   extrapolating from a broken clock. `FixedStepLoop::alpha()` and `FixedStepResult::alpha` use it.
 - **Samples.** Each tick captures the paint-visible declarations of its animation samples
-  (`ui/frame_interpolation.hpp`, `PaintSamples`): `transform` (resolved to a matrix around the
-  node's box origin, using the node's current box for percentages and `transform-origin`),
+  (`ui/frame_interpolation.hpp`, `PaintSamples`): `transform`, `translate`, `rotate`, `scale` and
+  `transform-origin` (composed into one matrix around the node's box origin, using the node's current
+  box for percentages; the ones not animating keep their computed values, `TransformBasis`),
   `opacity`, `color`, `background-color`, the four `border-*-color` values and the string-valued
   paint properties `box-shadow` (issue #1731), `text-shadow`, `clip-path`, `background-image`,
   `filter`, `backdrop-filter` and `mask-image` (issue #1738; carried verbatim, since the sampler
@@ -169,8 +170,9 @@ the scope decision.
   and every `*-color` (including `border-*-color`) map to `Paint | Render`, never `Layout` — and a
   settled scene still idles with zero presents. Because the interpolated box can fall between the
   two tick positions (a box moving more than its own width per tick, a rotation whose intermediate
-  AABB is wider than either endpoint), `finish_frame()` adds each transform-sampled node's painted
-  box to the damage, so a damage-clipped repaint cannot leave stale pixels.
+  AABB is wider than either endpoint), `finish_frame()` damages what each transform-sampled node's
+  subtree paints now and what it painted last time, and once more when it stops being sampled, so a
+  damage-clipped repaint cannot leave stale pixels.
 - **Determinism.** No wall clock, no random ids: the same tick script and the same alpha paint the
   same commands on every platform (`frame_pipeline_style_sync` / `frame_pipeline_overflow` tests,
   plus the sample-model tests in `tests/unit/frame_pipeline_style_sync_tests.cpp`).
