@@ -86,6 +86,9 @@ struct ContextInput {
     OptionalSize parent_size; // the containing block, to resolve percentages (empty = cyclic)
     AvailableSpaceSize avail;
     RunMode mode = RunMode::ComputeSize;
+    // `known.height` is what the item's content came to inside a column of automatic height, so a
+    // percentage `flex-basis` below it does not resolve (CSS Flexbox 1 section 9.8).
+    bool content_height = false;
 
     [[nodiscard]] bool operator==(const ContextInput&) const noexcept = default;
 };
@@ -112,6 +115,8 @@ struct ContextKey {
     bool has_known_height = false;
     AvailableSpace::Kind width_kind = AvailableSpace::Kind::MaxContent;
     AvailableSpace::Kind height_kind = AvailableSpace::Kind::MaxContent;
+    // A known height leaves `avail_height` unused, so it holds `ContextInput::content_height`
+    // there (as 1) and the key, which every cache slot stores, does not grow.
     [[nodiscard]] bool operator==(const ContextKey&) const noexcept = default;
 };
 

@@ -143,6 +143,24 @@ int main() {
                                                     {"height", "10px"}})}),
               300.0f, 410.0f, "out-of-flow child");
 
+    // A child row's own end padding is not scrolled to: the row stays as wide as the scroller and
+    // its items overflow it (Chromium scrollWidth 400).
+    ok &= run(page("0px",
+                   {box(3, {{"display", "flex"}, {"padding-right", "24px"}},
+                        {box(4, {{"width", "200px"}, {"height", "50px"}, {"flex-shrink", "0"}}),
+                         box(5, {{"width", "200px"}, {"height", "50px"}, {"flex-shrink", "0"}})})}),
+              400.0f, 50.0f, "end padding of a child row");
+    {
+        // In a row scroller the same row is as wide as its content, so the padding is inside it
+        // (Chromium scrollWidth 424).
+        const Declarations cell{{"width", "200px"}, {"height", "50px"}, {"flex-shrink", "0"}};
+        LayoutInput input = page(
+            "0px", {box(3, {{"display", "flex"}, {"flex-shrink", "1"}, {"padding-right", "24px"}},
+                        {box(4, cell), box(5, cell)})});
+        input.children.front().style.set("display", "flex");
+        ok &= run(input, 424.0f, 200.0f, "end padding of a row in a row scroller");
+    }
+
     // The incremental apply reaches the same answer when only a grandchild changed.
     const auto nested = [](const char* height) {
         return page("10px",

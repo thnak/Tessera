@@ -14,6 +14,7 @@ add_library(tessera_layout STATIC
     context/dispatcher.cpp
     context/dispatcher_absolute.cpp
     context/flex_context.cpp
+    context/flex_items.cpp
     context/flex_layout.cpp
     context/flex_lines.cpp
     context/flex_minimum.cpp

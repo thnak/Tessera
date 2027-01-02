@@ -123,7 +123,9 @@ NodeLayoutCache::lookup_compatible_measure(const ContextInput& input, float marg
     const AxisSpec current_width = axis_from_input(input, /*width=*/true, margin_row);
     const AxisSpec current_height = axis_from_input(input, /*width=*/false, margin_column);
     const auto compatible = [&](const Slot& slot) {
+        const bool slot_content_height = slot.key.has_known_height && slot.key.avail_height != 0.0f;
         return slot.used &&
+               slot_content_height == (input.known.height.has_value() && input.content_height) &&
                axis_is_compatible(current_width, axis_from_key(slot.key, true, margin_row),
                                   slot.output.size.width) &&
                axis_is_compatible(current_height, axis_from_key(slot.key, false, margin_column),

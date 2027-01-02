@@ -251,7 +251,7 @@ visits sequence.column.1022 195 265 3206 3672 52
 visits sequence.column.1023 368 397 2661 3435 57
 visits sequence.column.1024 349 434 3313 4108 56
 visits sequence.column.1025 427 662 7029 8127 50
-visits sequence.column.1026 215 199 1462 1881 53
+visits sequence.column.1026 218 200 1462 1881 53
 visits sequence.column.1027 414 810 9834 11069 54
 visits sequence.column.1028 301 142 2813 3263 52
 visits sequence.column.1029 317 191 5528 6052 44

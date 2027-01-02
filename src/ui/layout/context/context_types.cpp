@@ -33,6 +33,9 @@ ContextKey make_key(const ContextInput& input) noexcept {
                    key.has_known_width, key.width_kind);
     normalize_axis(input.known.height, input.avail.height, key.known_height, key.avail_height,
                    key.has_known_height, key.height_kind);
+    if (key.has_known_height && input.content_height) {
+        key.avail_height = 1.0f;
+    }
     return key;
 }
 

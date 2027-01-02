@@ -107,5 +107,57 @@ int main() {
                                 {box(3, "60px", "90px")}));
         expect(result, 2, 0, 90, "flex: 1 1 auto with more content than room");
     }
+    // `flex: 1` is a 0% basis, which a column of automatic height cannot resolve: the item takes
+    // its content's height, with or without `min-height: 0`.
+    for (const char* minimum : {"auto", "0px"}) {
+        const LayoutEngine engine;
+        const Values flexed = {{"flex-direction", "column"},
+                               {"flex-grow", "1"},
+                               {"flex-basis", "0%"},
+                               {"min-width", "0px"}};
+        ComputedStyle item = style(flexed);
+        item.set("min-height", minimum);
+        ComputedStyle leaf = item;
+        leaf.set("display", "block");
+        const LayoutResult result = engine.layout(
+            node(1, style({{"display", "block"}}),
+                 {node(5, style({{"flex-direction", "column"}, {"width", "200px"}}),
+                       {box(6, "160px", "20px"), node(2, std::move(item), {box(3, "60px", "40px")}),
+                        LayoutInput{8, std::move(leaf), {}, "text"}, box(90, "60px", "20px")})}),
+            LayoutViewport{400.0f, 400.0f});
+        expect(result, 2, 20, 40, "flex: 1 in an auto column is as tall as its content");
+        expect(result, 8, 60, 19.2f, "a flex: 1 text is as tall as its line");
+        expect(result, 90, 79.2f, 20, "the next sibling follows the flex: 1 items");
+    }
+    {
+        // One `flex: 1` line under a label, as a fact stacked for a narrow window.
+        const LayoutEngine engine;
+        ComputedStyle text = style({{"flex-grow", "1"}, {"flex-basis", "0%"}});
+        text.set("display", "block");
+        const LayoutResult result =
+            engine.layout(node(1, style({{"display", "block"}}),
+                               {node(4, style({{"display", "block"}}),
+                                     {node(5, style({{"flex-direction", "column"}}),
+                                           {box(6, "160px", "20px"),
+                                            LayoutInput{2, std::move(text), {}, "text"}})})}),
+                          LayoutViewport{400.0f, 400.0f});
+        expect(result, 2, 20, 19.2f, "the only flex: 1 item keeps its line");
+        expect(result, 5, 0, 39.2f, "and the column counts it");
+    }
+    {
+        // A `min-height` is not a definite height: each item keeps its content and they share what
+        // is left (Chromium: 110 and 90).
+        const Values flexed = {
+            {"flex-direction", "column"}, {"flex-grow", "1"}, {"flex-basis", "0%"}};
+        const LayoutEngine engine;
+        const LayoutResult result = engine.layout(
+            node(1, style({{"display", "block"}}),
+                 {node(5, style({{"flex-direction", "column"}, {"min-height", "200px"}}),
+                       {node(2, style(flexed), {box(3, "60px", "40px")}),
+                        node(4, style(flexed), {box(6, "60px", "20px")})})}),
+            LayoutViewport{400.0f, 400.0f});
+        expect(result, 2, 0, 110, "content plus half the free space");
+        expect(result, 4, 110, 90, "content plus half the free space");
+    }
     return failures == 0 ? 0 : 1;
 }

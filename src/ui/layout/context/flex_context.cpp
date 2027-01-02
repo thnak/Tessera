@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// The flex context entry, child dispatch, layout-item collection, flex-basis computation, baseline
-// and initial-position helpers (ADR-143 slice 3; a native port of the old engine's flexbox steps).
+// The flex context entry, child dispatch, flex-basis computation, baseline and initial-position
+// helpers (ADR-143 slice 3; a native port of the old engine's flexbox steps).
 
 #include "context/flex_internal.hpp"
 
@@ -15,39 +15,6 @@ namespace tessera::ui::layout::ctx::flex_detail {
 using namespace style_math;
 
 namespace {
-
-// Stable insertion sort of a node's direct children by CSS `order`, no allocation.
-void sort_children_by_order(std::vector<LayoutNode*>& list) noexcept {
-    for (std::size_t i = 1; i < list.size(); ++i) {
-        LayoutNode* const key = list[i];
-        const int key_order = key->style.order;
-        std::size_t j = i;
-        while (j > 0 && list[j - 1]->style.order > key_order) {
-            list[j] = list[j - 1];
-            --j;
-        }
-        list[j] = key;
-    }
-}
-
-void append_contents_items(LayoutNode& contents, std::vector<LayoutNode*>& out) {
-    contents.items.clear();
-    contents.items.reserve(contents.children.size());
-    for (LayoutNode* const child : contents.children) {
-        contents.items.push_back(child);
-    }
-    sort_children_by_order(contents.items);
-    for (LayoutNode* const child : contents.items) {
-        if (child->is_out_of_flow()) {
-            continue;
-        }
-        if (child->style.contents) {
-            append_contents_items(*child, out);
-        } else {
-            out.push_back(child);
-        }
-    }
-}
 
 float relative_position(const LayoutNode& node, FlexDirection axis, Direction direction,
                         float axis_size) noexcept {
@@ -68,6 +35,7 @@ ContextOutput call_child(LayoutTree& tree, LayoutNode& child, float available_wi
                          float owner_width, float owner_height, bool perform_layout) {
     ContextInput input;
     input.mode = perform_layout ? RunMode::PerformLayout : RunMode::ComputeSize;
+    input.content_height = child.content_height;
     if (is_defined(owner_width)) {
         input.parent_size.width = owner_width;
     }
@@ -110,27 +78,6 @@ float calculate_available_inner_dimension(const LayoutNode& node, Dimension dime
         inner = max_or_defined(min_or_defined(inner, max_inner), min_inner);
     }
     return inner;
-}
-
-void collect_layout_items(LayoutNode& node) {
-    node.line.clear();
-    node.line.reserve(node.children.size());
-    for (LayoutNode* const child : node.children) {
-        node.line.push_back(child);
-    }
-    sort_children_by_order(node.line);
-    node.items.clear();
-    node.items.reserve(node.line.size());
-    for (LayoutNode* const child : node.line) {
-        if (child->is_out_of_flow()) {
-            continue;
-        }
-        if (child->style.contents) {
-            append_contents_items(*child, node.items);
-        } else {
-            node.items.push_back(child);
-        }
-    }
 }
 
 Align resolve_child_alignment(const LayoutNode& node, const LayoutNode& child) noexcept {
@@ -250,8 +197,14 @@ float compute_flex_basis_for_child(LayoutTree& tree, LayoutNode& node, LayoutNod
     SizingMode child_width_mode = SizingMode::MaxContent;
     SizingMode child_height_mode = SizingMode::MaxContent;
 
+    // A percentage basis needs a definite main size. A column's height is not one when it is only
+    // the room on offer or came from the content; the item is then as tall as its content.
+    const bool cyclic_basis = !is_main_row && child.style.flex_basis.is_percent() &&
+                              (height_mode != SizingMode::StretchFit || node.content_height);
     const float resolved_basis =
-        resolve_flex_basis(child.style, main_axis, main_axis_owner_size, owner_width);
+        cyclic_basis
+            ? kUndefined
+            : resolve_flex_basis(child.style, main_axis, main_axis_owner_size, owner_width);
     const bool row_dim_defined = item_length_is_definite(child, Dimension::Width, owner_width);
     const bool column_dim_defined = item_length_is_definite(child, Dimension::Height, owner_height);
     child.content_floored = false;
@@ -370,10 +323,12 @@ float compute_flex_basis_for_children(LayoutTree& tree, LayoutNode& node, const 
             }
             single_flex_child = child;
         }
-        // An item with an automatic minimum must be measured: its content is that minimum.
+        // An item with an automatic minimum must be measured: its content is that minimum. So must
+        // one whose percentage basis falls back to the content.
         if (single_flex_child != nullptr && !is_row(main_axis) &&
-            has_automatic_minimum(*single_flex_child) &&
-            !single_flex_child->style.flex_basis.is_defined()) {
+            ((has_automatic_minimum(*single_flex_child) &&
+              !single_flex_child->style.flex_basis.is_defined()) ||
+             (node.content_height && single_flex_child->style.flex_basis.is_percent()))) {
             single_flex_child = nullptr;
         }
     }
@@ -389,6 +344,8 @@ float compute_flex_basis_for_children(LayoutTree& tree, LayoutNode& node, const 
         if (args.perform_layout) {
             set_initial_position(*child, child->style.direction, inner_width, inner_height);
         }
+        // Until the free space is shared, an item's height is its own content's or declared.
+        child->content_height = false;
         if (child == single_flex_child) {
             child->computed_flex_basis = 0.0f;
             child->content_floored = false;
@@ -484,6 +441,7 @@ ContextOutput compute_flex(LayoutTree& tree, LayoutNode& node, const ContextInpu
         height_mode = SizingMode::FitContent;
     }
 
+    node.content_height = input.content_height;
     calculate_layout(tree, node, available_width, available_height, node.style.direction,
                      width_mode, height_mode, owner_width, owner_height,
                      input.mode == RunMode::PerformLayout);

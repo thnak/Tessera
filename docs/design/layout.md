@@ -120,6 +120,10 @@ container instead of being overlapped or broken:
 * **Column** (`context/flex_context.cpp`): an item whose size comes from its content (`height` and
   `flex-basis` auto, `overflow: visible`, `min-height` unset) does not shrink below that content.
   Not yet applied to items with a declared `height` or `flex-basis`.
+* A percentage `flex-basis` (the `0%` of `flex: 1`) in a column resolves only against a definite
+  height. Under an automatic or `min-height` one the item is as tall as its content, and then takes
+  its share of any free space. A height the column's content produced is not definite
+  (`ContextInput::content_height`), also for a block's child.
 * **Row** (`context/flex_minimum.cpp`, `context/min_content.cpp`): an item with `overflow: visible`
   and `min-width` unset is not narrower than its min-content width (the longest word, summed or
   maximised through the subtree), capped by its own `width` and `max-width`. It applies to shrinking,
