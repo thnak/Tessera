@@ -67,4 +67,20 @@ struct ScaleValue {
     float y = 1.0f;
 };
 
+// The longhands one animation sample moves; an empty member is one it leaves alone.
+struct IndividualTransformValues {
+    std::optional<TranslateValue> translate;
+    std::optional<RotateValue> rotate;
+    std::optional<ScaleValue> scale;
+};
+
+// The transform-family values of one element, parsed: what composes into its matrix.
+struct TransformBasis {
+    std::optional<TransformValue> transform;
+    std::optional<TransformOriginValue> origin;
+    std::optional<TranslateValue> translate;
+    std::optional<RotateValue> rotate;
+    std::optional<ScaleValue> scale;
+};
+
 } // namespace tessera::ui::style

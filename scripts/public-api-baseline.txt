@@ -2186,8 +2186,10 @@ class include/tessera/foundation/value/symbol.hpp tessera::ui::style::SymbolTabl
 function include/tessera/foundation/value/symbol.hpp tessera::ui::style::symbols
 
 header include/tessera/foundation/value/transform_types.hpp
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::IndividualTransformValues
 struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::RotateValue
 struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::ScaleValue
+struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformBasis
 struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOp
 struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOriginComponent
 struct include/tessera/foundation/value/transform_types.hpp tessera::ui::style::TransformOriginValue
@@ -6428,8 +6430,8 @@ class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSample
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::DamagedMotion
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSample
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::SvgPaintSample
-struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::TransformBasis
 alias include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::TransformBases
+alias include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::TransformBasis
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::capture_paint_sample
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples_into

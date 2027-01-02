@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/foundation/value/typed_tables.hpp"
 #include "tessera/ui/style/values/transform_parse.hpp"
 #include "transform_typed.hpp"
 
@@ -127,62 +128,179 @@ std::optional<style::TransformValue> interpolate_transform_typed(const style::Tr
     return out;
 }
 
-bool interpolate_individual_transform_into(std::string& out, std::string_view property,
-                                           std::string_view from, std::string_view to, double t) {
-    const auto blend = [t](float a, float b) {
-        return static_cast<double>(round_argument(a + (static_cast<double>(b) - a) * t));
-    };
-    // `none` leaves the identity in place.
-    const auto read = [](auto parse, std::string_view text, auto& value) {
-        if (text == "none") {
-            return true;
-        }
-        const auto parsed = parse(text);
-        if (parsed) {
-            value = *parsed;
-        }
-        return parsed.has_value();
-    };
-    if (property == "translate") {
-        const auto parse = [](std::string_view text) { return style::parse_translate_value(text); };
-        style::TranslateValue a;
-        style::TranslateValue b;
-        if (!read(parse, from, a) || !read(parse, to, b) ||
-            (a.x_percent != b.x_percent && a.x != 0.0f && b.x != 0.0f) ||
-            (a.y_percent != b.y_percent && a.y != 0.0f && b.y != 0.0f)) {
-            return false;
-        }
-        out.clear();
-        append_number(out, blend(a.x, b.x));
-        out += (a.x != 0.0f ? a.x_percent : b.x_percent) ? "% " : "px ";
-        append_number(out, blend(a.y, b.y));
-        out += (a.y != 0.0f ? a.y_percent : b.y_percent) ? "%" : "px";
-        return true;
+namespace {
+
+template<typename T> using Parse = std::optional<T> (*)(std::string_view);
+
+std::optional<style::TranslateValue> parse_translate(std::string_view text) {
+    return style::parse_translate_value(text, false);
+}
+
+// One endpoint: the parsed aggregate the runtime normalized at start, or the identity for `none`.
+// Declarations nobody normalized (a direct `sample_keyframes` call) are parsed.
+template<typename T>
+std::optional<T> endpoint(const style::Declaration& declaration, style::AggregateKind kind,
+                          Parse<T> parse) {
+    const style::ComputedValue& typed = declaration.typed;
+    if (typed.tag == style::ValueTag::InlineRef) {
+        const auto& entry = style::inline_typed_tables().aggregates.at(typed.payload);
+        const T* const value = entry.kind == kind ? std::get_if<T>(&entry.value) : nullptr;
+        return value != nullptr ? std::optional<T>(*value) : std::nullopt;
     }
-    if (property == "scale") {
-        style::ScaleValue a;
-        style::ScaleValue b;
-        if (!read(style::parse_scale_value, from, a) || !read(style::parse_scale_value, to, b)) {
-            return false;
-        }
-        out.clear();
-        append_number(out, blend(a.x, b.x));
-        out += ' ';
-        append_number(out, blend(a.y, b.y));
-        return true;
+    if (declaration.value == "none") {
+        return T{};
     }
-    if (property == "rotate") {
-        style::RotateValue a;
-        style::RotateValue b;
-        if (!read(style::parse_rotate_value, from, a) || !read(style::parse_rotate_value, to, b)) {
-            return false;
-        }
-        out.clear();
-        append_number(out, blend(a.radians, b.radians));
-        out += "rad";
-        return true;
+    return typed.tag == style::ValueTag::None ? parse(declaration.value) : std::nullopt;
+}
+
+float mix(float a, float b, double t) {
+    return round_argument(a + (static_cast<double>(b) - a) * t);
+}
+
+bool blend(const style::TranslateValue& a, const style::TranslateValue& b, double t,
+           style::TranslateValue& out) {
+    if ((a.x_percent != b.x_percent && a.x != 0.0f && b.x != 0.0f) ||
+        (a.y_percent != b.y_percent && a.y != 0.0f && b.y != 0.0f)) {
+        return false;
     }
-    return false;
+    out = {mix(a.x, b.x, t), mix(a.y, b.y, t), a.x != 0.0f ? a.x_percent : b.x_percent,
+           a.y != 0.0f ? a.y_percent : b.y_percent};
+    return true;
+}
+
+bool blend(const style::RotateValue& a, const style::RotateValue& b, double t,
+           style::RotateValue& out) {
+    out = {mix(a.radians, b.radians, t)};
+    return true;
+}
+
+bool blend(const style::ScaleValue& a, const style::ScaleValue& b, double t,
+           style::ScaleValue& out) {
+    out = {mix(a.x, b.x, t), mix(a.y, b.y, t)};
+    return true;
+}
+
+void print(std::string& out, const style::TranslateValue& value) {
+    append_number(out, value.x);
+    out += value.x_percent ? "% " : "px ";
+    append_number(out, value.y);
+    out += value.y_percent ? "%" : "px";
+}
+
+void print(std::string& out, const style::RotateValue& value) {
+    append_number(out, value.radians);
+    out += "rad";
+}
+
+void print(std::string& out, const style::ScaleValue& value) {
+    append_number(out, value.x);
+    out += ' ';
+    append_number(out, value.y);
+}
+
+template<typename T>
+bool blend_longhand(style::Declaration& sampled, const style::Declaration& from,
+                    const style::Declaration& to, double t, style::AggregateKind kind,
+                    Parse<T> parse, std::optional<T>* out) {
+    const std::optional<T> a = endpoint(from, kind, parse);
+    const std::optional<T> b = endpoint(to, kind, parse);
+    if (!a || !b) {
+        return false;
+    }
+    T value;
+    if (!blend(*a, *b, t, value)) {
+        const style::Declaration& nearer = t < 0.5 ? from : to;
+        sampled.value = nearer.value;
+        sampled.typed = nearer.typed;
+        value = t < 0.5 ? *a : *b;
+    } else {
+        sampled.value.clear();
+        print(sampled.value, value);
+        sampled.typed = style::ComputedValue{};
+    }
+    if (out != nullptr) {
+        *out = value;
+    }
+    return true;
+}
+
+// The typed aggregate of a property, or one parse of the text the cascade left.
+template<typename T>
+std::optional<T> computed(const style::ComputedStyle& style, style::PropertyId id, Parse<T> parse) {
+    if (const auto* aggregate = style.aggregate(id)) {
+        const T* const value = std::get_if<T>(aggregate);
+        return value != nullptr ? std::optional<T>(*value) : std::nullopt;
+    }
+    const auto text = style.find(id);
+    return text != nullptr ? parse(*text) : std::nullopt;
+}
+
+std::optional<style::TransformValue> parse_list(std::string_view text) {
+    return style::parse_transform_value(text, false);
+}
+
+std::optional<style::TransformOriginValue> parse_origin(std::string_view text) {
+    return style::parse_transform_origin_value(text, false);
+}
+
+} // namespace
+
+bool blend_individual_transform(style::Declaration& sampled, const style::Declaration& from,
+                                const style::Declaration& to, double t,
+                                style::IndividualTransformValues* out) {
+    switch (style::property_id(from.property)) {
+    case style::PropertyId::Translate:
+        return blend_longhand<style::TranslateValue>(
+            sampled, from, to, t, style::AggregateKind::Translate, &parse_translate,
+            out != nullptr ? &out->translate : nullptr);
+    case style::PropertyId::Rotate:
+        return blend_longhand<style::RotateValue>(
+            sampled, from, to, t, style::AggregateKind::Rotate, &style::parse_rotate_value,
+            out != nullptr ? &out->rotate : nullptr);
+    case style::PropertyId::Scale:
+        return blend_longhand<style::ScaleValue>(sampled, from, to, t, style::AggregateKind::Scale,
+                                                 &style::parse_scale_value,
+                                                 out != nullptr ? &out->scale : nullptr);
+    default:
+        return false;
+    }
+}
+
+void read_individual_transform(const style::Declaration& declaration,
+                               style::IndividualTransformValues& out) {
+    switch (style::property_id(declaration.property)) {
+    case style::PropertyId::Translate:
+        out.translate = parse_translate(declaration.value);
+        break;
+    case style::PropertyId::Rotate:
+        out.rotate = style::parse_rotate_value(declaration.value);
+        break;
+    case style::PropertyId::Scale:
+        out.scale = style::parse_scale_value(declaration.value);
+        break;
+    default:
+        break;
+    }
+}
+
+bool has_transform_values(const style::ComputedStyle& style) {
+    return style.contains(style::PropertyId::Transform) ||
+           style.contains(style::PropertyId::TransformOrigin) ||
+           style.contains(style::PropertyId::Translate) ||
+           style.contains(style::PropertyId::Rotate) || style.contains(style::PropertyId::Scale);
+}
+
+void read_transform_basis(const style::ComputedStyle& style, style::TransformBasis& out) {
+    out.transform =
+        computed<style::TransformValue>(style, style::PropertyId::Transform, &parse_list);
+    out.origin = computed<style::TransformOriginValue>(style, style::PropertyId::TransformOrigin,
+                                                       &parse_origin);
+    out.translate =
+        computed<style::TranslateValue>(style, style::PropertyId::Translate, &parse_translate);
+    out.rotate =
+        computed<style::RotateValue>(style, style::PropertyId::Rotate, &style::parse_rotate_value);
+    out.scale =
+        computed<style::ScaleValue>(style, style::PropertyId::Scale, &style::parse_scale_value);
 }
 
 void format_transform_typed_into(std::string& out, const style::TransformValue& value) {

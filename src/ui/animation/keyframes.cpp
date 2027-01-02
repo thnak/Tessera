@@ -185,7 +185,8 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                     double progress, const std::vector<style::PropertyRegistration>* registrations,
                     std::optional<style::TransformValue>* out_transform,
                     std::shared_ptr<const style::SampledPaintValues>* out_paint,
-                    std::shared_ptr<const style::SampledRawPaintValues>* out_raw) {
+                    std::shared_ptr<const style::SampledRawPaintValues>* out_raw,
+                    style::IndividualTransformValues* out_individual) {
     if (out_transform != nullptr) {
         out_transform->reset();
     }
@@ -297,9 +298,7 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
-        if (interpolate_individual_transform_into(sampled.value, property, declaration.value,
-                                                  target->value, t)) {
-            sampled.typed = style::ComputedValue{};
+        if (blend_individual_transform(sampled, declaration, *target, t, out_individual)) {
             continue;
         }
         if (property == "opacity") {
@@ -416,7 +415,8 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
                            const std::vector<style::PropertyRegistration>* registrations,
                            std::optional<style::TransformValue>* out_transform,
                            std::shared_ptr<const style::SampledPaintValues>* out_paint,
-                           std::shared_ptr<const style::SampledRawPaintValues>* out_raw) {
+                           std::shared_ptr<const style::SampledRawPaintValues>* out_raw,
+                           style::IndividualTransformValues* out_individual) {
     if (out_transform != nullptr) {
         out_transform->reset();
     }
@@ -450,7 +450,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
         const bool before_first_step = timing.easing.kind == EasingKind::Steps &&
                                        directed_progress(0.0, 0.0, timing.direction) == 0.0;
         sample_at_into(out, keyframes, before_first_step ? 0.0 : eased_progress(timing, 0.0, 0.0),
-                       registrations, out_transform, out_paint, out_raw);
+                       registrations, out_transform, out_paint, out_raw, out_individual);
         return;
     }
 
@@ -458,7 +458,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
     if (timing.duration <= 0.0) {
         if (fill_forwards) {
             sample_at_into(out, keyframes, eased_progress(timing, 1.0, 0.0), registrations,
-                           out_transform, out_paint, out_raw);
+                           out_transform, out_paint, out_raw, out_individual);
         } else {
             out.resize(0);
         }
@@ -476,7 +476,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
         const double iteration = exact ? std::max(0.0, whole - 1.0) : whole;
         const double local = exact ? 1.0 : timing.iterations - whole;
         sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations,
-                       out_transform, out_paint, out_raw);
+                       out_transform, out_paint, out_raw, out_individual);
         return;
     }
 
@@ -484,7 +484,7 @@ void sample_keyframes_into(std::vector<style::Declaration>& out,
     const double iteration = std::floor(iteration_position);
     const double local = iteration_position - iteration;
     sample_at_into(out, keyframes, eased_progress(timing, local, iteration), registrations,
-                   out_transform, out_paint, out_raw);
+                   out_transform, out_paint, out_raw, out_individual);
 }
 
 std::vector<style::Declaration>

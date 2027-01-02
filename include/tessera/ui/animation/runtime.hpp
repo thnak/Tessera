@@ -128,6 +128,7 @@ struct AnimationEntry {
     // The sampled `transform` aggregate (interpolated in typed form) retained beside the cached
     // declarations so a frozen/settled re-emission and paint capture need no text re-parse.
     std::optional<style::TransformValue> cached_transform;
+    style::IndividualTransformValues cached_individual;
     std::shared_ptr<const style::SampledPaintValues> cached_paint;
     std::shared_ptr<const style::SampledRawPaintValues> cached_raw_paint;
     bool cache_valid = false;
@@ -168,6 +169,8 @@ struct AnimationSample {
     // The interpolated typed `transform` list, when this sample animates `transform` (ADR-085
     // slice 7f). Paint capture resolves the matrix from it without parsing the declaration text.
     std::optional<style::TransformValue> transform;
+    // Likewise the `translate`, `rotate` and `scale` longhands this sample moves.
+    style::IndividualTransformValues individual;
     // The typed paint-only aggregate values of this sample (ADR-085 slice 7): shadows, clip-path,
     // background layers/geometry, filters and mask-image. Shared with the paint sample (no copy);
     // null when the sample has none. `raw_paint` holds the text fallback for untyped holes.

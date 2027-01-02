@@ -86,6 +86,7 @@ void store_cache(AnimationEntry& entry, AnimationSample& sample,
     }
     entry.cached_declarations.resize(source.size());
     entry.cached_transform = sample.transform;
+    entry.cached_individual = sample.individual;
     entry.cached_paint = sample.paint;
     entry.cached_raw_paint = sample.raw_paint;
     entry.cache_target_samples = entry.timing.composition == Composition::Replace
@@ -112,6 +113,7 @@ void assign_from_cache(AnimationSample& sample, const AnimationEntry& entry) {
     }
     sample.declarations.resize(cached.size());
     sample.transform = entry.cached_transform;
+    sample.individual = entry.cached_individual;
     sample.paint = entry.cached_paint;
     sample.raw_paint = entry.cached_raw_paint;
 }
@@ -151,8 +153,10 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
         assign_from_cache(sample, entry);
         return;
     }
+    sample.individual = {};
     sample_keyframes_into(sample.declarations, entry.keyframes, entry.timing, entry.elapsed,
-                          registrations, &sample.transform, &sample.paint, &sample.raw_paint);
+                          registrations, &sample.transform, &sample.paint, &sample.raw_paint,
+                          &sample.individual);
     // Compose against the samples before this slot, which are already final this tick.
     compose_sample_span(std::span<const AnimationSample>(result.samples.data(), earlier), entry,
                         sample);
@@ -165,6 +169,7 @@ void emit_sample(AnimationTickResult& result, std::size_t& slot_index, Animation
 void AnimationRuntime::clear_cache(AnimationEntry& entry) {
     entry.cached_declarations.clear();
     entry.cached_transform.reset();
+    entry.cached_individual = {};
     entry.cached_paint.reset();
     entry.cached_raw_paint.reset();
     entry.cache_valid = false;
