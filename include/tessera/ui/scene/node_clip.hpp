@@ -27,6 +27,9 @@ struct NodeClip {
     enum class Kind : std::uint8_t { None, RoundedRect, Ellipse, Polygon };
 
     Kind kind = Kind::None;
+    // `overflow` other than `visible` on a node that does not scroll: like paint, the hit walk
+    // keeps descendants inside the border box. Independent of `kind`.
+    bool clips_overflow = false;
     // Bounding box in box-local pixels (the shape's own extent; for an ellipse the box the
     // radii came from, for a polygon the vertex bounds).
     float x = 0.0f;
@@ -46,7 +49,7 @@ struct NodeClip {
     void set_vertices(std::span<const rendering::gpu::clip::ClipVertex> vertices);
 
     [[nodiscard]] bool is_none() const noexcept {
-        return kind == Kind::None;
+        return kind == Kind::None && !clips_overflow;
     }
 
     // True when the box-local point is inside the shape (the renderer's hard rule).

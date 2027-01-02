@@ -372,8 +372,8 @@ device-pixel slop, velocity/tilt/orientation, wheel/edge-swipe, OS edge gestures
 `InputPump` (library `tessera_input_pump`) hands the built-in `Drag` claim to the scroll model; this
 is the first slice where a gesture changes scene state.
 
-- Trigger: a `Drag` `Began` whose pointer-down target resolves to a scroll container (the innermost
-  scrollable ancestor, the target included). `GestureEvent::target_id` is resolved against the pump
+- Trigger: a touch or pen `Drag` `Began` (never a mouse) whose pointer-down target resolves to a
+  scroll container (the innermost scrollable ancestor, the target included). `GestureEvent::target_id` is resolved against the pump
   root on every event via `scroll_target_for_id`, so a removed subtree stops the pan instead of
   leaving a dangling pointer. A press over a non-scrollable chain produces no scroll; the Drag events
   still reach the gesture callback and pointer events still dispatch (the arena has no scene

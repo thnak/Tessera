@@ -128,11 +128,26 @@ struct Harness {
     std::vector<GestureEvent> gestures;
 };
 
-bool drag_scrolls_touch_and_mouse() {
-    for (const PointerKind kind : {PointerKind::Touch, PointerKind::Mouse}) {
+bool mouse_drag_does_not_scroll() {
+    PanScene scene;
+    Harness harness;
+    const auto feed = [&](InputEventType type, float y, double t) {
+        harness.feed(scene.root, pointer_event(type, 25.0f, y, t, 1U, PointerKind::Mouse));
+    };
+    feed(InputEventType::PointerDown, 25.0f, 0.0);
+    feed(InputEventType::PointerMove, 5.0f, 0.1);
+    feed(InputEventType::PointerMove, -15.0f, 0.2);
+    feed(InputEventType::PointerUp, -15.0f, 0.3);
+    return expect(near(scene.container->scroll_y(), 0.0f), "a mouse drag never scrolls") &&
+           expect(harness.drag_events(GesturePhase::Began) == 1,
+                  "the Drag gesture still reaches the callback");
+}
+
+bool drag_scrolls_touch_and_pen() {
+    for (const PointerKind kind : {PointerKind::Touch, PointerKind::Pen}) {
         PanScene scene;
         Harness harness;
-        const std::uint32_t id = kind == PointerKind::Touch ? 7U : 1U;
+        const std::uint32_t id = kind == PointerKind::Touch ? 7U : 2U;
         const auto down = [&](float x, float y, double t) {
             return pointer_event(InputEventType::PointerDown, x, y, t, id, kind);
         };
@@ -411,7 +426,7 @@ bool nested_pan_chains_per_overscroll_behavior() {
 } // namespace
 
 int main() {
-    if (!drag_scrolls_touch_and_mouse()) {
+    if (!mouse_drag_does_not_scroll() || !drag_scrolls_touch_and_pen()) {
         return 1;
     }
     if (!clamps_on_every_move_and_keeps_claiming()) {

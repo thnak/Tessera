@@ -145,6 +145,23 @@ SubtreeLayers fold_subtree(Node& node, SubtreeLayers layers) {
 
 void sync_clip_shape(Node& node, const style::ComputedStyle& style, SceneStyleSyncResult& result);
 
+// `overflow: hidden|clip` keeps hits inside the box. `auto` and `scroll` are left alone: CSS does
+// not yet make a node scrollable, so clipping their hits would leave the overflowed content
+// unreachable.
+bool clips_hit_testing(const Node& node, const style::ComputedStyle& style) {
+    const style::Keyword x = style.keyword(style::PropertyId::OverflowX);
+    const style::Keyword y = style.keyword(style::PropertyId::OverflowY);
+    const auto hides = [](style::Keyword k) {
+        return k == style::Keyword::Hidden || k == style::Keyword::Clip;
+    };
+    const auto scrolls = [](style::Keyword k) {
+        return k == style::Keyword::Auto || k == style::Keyword::Scroll;
+    };
+    // A scroll container already clips the hit walk to its scrollport.
+    return (hides(x) || hides(y)) && !scrolls(x) && !scrolls(y) && !node.scrollable_x() &&
+           !node.scrollable_y();
+}
+
 // Resolves the node's `clip-path` (issue #615) against its current border box and stores it for
 // hit testing. Exact shape equality decides the counter: set_clip_shape already no-ops on an
 // unchanged shape, so a steady scene stays clean and re-resolving only re-parses.
@@ -155,14 +172,20 @@ void sync_clip_shape(Node& node, const style::ComputedStyle& style, SceneStyleSy
     std::optional<NodeClip> shape = detail::parsed_paint_style(style).has_clip_path
                                         ? detail::clip_path_shape(style, node.bounds())
                                         : std::nullopt;
-    if (!shape.has_value()) {
+    const bool clips_overflow = clips_hit_testing(node, style);
+    if (!shape.has_value() && !clips_overflow) {
         if (node.has_clip_shape()) {
             node.set_clip_shape(NodeClip{});
             ++result.changed_clip;
         }
         return;
     }
-    ++result.clip_nodes;
+    if (shape.has_value()) {
+        ++result.clip_nodes;
+    } else {
+        shape.emplace();
+    }
+    shape->clips_overflow = clips_overflow;
     if (!node.has_clip_shape() || !node.clip_shape().same_shape(*shape)) {
         node.set_clip_shape(*std::move(shape));
         ++result.changed_clip;

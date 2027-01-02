@@ -396,8 +396,15 @@ Node* Node::hit_test_local(float local_x, float local_y) {
     }
     // `clip-path` (issue #615) clips the whole subtree, like the paint pass clips the whole
     // rendering: a point outside the shape hits neither this node nor any descendant.
-    if (has_clip_shape() && !clip_shape().contains(local_x, local_y)) {
-        return nullptr;
+    if (has_clip_shape()) {
+        const NodeClip& clip = clip_shape();
+        const rhi::Rect box{0.0f, 0.0f, bounds_.width, bounds_.height};
+        // Paint pushes no clip for an empty box, so neither does the hit walk.
+        if (!clip.contains(local_x, local_y) ||
+            (clip.clips_overflow && box.width > 0.0f && box.height > 0.0f &&
+             !box.contains(local_x, local_y))) {
+            return nullptr;
+        }
     }
 
     // A scroll container clips its children to its scrollport (the border box inset by

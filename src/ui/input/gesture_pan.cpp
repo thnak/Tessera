@@ -122,7 +122,9 @@ void InputPump::apply_gesture_pan(Node& root) {
             const bool pan_allowed =
                 horizontal ? style::touch_action_allows_horizontal(allowed, event.dx > 0.0f)
                            : style::touch_action_allows_vertical(allowed, event.dy > 0.0f);
-            slot->active = pressed != nullptr && pan_allowed && !blocked;
+            // Only touch and pen pan: a mouse drag never scrolls, as in a browser.
+            slot->active = pressed != nullptr && pan_allowed && !blocked &&
+                           event.pointer_kind != PointerKind::Mouse;
             // A selection-handle drag claims the pointer before scroll (G-02 of text-editing-v1):
             // the drag recognizer still wins the arena, but its scroll side is declined, so the
             // handle moves its endpoint instead of panning the content under it.

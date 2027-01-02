@@ -26,8 +26,8 @@ void NodeClip::set_vertices(std::span<const rendering::gpu::clip::ClipVertex> ve
 }
 
 bool NodeClip::same_shape(const NodeClip& other) const noexcept {
-    return kind == other.kind && x == other.x && y == other.y && width == other.width &&
-           height == other.height && flags == other.flags &&
+    return kind == other.kind && clips_overflow == other.clips_overflow && x == other.x &&
+           y == other.y && width == other.width && height == other.height && flags == other.flags &&
            std::equal(std::begin(radii), std::end(radii), std::begin(other.radii)) &&
            std::ranges::equal(vertices(), other.vertices(), [](const auto& a, const auto& b) {
                return a.x == b.x && a.y == b.y;
