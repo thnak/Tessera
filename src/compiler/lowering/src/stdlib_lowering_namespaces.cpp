@@ -95,11 +95,17 @@ std::optional<ir::ExprPtr> lower_math_rounding(LoweringState& state, const jsx::
     }
     // JS rounds a half toward +infinity (`Math.round(-2.5)` is -2); `round` rounds it away from
     // zero, so `Math.round(x)` is `floor(x + 0.5)`.
+    if (method == "abs") {
+        return make_ir_call(method, std::move(*args));
+    }
     if (method == "round") {
         args->front() = ir::make_binary("+", std::move(args->front()), ir::make_literal(0.5));
-        return make_ir_call("floor", std::move(*args));
     }
-    return make_ir_call(method, std::move(*args));
+    // A whole number in source is an `int` (a state, a list index), while `std::floor` returns a
+    // floating value: convert here, so generated code never narrows implicitly (MSVC C4244).
+    std::vector<ir::ExprPtr> whole;
+    whole.push_back(make_ir_call(method == "ceil" ? "ceil" : "floor", std::move(*args)));
+    return make_ir_call("toInt", std::move(whole));
 }
 
 std::optional<ir::ExprPtr> lower_namespace_static(LoweringState& state, const jsx::Expr& call,
