@@ -34,7 +34,7 @@ Code: `src/ui/layout/context/`. Tests: `tests/unit/layout_context_*_tests.cpp` (
 | `dispatcher.hpp/.cpp` | `compute_child_layout`: hidden, cache, keep, context call, store, box emission |
 | `dispatcher_absolute.cpp` | `resolve_absolute_children`: absolute positioning, once |
 | `flex_internal.hpp` | the flex context's internal seam (`style_math` aliases, item lists, entry points) |
-| `flex_context.cpp` | the flex entry, child dispatch, item collection, basis, baselines, initial position |
+| `flex_context.cpp`, `flex_items.cpp` | the flex entry, child dispatch, basis, baselines, initial position; item collection |
 | `flex_layout.cpp` | the main algorithm: line breaking, resolve-flexible-lengths, alignment, absolute static position |
 | `flex_lines.cpp` | line construction and cross-size resolution |
 | `flex_position.cpp` | the tracing/position pass that emits each item's box |

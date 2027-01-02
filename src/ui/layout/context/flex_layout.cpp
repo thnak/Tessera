@@ -179,6 +179,16 @@ void calculate_layout_impl(LayoutTree& tree, LayoutNode& node, const LayoutArgs&
         }
         if (!can_skip_flex) {
             const bool definite_main = !size_based_on_content && is_defined(available_inner_main);
+            // A block's child of automatic height is as tall as its content, however definite the
+            // block is; a flex column's items take a definite height from a definite column.
+            const bool indefinite_column = !is_main_row && (!definite_main || node.content_height ||
+                                                            node.kind == ContextKind::Block);
+            for (LayoutNode* const child : node.line) {
+                // A childless box has no basis to resolve, and the flag would only split its cache.
+                child->content_height =
+                    indefinite_column && !child->children.empty() &&
+                    !item_length_is_definite(*child, Dimension::Height, available_inner_height);
+            }
             resolve_flexible_length(tree, node, args, line, main_axis, cross_axis, args.owner_width,
                                     main_axis_owner_size, available_inner_main,
                                     available_inner_cross, available_inner_width,

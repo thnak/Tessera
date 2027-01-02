@@ -73,6 +73,10 @@ struct LayoutNode {
     bool child_dirty = false;
     // A hidden node whose subtree already holds the hidden (zero) layout.
     bool zeroed = false;
+    // The height this node is given is content-derived (ContextInput::content_height). The parent
+    // column sets it before calling the node; the node's own pass reads it. Here because these
+    // bytes are padding, so the node does not grow.
+    bool content_height = false;
     // Retained sync and the size-stable keep (ADR-143 slices 3 and 7): the last full layout's
     // input (kept even when the cache is cleared by a child-list edit), whether its own style or
     // kind changed since that layout, whether any call since the style change lacked exact sizes
