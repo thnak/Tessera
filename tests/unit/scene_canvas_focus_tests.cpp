@@ -65,7 +65,8 @@ void test_tab_reaches_links_and_rings_them() {
                    computed(session, *focused, "outline-style") + "`");
         (void)canvas.draw(session);
     }
-    expect(stops.size() == 3, "Tab visits the link, the tabIndex node and the button, got " + std::to_string(stops.size()));
+    expect(stops.size() == 3, "Tab visits the link, the tabIndex node and the button, got " +
+                                  std::to_string(stops.size()));
     const cli::CanvasPointerResult leave =
         session.key(cli::PreviewInput::Kind::KeyDown, ui::key::kTab, 0, false);
     expect(leave.left, "a tabIndex={-1} node is not the end of the Tab order");
