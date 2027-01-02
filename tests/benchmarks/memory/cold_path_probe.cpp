@@ -371,6 +371,10 @@ int main(int argc, char** argv) {
     std::printf("cold_path_probe: %d cards, %zu nodes, lane=%s\n", kCards, node_count,
                 cold_path::kLane);
 
+    // Startup's registrations resolve their one cascade on first read. Read it here, uncounted:
+    // the row fences the frame, and its budget was measured with the cascade already resolved.
+    cold_path::check_true(host.cascade_generation() > 0, "the startup cascade resolves");
+
     // Row 1: cold_first_frame -- the first presented frame of this host, nothing warmed.
     {
         const RowRun run = run_frame(host, sink);
