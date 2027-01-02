@@ -185,6 +185,7 @@ enum class MetadataField : std::uint8_t {
     ImageSrc,
     PathData,
     MarkdownSource,
+    TabIndex,
 };
 
 struct ControlledInput;

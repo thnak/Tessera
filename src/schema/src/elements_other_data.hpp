@@ -12,7 +12,7 @@ inline constexpr EventRow kScrollEvents[] = {
     {"onScroll", "ScrollEvent", ""},
     // A click on a row inside the scrollport bubbles to the Scroll exactly as it does to a View, so
     // the container that owns the rows can react to the press without an extra wrapper (issue
-    // #1244). It is a pointer-only event; a Scroll is not focusable, so no keyboard activation.
+    // #1244). It is a pointer-only event: Enter and Space do not click a focused Scroll.
     {"onClick", "ClickEvent", ""},
     {"onDoubleClick", "ClickEvent",
      "the second click on this node within 500 ms and 8 px; follows that click"},
@@ -335,6 +335,25 @@ inline constexpr PropRow kScrollProps[] = {
      {},
      {},
      "largest pinch scale; with minZoom must satisfy 0 < minZoom <= maxZoom"},
+    {"tabIndex",
+     "0 | -1 | number",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.tabIndex",
+     {},
+     {},
+     "a focusable scroller: the arrow, Page, Home and End keys scroll it; a role and an "
+     "accessible name are required"},
+    {"autoFocus",
+     "bool",
+     ValueKind::Literal,
+     false,
+     "false",
+     "props.autoFocus",
+     {},
+     {},
+     "focuses this node when the tree is first shown; needs `tabIndex`"},
 };
 
 inline constexpr PropRow kSpacerProps[] = {

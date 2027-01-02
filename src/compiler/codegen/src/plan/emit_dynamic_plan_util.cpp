@@ -187,6 +187,8 @@ ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view
         entry.field = MetadataField::Role;
     } else if (name == "focusGroup") {
         entry.field = MetadataField::FocusGroup;
+    } else if (name == "tabIndex") {
+        entry.field = MetadataField::TabIndex;
     } else if (starts_with(name, "aria-")) {
         entry.field = MetadataField::Aria;
     } else if (name == "src") {

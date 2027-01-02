@@ -268,13 +268,14 @@ any canvas content drawn inside it. Decision record: this composes ADR-041 (obse
 event contract above; issue #1729 adds the extent to the payload that already carries the position
 in the same box space, so it needs no ADR.
 
-## 4. Focusable `View` and `Text` (issue #226, closes Q13)
+## 4. Focusable `View`, `Text` and `Scroll` (issue #226, closes Q13)
 
-`tabIndex` makes a `View` or `Text` focusable. It is a literal: `{0}` joins the Tab order in tree
-order and `{-1}` is reached only by pointer or `ref.focus()` (Tab from such a node goes to the next
+`tabIndex` makes a `View`, `Text` or `Scroll` focusable. It is a literal or an `int` expression
+(`tabIndex={i === selected ? 0 : -1}`, re-applied when it changes): `0` joins the Tab order in tree
+order and `-1` is reached only by pointer or `ref.focus()` (Tab from such a node goes to the next
 stop after it in tree order; the runtime contract is
-[`focus.hpp`](../../../include/tessera/ui/scene/focus.hpp); a positive value has no V1 spelling and
-is `TESSERA_IR_UNSUPPORTED`). `autoFocus` (a flag or `{true}`) asks to hold focus when the tree is
+[`focus.hpp`](../../../include/tessera/ui/scene/focus.hpp); a positive literal has no V1 spelling
+and is `TESSERA_IR_UNSUPPORTED`). A focused `Scroll` scrolls with the arrow, Page, Home and End keys. `autoFocus` (a flag or `{true}`) asks to hold focus when the tree is
 first shown and needs `tabIndex` on the same node; the first such node in tree order wins and it
 never steals focus that is already held. `onKeyDown`/`onKeyUp` (`KeyEvent`, section 4.1) and
 `onFocus`/`onBlur` (`FocusEvent`) are delivered while the node or a descendant holds focus.

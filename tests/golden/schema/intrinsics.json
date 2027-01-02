@@ -3506,8 +3506,8 @@
           "lowersTo": "props.tabIndex",
           "name": "tabIndex",
           "note": "0 joins the Tab order; -1 is focusable by `ref.focus()` and pointer only; a role and an accessible name are required",
-          "type": "0 | -1",
-          "value": "literal"
+          "type": "0 | -1 | number",
+          "value": "expr"
         },
         {
           "default": "false",
@@ -3745,8 +3745,8 @@
           "lowersTo": "props.tabIndex",
           "name": "tabIndex",
           "note": "0 joins the Tab order; -1 is focusable by `ref.focus()` and pointer only; a role and an accessible name are required",
-          "type": "0 | -1",
-          "value": "literal"
+          "type": "0 | -1 | number",
+          "value": "expr"
         },
         {
           "default": "false",
@@ -5092,6 +5092,21 @@
           "name": "maxZoom",
           "note": "largest pinch scale; with minZoom must satisfy 0 < minZoom <= maxZoom",
           "type": "number",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.tabIndex",
+          "name": "tabIndex",
+          "note": "a focusable scroller: the arrow, Page, Home and End keys scroll it; a role and an accessible name are required",
+          "type": "0 | -1 | number",
+          "value": "expr"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.autoFocus",
+          "name": "autoFocus",
+          "note": "focuses this node when the tree is first shown; needs `tabIndex`",
+          "type": "bool",
           "value": "literal"
         }
       ],

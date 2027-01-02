@@ -19,18 +19,17 @@ constexpr std::string_view kUnsupported = "TESSERA_IR_UNSUPPORTED";
 constexpr std::string_view kMalformed = "TESSERA_IR_MALFORMED";
 
 constexpr std::pair<std::string_view, std::string_view> kMathMethods[] = {
-    {"max", "mathMax"},     {"min", "mathMin"},      {"abs", "abs"},
-    {"floor", "floor"},     {"ceil", "ceil"},        {"round", "round"},
-    {"pow", "mathPow"},     {"sqrt", "mathSqrt"},    {"cbrt", "mathCbrt"},
-    {"exp", "mathExp"},     {"log", "mathLog"},      {"log2", "mathLog2"},
-    {"log10", "mathLog10"}, {"sin", "mathSin"},      {"cos", "mathCos"},
-    {"tan", "mathTan"},     {"asin", "mathAsin"},    {"acos", "mathAcos"},
-    {"acosh", "mathAcosh"}, {"asinh", "mathAsinh"},  {"atanh", "mathAtanh"},
-    {"cosh", "mathCosh"},   {"sinh", "mathSinh"},    {"tanh", "mathTanh"},
-    {"expm1", "mathExpm1"}, {"log1p", "mathLog1p"},  {"fround", "mathFround"},
-    {"clz32", "mathClz32"}, {"imul", "mathImul"},    {"atan", "mathAtan"},
-    {"atan2", "mathAtan2"}, {"hypot", "mathHypot"},  {"trunc", "mathTrunc"},
-    {"sign", "mathSign"},   {"random", "mathRandom"}};
+    {"max", "mathMax"},      {"min", "mathMin"},       {"pow", "mathPow"},
+    {"sqrt", "mathSqrt"},    {"cbrt", "mathCbrt"},     {"exp", "mathExp"},
+    {"log", "mathLog"},      {"log2", "mathLog2"},     {"log10", "mathLog10"},
+    {"sin", "mathSin"},      {"cos", "mathCos"},       {"tan", "mathTan"},
+    {"asin", "mathAsin"},    {"acos", "mathAcos"},     {"acosh", "mathAcosh"},
+    {"asinh", "mathAsinh"},  {"atanh", "mathAtanh"},   {"cosh", "mathCosh"},
+    {"sinh", "mathSinh"},    {"tanh", "mathTanh"},     {"expm1", "mathExpm1"},
+    {"log1p", "mathLog1p"},  {"fround", "mathFround"}, {"clz32", "mathClz32"},
+    {"imul", "mathImul"},    {"atan", "mathAtan"},     {"atan2", "mathAtan2"},
+    {"hypot", "mathHypot"},  {"trunc", "mathTrunc"},   {"sign", "mathSign"},
+    {"random", "mathRandom"}};
 
 constexpr std::pair<std::string_view, std::string_view> kNumberStatics[] = {
     {"isFinite", "numberIsFinite"},   {"isNaN", "numberIsNaN"},
@@ -81,16 +80,37 @@ ir::ExprPtr make_ir_call(std::string name, std::vector<ir::ExprPtr> args) {
 
 } // namespace
 
+std::optional<ir::ExprPtr> lower_math_rounding(LoweringState& state, const jsx::Expr& call,
+                                               const std::string& method) {
+    if (method != "abs" && method != "floor" && method != "ceil" && method != "round") {
+        return std::nullopt;
+    }
+    if (call.operands.size() != 2 || has_spread_argument(call)) {
+        fail(state, kUnsupported, "`Math." + method + "` takes exactly one argument", call.span);
+        return ir::ExprPtr{};
+    }
+    auto args = lower_arguments(state, call);
+    if (!args) {
+        return ir::ExprPtr{};
+    }
+    // JS rounds a half toward +infinity (`Math.round(-2.5)` is -2); `round` rounds it away from
+    // zero, so `Math.round(x)` is `floor(x + 0.5)`.
+    if (method == "round") {
+        args->front() = ir::make_binary("+", std::move(args->front()), ir::make_literal(0.5));
+        return make_ir_call("floor", std::move(*args));
+    }
+    return make_ir_call(method, std::move(*args));
+}
+
 std::optional<ir::ExprPtr> lower_namespace_static(LoweringState& state, const jsx::Expr& call,
                                                   const std::string& ns,
                                                   const std::string& method) {
     if (ns == "Math") {
+        if (std::optional<ir::ExprPtr> rounded = lower_math_rounding(state, call, method)) {
+            return rounded;
+        }
         auto target = lookup(kMathMethods, method);
         if (!target) {
-            if (method == "max" || method == "min" || method == "abs" || method == "floor" ||
-                method == "ceil" || method == "round") {
-                // Common names: the existing lowering handles these (Math.max/min extrema).
-            }
             fail(state, kUnsupported, "`Math." + method + "` is not a supported Math function",
                  call.span);
             return ir::ExprPtr{};

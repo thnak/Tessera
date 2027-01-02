@@ -109,6 +109,8 @@ IR kind `Scroll`. The only built-in scrollable container
 | `zoomable` | `bool` | no | `false` | L | `props.zoomable` | built-in pinch zoom; enables panning on both axes (issue #1861) |
 | `minZoom` | `number` | no | `1` | L | `props.minZoom` | smallest pinch scale; `0 < minZoom <= maxZoom` |
 | `maxZoom` | `number` | no | `4` | L | `props.maxZoom` | largest pinch scale; pairs with `minZoom` |
+| `tabIndex` | `0`, `-1`, `int` | no | | E | `props.tabIndex` | a focusable scroller: the scroll keys move it; needs `role` and a name ([common-and-events.md](common-and-events.md) section 4) |
+| `autoFocus` | `bool` | no | `false` | L | `props.autoFocus` | needs `tabIndex` |
 
 Children: nodes only; text runs are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (subset 10.4). Events:
 `onClick` (`ClickEvent`; a press on a row inside the scrollport bubbles here), `onScroll`
