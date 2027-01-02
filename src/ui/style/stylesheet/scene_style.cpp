@@ -384,6 +384,12 @@ ComputedStyle SceneStyleTree::compute(const CompiledStyleSheet& sheet, const Nod
     if (memo_active_ && container_size == nullptr) {
         return resolve(sheet, node);
     }
+    // A caller that names no source gets the tree's own: a paint outside a restyle pass (a view
+    // transition snapshot) must size `cqw` as the frame did, not drop the declaration.
+    if (container_size == nullptr) {
+        container_size = container_size_;
+        container_context = container_context_;
+    }
     std::vector<const StyleNode*> chain;
     std::vector<const Node*> nodes;
     for (const Node* current = &node; current != nullptr; current = current->parent()) {

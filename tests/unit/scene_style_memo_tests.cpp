@@ -313,6 +313,12 @@ void test_container_source_bypasses_memo() {
     check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "rgb(0, 0, 255)",
           "the container walk does not write the memo");
     tree.end_memo();
+
+    // A paint outside a restyle pass names no source: the tree's own still sizes the containers.
+    SceneStyleTree sourced(*scene.root);
+    sourced.set_container_source(lookup, &sizes);
+    check(value_of(sourced.compute(sheet, *scene.card), "background-color") == "rgb(255, 0, 0)",
+          "compute without a source uses the tree's");
 }
 
 // `resolve` answers a node of a pre-order walk from a cursor (the next slot) before it asks the
