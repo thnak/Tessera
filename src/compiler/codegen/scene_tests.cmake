@@ -291,7 +291,7 @@ foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_c
         scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
         scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
         scene_canvas_theme scene_canvas_hotkey scene_canvas_animation_events
-        scene_canvas_secure)
+        scene_canvas_secure scene_canvas_focus)
     add_executable(${_canvas_test}_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp)
     target_link_libraries(${_canvas_test}_tests PRIVATE tessera_canvas_report_core tessera_css_diagnostics_report tessera_scene_frame_paint)

@@ -159,6 +159,9 @@ struct Shell final : app::LifecycleSink {
 
     void bind(ui::Node& root) {
         root.set_focusable(true);
+        // Keys reach the session through this root, and with nothing focused the first Tab would
+        // only focus it.
+        root.set_auto_focus(true);
         for (const ui::EventType type :
              {ui::EventType::PointerDown, ui::EventType::PointerUp, ui::EventType::PointerMove}) {
             (void)root.bind_event(type, &Shell::on_pointer, this);
