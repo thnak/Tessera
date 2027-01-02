@@ -167,7 +167,7 @@ Idle -> Capturing -> Updating -> Composing -> Finished -> Idle
    CSS transitions and keyframe animations are not started. This prevents the change from being
    animated twice (once per node and once by the view transition). Style, layout and paint then
    run for the new tree as usual.
-3. **Composing**: render the new tree into texture `B`. While a picture in it is still decoding,
+3. **Composing**: render the new tree into texture `B`, after the state its first layout reports back (a measured size) has landed. While a picture in it is still decoding,
    progress stays 0 and `B` is rendered again each tick, for at most 300 ms. On each tick, draw `A` and `B` with the
    effect at `progress = easing(clamp((now - start) / duration, 0, 1))`, where `now` is the
    simulation clock. Progress is computed before style, layout and paint, as for other animations.
@@ -240,7 +240,7 @@ not appear in semantics or automation snapshots.
 | `crossfade` | Old image fades out while the new image fades in | `opacity` keyframes |
 | `circle-reveal` | A growing circle centered on the origin shows the new image | `clip-path: circle()` keyframes on `new` |
 | `wipe` | A straight edge moves across the window and shows the new image | `clip-path: inset()` keyframes on `new`; `direction` param: `left`, `right`, `up`, `down` |
-| `slide` | Old and new images move together | `transform` keyframes |
+| `slide` | Old and new images move together, to the left; a navigator reverses it on a pop | `transform` keyframes |
 
 Each built-in effect is a `@keyframes` rule in the framework default styles. A developer rule
 with the same pseudo-element selector overrides it. `circle-reveal` uses the SDF already used for

@@ -400,7 +400,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
         state.post_layout_hook.first != nullptr) {
         state.post_layout_hook.first(state.post_layout_hook.second);
     }
-    state.commit_view_transition_phase();
+    state.commit_view_transition_phase(frame);
 
     frame.render = state.pipeline->finish_frame(state.root);
     frame.frame_due = state.pipeline->frame_due();

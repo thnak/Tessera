@@ -173,6 +173,10 @@ void built_in_effects() {
            "slide moves both images");
     tree = sample_view_transition_tree(r, 1.0f);
     expect(near(tree.new_image.translate_x, 0.0f), "slide ends with the new image in place");
+    r.reverse = true;
+    tree = sample_view_transition_tree(r, 0.5f);
+    expect(near(tree.old_image.translate_x, 150.0f) && near(tree.new_image.translate_x, -150.0f),
+           "a reversed slide moves right");
     expect(tree.old_image.z_index < tree.new_image.z_index, "new image above old");
 }
 

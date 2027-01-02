@@ -194,6 +194,65 @@ void test_host_capture_update_and_live_scene() {
           "a static scene after the last shared group stays idle");
 }
 
+// State that the new page's first layout reports back (a measured size) is in the new image.
+struct Measured {
+    tessera::ui::UpdateTicket ticket;
+    Node* card = nullptr;
+    bool armed = false;
+    float captured_width = 0.0f;
+
+    static void after_layout(void* context) {
+        auto* self = static_cast<Measured*>(context);
+        if (self->armed) {
+            self->armed = false;
+            self->ticket.schedule();
+        }
+    }
+    static void update(void* context) {
+        auto* self = static_cast<Measured*>(context);
+        self->card->set_inline_style_text("width", "90px");
+        self->card->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
+    }
+    static void new_hook(void* context) {
+        auto* self = static_cast<Measured*>(context);
+        self->captured_width = self->card->bounds().width;
+    }
+};
+
+void test_new_capture_follows_layout_feedback() {
+    Node root(1);
+    Node& card = root.add_child(std::make_unique<Node>(2));
+    card.set_element_kind("View");
+    card.set_class_name("card");
+    auto sheet = compile_stylesheet(".card { width: 40px; height: 30px; }");
+    ManualClock clock;
+    RuntimeLoop loop(clock);
+    tessera::ui::UpdateScheduler scheduler;
+    AppHost host(root, std::move(sheet), loop, config_for());
+    host.set_update_scheduler(&scheduler);
+    (void)host.begin_frame(0.0);
+    host.end_frame();
+
+    Measured measured;
+    measured.card = &card;
+    measured.ticket.context = &measured;
+    measured.ticket.update = &Measured::update;
+    scheduler.attach(measured.ticket);
+    host.set_post_layout_hook(&Measured::after_layout, &measured);
+    host.view_transitions().set_hooks(
+        tessera::ui::animation::ViewTransitionHooks{&measured, nullptr, &Measured::new_hook});
+    (void)host.start_view_transition(
+        [&]() {
+            measured.armed = true;
+            card.mark_dirty(Dirty::Style | Dirty::Layout);
+        },
+        {});
+    (void)host.begin_frame(0.0);
+    host.end_frame();
+    check(near(measured.captured_width, 90.0f), "the new capture sees the measured layout");
+    scheduler.detach(measured.ticket);
+}
+
 void test_nav_bridge_triggers_host_transition() {
     Node root(1);
     root.set_inline_style_text("background-color", "#101820");
@@ -262,6 +321,7 @@ void test_nav_bridge_triggers_host_transition() {
 
 int main() {
     test_host_capture_update_and_live_scene();
+    test_new_capture_follows_layout_feedback();
     test_nav_bridge_triggers_host_transition();
     if (failures != 0) {
         tessera::testing::err() << "app_host_view_transition: failed with " << failures

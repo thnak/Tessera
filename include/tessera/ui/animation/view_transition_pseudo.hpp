@@ -68,6 +68,7 @@ struct ViewTransitionPseudoTree {
 struct ResolvedViewTransition {
     ViewTransitionEffect effect = ViewTransitionEffect::Crossfade;
     WipeDirection wipe_direction = WipeDirection::Right;
+    bool reverse = false;
     float origin_x = 0.0f;
     float origin_y = 0.0f;
     float width = 0.0f;

@@ -331,6 +331,7 @@ void ViewTransitionController::commit_update(double now) {
     resolved_ = {};
     resolved_.effect = active_spec_.effect;
     resolved_.wipe_direction = active_spec_.wipe_direction;
+    resolved_.reverse = active_spec_.reverse;
     resolved_.width = env_.width;
     resolved_.height = env_.height;
     resolved_.duration_ms = active_spec_.duration_ms;

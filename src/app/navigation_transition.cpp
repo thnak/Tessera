@@ -38,6 +38,7 @@ void NavViewTransitionBridge::on_transition(const appfw::NavEntry* from, const a
     }
     ui::animation::ViewTransitionSpec spec = spec_;
     spec.shared_elements = shared_elements;
+    spec.reverse = kind == appfw::NavTransitionKind::Pop;
     ++starts_;
     last_shared_elements_ = shared_elements;
     last_kind_ = kind;

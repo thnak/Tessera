@@ -100,10 +100,12 @@ ViewTransitionPseudoTree sample_view_transition_tree(const ResolvedViewTransitio
             break;
         }
         break;
-    case ViewTransitionEffect::Slide:
-        tree.old_image.translate_x = -p * resolved.width;
-        tree.new_image.translate_x = rest * resolved.width;
+    case ViewTransitionEffect::Slide: {
+        const float width = resolved.reverse ? -resolved.width : resolved.width;
+        tree.old_image.translate_x = -p * width;
+        tree.new_image.translate_x = rest * width;
         break;
+    }
     }
     return tree;
 }

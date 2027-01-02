@@ -56,6 +56,8 @@ enum class ViewTransitionReducedMotion : std::uint8_t {
 struct ViewTransitionSpec {
     ViewTransitionEffect effect = ViewTransitionEffect::Crossfade;
     WipeDirection wipe_direction = WipeDirection::Right;
+    // `slide` runs the other way: the new image comes from the left. A navigator sets it on a pop.
+    bool reverse = false;
     ViewTransitionOrigin origin;
     float duration_ms = 320.0f;
     // ease-in-out, the spec default.

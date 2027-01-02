@@ -9,6 +9,7 @@
 #include "tessera/ui/animation/shared_element.hpp"
 #include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>
 #include <string>
@@ -131,9 +132,19 @@ bool AppHost::Impl::begin_view_transition_phase(double dt) {
     return pending;
 }
 
-void AppHost::Impl::commit_view_transition_phase() {
+void AppHost::Impl::commit_view_transition_phase(HostFrame& frame) {
     if (view_transition_began_) {
         view_transition_began_ = false;
+        // The new image is a picture of the settled page. What the first layout reports back (a
+        // `useElementSize`, and the state it drives) lands before it, as a browser's layout
+        // effects run before it paints. Two rounds: the size, then what that layout moved.
+        for (int round = 0; round < 2 && scheduler != nullptr && scheduler->flush().updated > 0;
+             ++round) {
+            layout_frame(frame, true);
+            if (post_layout_hook.first != nullptr) {
+                post_layout_hook.first(post_layout_hook.second);
+            }
+        }
         view_transition.commit_update(view_transition_time);
     }
     if (pipeline != nullptr) {
