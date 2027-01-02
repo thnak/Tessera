@@ -212,7 +212,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                 return;
             }
         }
-        if (node.dirty() != Dirty::Clean) {
+        if (detail::needs_record(node)) {
             pass.cache->note_miss();
         } else if (const PaintRecord* record =
                        promote ? nullptr : pass.cache->find(*signature, node.paint_data())) {

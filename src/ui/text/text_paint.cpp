@@ -92,7 +92,8 @@ PaintedSegmentCursor::PaintedSegmentCursor(std::string_view text, std::size_t be
     begin_ = std::min(begin, text.size());
     end_ = std::min(std::max(end, begin_), text.size());
     pos_ = begin_;
-    if (trim_edges && white_space_trims_edges(mode) &&
+    // A `pre-wrap` line range already holds what the wrap kept (the paragraph's edge spaces).
+    if (trim_edges && white_space_trims_edges(mode) && mode != WhiteSpace::PreWrap &&
         white_space_collapse != WhiteSpaceCollapse::Preserve) {
         // The line edges are content for the trimming modes: a collapsible run only ever advances a
         // line between two units, so an edge run (the whitespace-only line box being the only one

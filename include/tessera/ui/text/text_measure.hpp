@@ -27,8 +27,8 @@ class FontMetricsProvider;
 //   * NoWrap      - interior runs collapse the same way, but the whole text stays one line whose
 //                   edges trim (CSS `nowrap`).
 //   * Pre         - runs and hard newlines are preserved literally on one line (CSS `pre`).
-//   * PreWrap     - interior runs advance their literal width; lines wrap and both edges trim, and
-//                   a hard newline starts a new line (CSS `pre-wrap`).
+//   * PreWrap     - runs advance their literal width, including a paragraph's edge runs; lines
+//                   wrap, spaces at a soft wrap hang, and a hard newline starts a new line.
 //   * BreakSpaces - runs are preserved; lines wrap, and every preserved space is its own line
 //                   unit, so a line may start, end, or consist only of spaces.
 //

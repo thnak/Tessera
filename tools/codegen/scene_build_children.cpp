@@ -258,6 +258,24 @@ bool Builder::build_all_rows(const ir::Node& node, ui::Node& scene, std::size_t 
 }
 
 bool Builder::apply_focus_group(const ir::Node& node, ui::Node& scene) {
+    // `tabIndex` (a link's included) and `autoFocus`, as generated code sets them
+    // (emit_node_behavior.cpp): lowering left literals.
+    const auto literal = [&node](std::string_view name) -> const ir::Expr* {
+        const auto found = node.props.find(std::string(name));
+        const bool usable = found != node.props.end() && found->second &&
+                            found->second->kind == ir::ExprKind::Literal;
+        return usable ? found->second.get() : nullptr;
+    };
+    if (const ir::Expr* index = literal("tabIndex")) {
+        if (const auto* value = std::get_if<std::int64_t>(&index->literal)) {
+            scene.set_focusable(true);
+            scene.set_tab_index(static_cast<int>(*value));
+        }
+    }
+    if (const ir::Expr* automatic = literal("autoFocus")) {
+        const auto* value = std::get_if<bool>(&automatic->literal);
+        scene.set_auto_focus(value != nullptr && *value);
+    }
     std::string_view meta;
     bool present = false;
     if (!metadata_string(node, "focusGroup", meta, present)) {

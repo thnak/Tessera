@@ -7,6 +7,7 @@
 // span's run rectangle on the span's child node, which is what the generic hit test uses to resolve
 // a point to the span (the parent Text is the only layout box).
 
+#include "paint_outline.hpp"
 #include "paint_properties.hpp"
 #include "paint_text.hpp"
 #include "paint_text_rules.hpp"
@@ -57,6 +58,10 @@ struct SpanRunStyle {
     // false until the first slice is emitted.
     rhi::Rect rect;
     bool painted = false;
+    // Set when the span's style draws an outline (a focused link's ring): the style it is drawn
+    // from and the part of the current line the span covers.
+    std::optional<style::ComputedStyle> outline;
+    rhi::Rect line_rect{};
 };
 
 bool identity_transform(const rhi::Mat3& matrix) {
@@ -88,17 +93,20 @@ std::size_t span_index_at(const std::vector<PaintSpan>& spans, std::size_t offse
     return spans.size();
 }
 
+rhi::Rect joined(const rhi::Rect& first, const rhi::Rect& second) {
+    const float left = std::min(first.x, second.x);
+    const float top = std::min(first.y, second.y);
+    const float right = std::max(first.x + first.width, second.x + second.width);
+    const float bottom = std::max(first.y + first.height, second.y + second.height);
+    return {left, top, right - left, bottom - top};
+}
+
 void union_rect(SpanRunStyle& style, const rhi::Rect& rect) {
-    if (!style.painted) {
-        style.rect = rect;
-        style.painted = true;
-        return;
+    style.rect = style.painted ? joined(style.rect, rect) : rect;
+    style.painted = true;
+    if (style.outline) {
+        style.line_rect = style.line_rect.width > 0.0f ? joined(style.line_rect, rect) : rect;
     }
-    const float left = std::min(style.rect.x, rect.x);
-    const float top = std::min(style.rect.y, rect.y);
-    const float right = std::max(style.rect.x + style.rect.width, rect.x + rect.width);
-    const float bottom = std::max(style.rect.y + style.rect.height, rect.y + rect.height);
-    style.rect = rhi::Rect{left, top, right - left, bottom - top};
 }
 
 } // namespace
@@ -169,6 +177,9 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             run.color.a *= opacity;
         }
         run.rules = resolve_text_rules(span_style, run_text, run.color, opacity);
+        if (has_outline(span_style)) {
+            run.outline = span_style;
+        }
         if (const std::optional<rhi::Color> fill =
                 detail::background_color(span_style, run.color)) {
             run.background = *fill;
@@ -303,6 +314,15 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
                 }
                 emit_slice(painted, position, metrics_source->advance(slice, slice_style), false);
                 position = slice_end;
+            }
+        }
+        // A span's outline surrounds its part of each line, over the text.
+        for (std::size_t index = 0; index < span_count; ++index) {
+            SpanRunStyle& run = styles[index];
+            if (run.outline && run.line_rect.width > 0.0f) {
+                paint_outline(*run.outline, run.line_rect, opacity, context.device_scale, sink,
+                              stats);
+                run.line_rect = {};
             }
         }
         line_top += line.height;

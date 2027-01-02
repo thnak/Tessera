@@ -191,6 +191,9 @@ service behaves as if it had no mock. [Saved states](#state) hold each `ctx.sess
 `--window` shows the running tree in the app window host, with the same commands on stdin and the
 same events on stdout. Time is real there, so timers and transitions run by themselves.
 
+Tab moves through the same stops as in the built app (links, `tabIndex` nodes, controls) and shows
+the app's `:focus-visible` rule; a `Text` with inline spans is not previewed yet.
+
 The window takes the left button, the wheel, keys, typed text and IME composition, and follows its
 own size and scale. It has no right or middle button, drag and drop, clipboard or pointer shapes,
 and it is not exposed to accessibility tools. A `viewport` command lasts until the window is

@@ -131,8 +131,7 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
             return false;
         }
         put_prop(node, target, std::move(lowered));
-        if (target == "aria-href" && state.span_depth == 0 &&
-            node.props.find("tabIndex") == node.props.end()) {
+        if (target == "aria-href" && node.props.find("tabIndex") == node.props.end()) {
             put_prop(node, "tabIndex", ir::make_literal(std::int64_t{0}));
         }
         return true;
@@ -150,9 +149,8 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
         return false;
     }
     put_prop(node, target, ir::make_literal(std::move(*text)));
-    // A span has no focus order (html-aliases.md section 3.6), so only a node is a Tab stop.
-    if (target == "aria-href" && state.span_depth == 0 &&
-        node.props.find("tabIndex") == node.props.end()) {
+    // A link is a Tab stop inside a `Text` too, as in a browser (html-aliases.md section 3.6).
+    if (target == "aria-href" && node.props.find("tabIndex") == node.props.end()) {
         put_prop(node, "tabIndex", ir::make_literal(std::int64_t{0}));
     }
     return true;

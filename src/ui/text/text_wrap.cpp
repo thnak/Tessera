@@ -194,6 +194,23 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
         bool has_line = false;
         std::size_t line_begin = begin;
         std::size_t line_end = begin;
+        // `pre-wrap` preserves the paragraph's edge spaces (CSS Text 3 section 4.1.3). The leading
+        // run opens the first line. Spaces that do not fit hang: they never widen the line.
+        const bool keeps_edges = style.white_space == WhiteSpace::PreWrap;
+        const float hang_limit = std::max(0.1f, constraints.max_width);
+        std::size_t text_end = end;
+        while (text_end > begin && text[text_end - 1] == '\r') {
+            --text_end;
+        }
+        if (keeps_edges) {
+            while (line_end < text_end && is_collapsible_space(text[line_end])) {
+                ++line_end;
+            }
+            if (line_end > begin) {
+                current = std::min(measure_run(text.substr(begin, line_end - begin)), hang_limit);
+                has_line = true;
+            }
+        }
         for (const Segment& segment : paragraph_segments(text, begin, end, backend, style)) {
             if (segment.core_begin == segment.core_end) {
                 // Whitespace only: trimmed at a line start, and never the content that starts a
@@ -265,6 +282,11 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
             has_line = true;
         }
         if (has_line) {
+            if (keeps_edges && line_end < text_end) {
+                const float trailing = measure_run(text.substr(line_end, text_end - line_end));
+                current = std::max(current, std::min(current + trailing, hang_limit));
+                line_end = text_end;
+            }
             add_line(current, line_begin, line_end);
         }
         if (result.lines.size() == lines_before) {

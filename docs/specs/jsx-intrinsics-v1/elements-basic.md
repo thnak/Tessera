@@ -99,6 +99,8 @@ fills the line box of each slice of the run, behind the glyphs, and is not inher
   dispatched to the span (bubbling to the parent as usual). A span with neither never receives input
   or its own accessibility entry: the run belongs to the parent `Text`. Spans have no bounds until
   the text has been painted once, so only a painted `Text` is clickable per span.
+- **Focus.** A link span (`<a href>`) is a Tab stop in source order, as in a browser; Enter follows
+  it and its `:focus-visible` outline is drawn around its run on each line. No other span takes focus.
 - **Accessibility.** Each span is a child entry of the parent `Text` entry: name = the span's text
   slice, role = the span's `role` (the `a` alias injects `link`, which also exposes the `Press`
   action). The parent `Text` entry keeps the concatenated text as its name.

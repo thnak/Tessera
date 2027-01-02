@@ -69,7 +69,7 @@ bool check_span_node(NodeState& state, const ir::Node& span, std::string_view ta
     }
     for (const auto& [name, value] : span.props) {
         (void)value;
-        if (!is_span_prop(name)) {
+        if (!is_span_prop(name) && !(name == "tabIndex" && span.props.count("aria-href") != 0)) {
             fail_node(state, "TESSERA_JSX_SPAN_ATTRIBUTE",
                       "`" + name + "` is not a span attribute; put it on the parent `Text`",
                       source);

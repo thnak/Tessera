@@ -281,11 +281,12 @@ namespace {
 
 // The focusable, visible nodes in tree order, which is the sequential tab order of a scene the
 // preview builds (it sets no positive `tabIndex`). Used only to know where the order ends.
+// A `tabIndex={-1}` node takes focus but is no stop.
 void collect_focusable(const ui::Node& node, std::vector<const ui::Node*>& out) {
     if (!node.visible()) {
         return;
     }
-    if (node.focusable()) {
+    if (node.focusable() && node.tab_index() >= 0) {
         out.push_back(&node);
     }
     for (const auto& child : node.children()) {

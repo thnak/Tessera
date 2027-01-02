@@ -145,7 +145,10 @@ bool advances_match_line_widths() {
                     while (cursor.next(segment)) {
                         painted += stub_advance(segment.source, style);
                     }
-                    ok = expect(near(painted, line.width),
+                    // `pre-wrap` hangs the spaces that do not fit: painted, but not in the width.
+                    const bool hangs = mode == WhiteSpace::PreWrap && painted > line.width &&
+                                       line.end > line.begin && text[line.end - 1] == ' ';
+                    ok = expect(near(painted, line.width) || hangs,
                                 "painted advance matches the line width for '" + std::string(text) +
                                     "' at " + std::to_string(static_cast<int>(max_width))) &&
                          ok;
