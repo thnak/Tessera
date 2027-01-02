@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <utility>
 
 namespace tessera::ui::animation {
@@ -22,6 +23,67 @@ const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBloc
     }
     return found;
 }
+
+namespace {
+
+// The value an element has when it is not animating `property`: its computed value, else the
+// initial value of the properties whose initial is not in the style.
+std::string underlying_value(const style::ComputedStyle& style, std::string_view property) {
+    if (const auto found = style.find(property); found != nullptr) {
+        return std::string(*found);
+    }
+    if (property == "opacity") {
+        return "1";
+    }
+    if (property == "transform" || property == "translate" || property == "rotate" ||
+        property == "scale") {
+        return "none";
+    }
+    return {};
+}
+
+bool declares(const style::KeyframeStep& step, std::string_view property) {
+    return std::any_of(step.declarations.begin(), step.declarations.end(),
+                       [&](const style::Declaration& held) { return held.property == property; });
+}
+
+// CSS Animations 1 section 3: a property with no 0% or 100% keyframe starts or ends at the
+// element's own value. Without this the sampler would hold the one authored value for good.
+void complete_endpoints(style::KeyframeBlock& keyframes, const style::ComputedStyle& underlying) {
+    std::vector<std::string> properties;
+    for (const style::KeyframeStep& step : keyframes.steps) {
+        for (const style::Declaration& declaration : step.declarations) {
+            if (std::find(properties.begin(), properties.end(), declaration.property) ==
+                properties.end()) {
+                properties.push_back(declaration.property);
+            }
+        }
+    }
+    for (const double offset : {0.0, 100.0}) {
+        for (const std::string& property : properties) {
+            const bool present =
+                std::any_of(keyframes.steps.begin(), keyframes.steps.end(),
+                            [&](const style::KeyframeStep& step) {
+                                return step.offset == offset && declares(step, property);
+                            });
+            std::string value = present ? std::string() : underlying_value(underlying, property);
+            if (value.empty()) {
+                continue;
+            }
+            auto at = std::find_if(
+                keyframes.steps.begin(), keyframes.steps.end(),
+                [offset](const style::KeyframeStep& step) { return step.offset == offset; });
+            if (at == keyframes.steps.end()) {
+                at = keyframes.steps.insert(offset == 0.0 ? keyframes.steps.begin()
+                                                          : keyframes.steps.end(),
+                                            style::KeyframeStep{offset, {}});
+            }
+            at->declarations.push_back(style::Declaration{property, std::move(value), false, 0});
+        }
+    }
+}
+
+} // namespace
 
 AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
                             const AnimationSpec& spec, const style::KeyframeBlock& keyframes,
@@ -50,6 +112,9 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     input.view_range = spec.timeline_kind == TimelineKind::View;
     input.target = target;
     input.keyframes = keyframes;
+    if (underlying != nullptr) {
+        complete_endpoints(input.keyframes, *underlying);
+    }
     input.timing = timing;
     input.on_complete = std::move(on_complete);
     input.paused = spec.play_state == PlayState::Paused;

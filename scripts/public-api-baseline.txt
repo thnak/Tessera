@@ -6425,11 +6425,16 @@ function include/tessera/ui/frame/view_transition_host.hpp tessera::ui::frame::p
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSamples
+struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::DamagedMotion
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::PaintSample
 struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::SvgPaintSample
+struct include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::TransformBasis
+alias include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::TransformBases
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::capture_paint_sample
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples
 function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::interpolate_paint_samples_into
+function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::record_transform_basis
+function include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::sampled_transform_matrix
 
 header include/tessera/ui/frame_lookup_buffer.hpp
 struct include/tessera/ui/frame_lookup_buffer.hpp tessera::ui::frame::detail::NodeLookupBuffer

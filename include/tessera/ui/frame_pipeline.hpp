@@ -426,9 +426,7 @@ private:
     mutable paint::LayerPromotion layer_promotion_;
     mutable paint::PaintCacheStats paint_cache_stats_snapshot_;
     // Parsed `background-image` layer lists, keyed by style identity (issue #733 item 2). Mutable
-    // and owned here for the same reason as the paint cache: it must outlive one frame for a
-    // steady frame to stop re-parsing, and painting is const. A paint-cache hit never reaches the
-    // gradient path, so this only serves the misses -- which is exactly where the parse was paid.
+    // and owned here like the paint cache: painting is const, and only cache misses parse.
     mutable paint::BackgroundLayerCache background_layers_;
     // Media snapshot for responsive images and the parse cache for their `<source media>` queries
     // (#1299); mutable for the same reason as the paint cache, and read on the paint path only.
@@ -436,20 +434,16 @@ private:
     mutable paint::ImageMediaQueryCache image_media_;
     PaintSamples previous_samples_;
     PaintSamples current_samples_;
-    // The blend of the two for this tick, built once and borrowed by every paint view of the tick
-    // (a render builds up to three views), so a steady animation allocates nothing for it.
+    // Their blend, built once per tick and borrowed by every paint view (issue #701).
     mutable PaintSamples interpolated_samples_;
     mutable bool interpolated_valid_ = false;
-    // Computed-style -> transitions/animations (issue #271). Mutable because `sync_style` is const
-    // by contract (it resolves style, it does not change the frame decision) but the bridge has to
-    // retain a per-node style snapshot between style stages.
     // Last computed style per node, the `sync_style` diff baseline (dirty-rendering.md 4.1);
     // see `StyleBaseline` for the identity rule.
     mutable std::unordered_map<NodeId, StyleBaseline> previous_styles_;
     // Bumped once per style sync; a baseline entry whose stamp is older was not visited and is
     // pruned. Replaces a per-sync `unordered_set` of seen ids (issue #701).
     mutable std::uint64_t style_sync_generation_ = 0;
-    // Scratch for one style sync, retained so its capacity survives the frame (issue #701).
+    // Style sync scratch, retained (issue #701).
     mutable std::vector<std::pair<NodeId, bool>> style_diff_changed_;
     mutable animation::StyleBridge style_bridge_state_;
     // What the scene and interaction syncs applied last, so an unchanged node is not redone.
@@ -463,9 +457,14 @@ private:
     mutable std::uint64_t whole_walk_visibility_epoch_ = 0;
     const std::vector<style::KeyframeBlock>* style_keyframes_ = nullptr;
     mutable bool suppress_presence_ = false;
-    // Painted corners (x0,y0..x3,y3, device px) of each transform-sampled node at the last frame
-    // that added its box to damage; the reference the suppression distance is measured from.
-    std::unordered_map<NodeId, std::array<float, 8>> last_damaged_corners_;
+    // What the last frame that damaged each transform-sampled node painted.
+    std::unordered_map<NodeId, DamagedMotion> last_damaged_motion_;
+    // Static transform-family values per styled node, and the ones this tick's samples changed.
+    mutable TransformBases transform_bases_;
+    std::unordered_map<NodeId, std::pair<std::uint64_t, TransformBasis>> live_bases_;
+    std::uint64_t sample_stamp_ = 1;
+    void add_interpolation_damage(Node& root, FrameRender& result);
+    void capture_sample(const Node& target, const animation::AnimationSample& sample);
     // The sampled reach (left, top, right, bottom, local px) of each reach-sampled node at the
     // last frame that damaged it: the summed `box-shadow` + `text-shadow` + `filter` halo reach
     // (issues #1731 and #1738). A growing halo paints its new pixels and a shrinking one clears

@@ -315,6 +315,10 @@ bool interpolation_never_wakes_a_settled_scene() {
     pipeline.finish_frame(root);
     animations.clear();
     clear_tree(root);
+    // The cancelled box was painted away from its tick position: one frame repaints it.
+    (void)pipeline.tick(root, 0.016, 0.0);
+    (void)pipeline.finish_frame(root);
+    clear_tree(root);
 
     // Changing alpha alone is not a wake source: interpolation applies to frames that damage (or a
     // render request) already made due. A settled scene therefore stays at zero presents.

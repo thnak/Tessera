@@ -23,4 +23,12 @@ interpolate_transform_typed(const style::TransformValue& from, const style::Tran
 // transition/style bridge text consumers); empty or invalid lists format as `none`.
 void format_transform_typed_into(std::string& out, const style::TransformValue& value);
 
+// Samples the `translate`, `rotate` and `scale` longhands component by component, `none` being the
+// identity. Writes the blend into `out`; false for any other property, for a value that does not
+// parse, and for a px/% pair, which stay discrete.
+[[nodiscard]] bool interpolate_individual_transform_into(std::string& out,
+                                                         std::string_view property,
+                                                         std::string_view from, std::string_view to,
+                                                         double t);
+
 } // namespace tessera::ui::animation

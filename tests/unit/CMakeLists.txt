@@ -474,6 +474,11 @@ tessera_add_test_executable(app_host_sticky_tests TEST app_host_sticky
     SOURCES app_host_sticky_tests.cpp
     LIBS tessera_app tessera_runtime)
 
+# What is painted while a transform moves, and that the redraw plan covers it (Voyage V-54).
+tessera_add_test_executable(app_host_motion_paint_tests TEST app_host_motion_paint
+    SOURCES app_host_motion_paint_tests.cpp
+    LIBS tessera_app tessera_runtime tessera_testing)
+
 # Born-parked rows (ADR-087): the first layout of a `content-visibility: auto` list builds the row
 # shells only, a wake above the viewport does not move what is in view, scrollIntoView wakes a row.
 tessera_add_test_executable(born_parked_tests TEST born_parked

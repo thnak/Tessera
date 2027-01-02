@@ -3,6 +3,7 @@
 #include "../../src/ui/animation/transform_interpolation.hpp"
 #include "../../src/ui/animation/transform_typed.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/style/values/transform_parse.hpp"
 
 #include <string>
 
@@ -51,7 +52,57 @@ bool uniform_scale_blends_both_axes() {
 
 } // namespace
 
+// A function's argument slots do not depend on how it was written: the y of `translateY()` and
+// `scaleY()` moves, a missing second argument or function is the identity, and zero px pairs with
+// %.
+bool every_argument_slot_blends() {
+    const auto is_half = [](const char* from, const char* to, const char* want) {
+        std::string out;
+        const auto a = tessera::ui::style::parse_transform_value(from);
+        const auto b = tessera::ui::style::parse_transform_value(to);
+        if (!a || !b) {
+            return false;
+        }
+        const auto mixed = tessera::ui::animation::interpolate_transform_typed(*a, *b, 0.5);
+        if (!mixed) {
+            return false;
+        }
+        tessera::ui::animation::format_transform_typed_into(out, *mixed);
+        if (out != want) {
+            tessera::testing::err() << from << " -> " << to << ": " << out << "\n";
+        }
+        return out == want;
+    };
+    // The canonical text leaves px off.
+    return is_half("translateY(0px)", "translateY(20px)", "translateY(10)") &&
+           is_half("translateY(0px)", "translateY(-100%)", "translateY(-50%)") &&
+           is_half("scaleY(1)", "scaleY(3)", "scaleY(2)") &&
+           is_half("translate(0px)", "translate(0px, 20px)", "translate(0, 10)") &&
+           is_half("translateX(0px)", "translateX(20px) translateY(20px)",
+                   "translateX(10) translateY(10)");
+}
+
+bool individual_longhands_blend() {
+    const auto is_half = [](const char* property, const char* from, const char* to,
+                            const char* want) {
+        std::string out;
+        return tessera::ui::animation::interpolate_individual_transform_into(out, property, from,
+                                                                             to, 0.5) &&
+               out == want;
+    };
+    std::string out;
+    return is_half("translate", "none", "10px 20px", "5px 10px") &&
+           is_half("translate", "0px", "-100% 0px", "-50% 0px") &&
+           is_half("scale", "1", "3 5", "2 3") &&
+           !tessera::ui::animation::interpolate_individual_transform_into(out, "translate", "10px",
+                                                                          "50%", 0.5);
+}
+
 int main() {
+    if (!expect(every_argument_slot_blends(), "every argument slot blends") ||
+        !expect(individual_longhands_blend(), "individual longhands blend")) {
+        return 6;
+    }
     if (!expect(uniform_scale_blends_both_axes(), "uniform scale blends x and y")) {
         return 5;
     }

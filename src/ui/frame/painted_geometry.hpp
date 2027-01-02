@@ -86,4 +86,40 @@ inline rhi::Mat3 painted_world(const Node& node, const paint::PaintView& view) {
     return overridden ? world : node.world_transform();
 }
 
+// The window box of everything `node` and its descendants paint under `view`, outsets included.
+// A transform moves the whole subtree, and children may reach past their parent's box.
+inline rhi::Rect painted_extent(const Node& node, const paint::PaintView& view) {
+    const rhi::Mat3 world = painted_world(node, view);
+    rhi::Rect rect =
+        transformed_aabb(world, rhi::Rect{0.0f, 0.0f, node.bounds().width, node.bounds().height});
+    // Outsets are box-local: scale them like node_damage_rect does.
+    const Node::PaintOutsets outsets = node.paint_outsets();
+    const float scale =
+        std::max({std::hypot(world.m[0], world.m[3]), std::hypot(world.m[1], world.m[4]), 0.0f});
+    rect.x -= outsets.left * scale;
+    rect.y -= outsets.top * scale;
+    rect.width += (outsets.left + outsets.right) * scale;
+    rect.height += (outsets.top + outsets.bottom) * scale;
+    for (const auto& child : node.live_children()) {
+        if (!child->rendered()) {
+            continue;
+        }
+        const rhi::Rect other = painted_extent(*child, view);
+        if (other.width <= 0.0f || other.height <= 0.0f) {
+            continue;
+        }
+        if (rect.width <= 0.0f || rect.height <= 0.0f) {
+            rect = other;
+            continue;
+        }
+        const float right = std::max(rect.right(), other.right());
+        const float bottom = std::max(rect.bottom(), other.bottom());
+        rect.x = std::min(rect.x, other.x);
+        rect.y = std::min(rect.y, other.y);
+        rect.width = right - rect.x;
+        rect.height = bottom - rect.y;
+    }
+    return rect;
+}
+
 } // namespace tessera::ui::frame::detail

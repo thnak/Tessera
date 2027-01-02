@@ -63,48 +63,6 @@ std::optional<style::ColorRgba> declaration_color(const style::Declaration& decl
     return std::nullopt;
 }
 
-struct TransformInput {
-    const style::TransformValue* value = nullptr;
-    bool none = false;
-};
-
-std::optional<TransformInput> declaration_transform(const style::Declaration& declaration) {
-    const style::ComputedValue& typed = declaration.typed;
-    if (typed.tag == style::ValueTag::InlineRef) {
-        const style::AggregateTable::Entry& entry =
-            style::inline_typed_tables().aggregates.at(typed.payload);
-        if (entry.kind == style::AggregateKind::Transform) {
-            if (const auto* value = std::get_if<style::TransformValue>(&entry.value)) {
-                return TransformInput{value, false};
-            }
-        }
-        return std::nullopt;
-    }
-    if (typed.tag == style::ValueTag::InlineKeyword &&
-        style::keyword_equals(style::symbols().name(style::Symbol{typed.payload}), "none")) {
-        return TransformInput{nullptr, true};
-    }
-    return std::nullopt;
-}
-
-std::optional<TransformInput> declaration_transform_origin(const style::Declaration& declaration,
-                                                           style::TransformOriginValue& out) {
-    const style::ComputedValue& typed = declaration.typed;
-    if (typed.tag != style::ValueTag::InlineRef) {
-        return std::nullopt;
-    }
-    const style::AggregateTable::Entry& entry =
-        style::inline_typed_tables().aggregates.at(typed.payload);
-    if (entry.kind != style::AggregateKind::TransformOrigin) {
-        return std::nullopt;
-    }
-    if (const auto* value = std::get_if<style::TransformOriginValue>(&entry.value)) {
-        out = *value;
-        return TransformInput{nullptr, false};
-    }
-    return std::nullopt;
-}
-
 struct TransformParts {
     float translate_x = 0.0f;
     float translate_y = 0.0f;
@@ -277,19 +235,11 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
                           const std::vector<style::Declaration>& declarations,
                           const style::TransformValue* sampled_transform,
                           const std::shared_ptr<const style::SampledPaintValues>& sampled_paint,
-                          const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw) {
+                          const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw,
+                          TransformBasis* basis) {
     if (declarations.empty()) {
         return;
     }
-    style::TransformOriginValue origin_value;
-    bool has_origin = false;
-    for (const style::Declaration& declaration : declarations) {
-        if (style::property_id(declaration.property) == style::PropertyId::TransformOrigin) {
-            has_origin = declaration_transform_origin(declaration, origin_value).has_value();
-        }
-    }
-    const style::TransformOriginValue* origin = has_origin ? &origin_value : nullptr;
-
     PaintSample captured;
     style::SampledPaintValues extra_typed;
     style::SampledRawPaintValues extra_raw;
@@ -309,21 +259,7 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             }
             continue;
         }
-        if (id == style::PropertyId::Transform) {
-            const TransformInput* typed_transform = nullptr;
-            TransformInput from_declaration;
-            if (sampled_transform != nullptr) {
-                typed_transform = &(from_declaration = TransformInput{sampled_transform, false});
-            } else if (const auto declared = declaration_transform(declaration)) {
-                from_declaration = *declared;
-                typed_transform = &from_declaration;
-            }
-            if (typed_transform != nullptr) {
-                captured.transform = style::compute_transform(
-                    typed_transform->none ? nullptr : typed_transform->value, origin, nullptr,
-                    nullptr, nullptr, scene_node.bounds().width, scene_node.bounds().height);
-            }
-        } else if (id == style::PropertyId::Opacity) {
+        if (id == style::PropertyId::Opacity) {
             float value = 1.0f;
             if (declaration_number(declaration, value)) {
                 captured.opacity = std::clamp(value, 0.0f, 1.0f);
@@ -347,6 +283,10 @@ void capture_paint_sample(PaintSamples& samples, const Node& scene_node,
             }
         }
     }
+    TransformBasis own_basis;
+    captured.transform = sampled_transform_matrix(
+        declarations, sampled_transform, basis != nullptr ? *basis : own_basis,
+        scene_node.bounds().width, scene_node.bounds().height);
     captured.paint = paint_sample_detail::merge_paint_values(sampled_paint, std::move(extra_typed),
                                                              have_extra_typed);
     captured.raw_paint =

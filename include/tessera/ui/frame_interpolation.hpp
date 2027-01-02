@@ -17,6 +17,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -67,6 +68,35 @@ struct PaintSample {
     // The SVG presentation properties from the same tick (issue #1322), applied as style text.
     std::shared_ptr<const SvgPaintSample> svg;
 };
+
+// The transform-family values of one node. A sample overrides the ones it animates and keeps the
+// rest, which come from the computed style.
+struct TransformBasis {
+    std::optional<style::TransformValue> transform;
+    std::optional<style::TransformOriginValue> origin;
+    std::optional<style::TranslateValue> translate;
+    std::optional<style::RotateValue> rotate;
+    std::optional<style::ScaleValue> scale;
+};
+
+using TransformBases = std::unordered_map<NodeId, TransformBasis>;
+
+// What a transform-sampled node painted when it was last damaged: its corners (x0,y0..x3,y3,
+// device px), which the suppression distance is measured from, and its subtree's window box.
+struct DamagedMotion {
+    std::array<float, 8> corners{};
+    rendering::rhi::Rect rect{};
+};
+
+// Stores `style`'s transform-family values for `node`, or drops its entry when it has none.
+void record_transform_basis(TransformBases& bases, NodeId node, const style::ComputedStyle& style);
+
+// The local matrix of a sample that moves a transform-family property, for a `width` x `height`
+// box; `basis` takes the sampled values. Empty when the sample moves none.
+[[nodiscard]] std::optional<rendering::rhi::Mat3>
+sampled_transform_matrix(const std::vector<style::Declaration>& declarations,
+                         const style::TransformValue* sampled_transform, TransformBasis& basis,
+                         float width, float height);
 
 // A sorted flat map of node id -> sample. std::map allocated a node per entry every tick (and a
 // sentinel on MSVC); this keeps its storage across ticks, so a steady animation allocates nothing
@@ -155,8 +185,9 @@ private:
 };
 
 // Adds the paint-visible declarations of one animation sample to `scene_node`'s entry. A
-// `transform` value is resolved against the node's current box (percentages and the default
-// `transform-origin`); malformed values are ignored. The string-valued paint properties
+// `transform`, `translate`, `rotate` or `scale` value is composed with `basis` (the node's static
+// values) and resolved against the node's current box; malformed values are ignored. The
+// string-valued paint properties
 // (`box-shadow`, `text-shadow`, `clip-path`, `background-image`, `background-size`,
 // `background-position`, `background-repeat`, `filter`, `backdrop-filter`, `mask-image`) are
 // carried verbatim (the sampler already interpolated the blendable ones; the paint pass parses
@@ -167,7 +198,8 @@ void capture_paint_sample(
     const std::vector<style::Declaration>& declarations,
     const style::TransformValue* sampled_transform = nullptr,
     const std::shared_ptr<const style::SampledPaintValues>& sampled_paint = {},
-    const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw = {});
+    const std::shared_ptr<const style::SampledRawPaintValues>& sampled_raw = {},
+    TransformBasis* basis = nullptr);
 
 // Blends two consecutive tick samples for a render that is `alpha` of the way from `previous` to
 // `current` (alpha is expected in [0, 1]; anything else is clamped). The result has exactly the

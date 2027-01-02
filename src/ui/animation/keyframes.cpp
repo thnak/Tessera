@@ -297,6 +297,11 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
+        if (interpolate_individual_transform_into(sampled.value, property, declaration.value,
+                                                  target->value, t)) {
+            sampled.typed = style::ComputedValue{};
+            continue;
+        }
         if (property == "opacity") {
             float from_value = 0.0f;
             float to_value = 0.0f;
@@ -319,10 +324,8 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
             style::ColorRgba from_color;
             style::ColorRgba to_color;
             if (typed_color(declaration, from_color) && typed_color(*target, to_color)) {
-                // The typed colour is the resolved sRGB value; the authored `value` text still
-                // names the space the keyframe was written in, so it selects the interpolation
-                // space (CSS Color 4 section 12). A transition's synthetic declarations have no
-                // authored text, which keeps them on the sRGB default.
+                // The typed colour is resolved sRGB; the authored text names the interpolation
+                // space (CSS Color 4 section 12), and a transition's synthetic one names none.
                 const auto space =
                     style::color_interpolation_space(declaration.value, target->value);
                 const style::ColorRgba blended =
@@ -342,10 +345,8 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
                 continue;
             }
         }
-        // Typed scalar interpolation (lengths/percentages/times/angles/numbers): the sampler
-        // blends the parsed records directly and writes the canonical CSS text, never re-parsing
-        // the endpoint strings on steady frames. Mismatched units/tags fall through to the text
-        // fallback, where the typed slot is cleared so the overlay never carries a stale endpoint.
+        // Typed scalars blend from the parsed records, so a steady frame re-parses nothing.
+        // Mismatched units fall through to the text fallback, which clears the typed slot.
         {
             const style::ComputedValue& lhs = declaration.typed;
             const style::ComputedValue& rhs = target->typed;
@@ -397,10 +398,8 @@ void sample_at_into(std::vector<style::Declaration>& result, const style::Keyfra
             (void)keyframes_paint::populate_endpoint_paint(paint_state, declaration);
         }
     }
-    // Sort only the written prefix, then shrink the logical size. The tail slots at or past
-    // `written` were never written this tick, so shrinking destroys only stale buffers from
-    // earlier longer samples; a steady sample of the same shape reuses the written prefix's
-    // buffers, which is where the per-tick string work is.
+    // Sort only the written prefix, then shrink: the tail holds stale buffers of longer samples,
+    // and a steady sample of the same shape reuses the prefix's.
     std::sort(result.begin(), result.begin() + static_cast<std::ptrdiff_t>(written),
               [](const style::Declaration& l, const style::Declaration& r) {
                   return l.property < r.property;
