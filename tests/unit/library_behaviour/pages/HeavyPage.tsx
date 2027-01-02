@@ -51,7 +51,7 @@ export function HeavyPage() {
       </Menu>
       <Select label="Fruit" options={["Apple", "Banana", "Cherry"]} disabledOptions={[2]}
         onChange={(value: int) => setLog(`${log}fruit${value};`)} />
-      <Select label="Locked fruit" options={["Apple"]} disabled />
+      <Select label="Locked fruit" options={["Apple"]} disabled hideLabel />
       <Popover label="Details" triggerLabel="More" onToggle={() => setLog(`${log}more;`)}>
         <Button label="Inside" onPress={() => setLog(`${log}inside;`)}>
           <Text>Inside</Text>

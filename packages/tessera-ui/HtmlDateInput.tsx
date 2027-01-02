@@ -63,6 +63,7 @@ export function HtmlDateInput({
   return (
     <DatePicker
       label={label}
+      hideLabel={true}
       controlled={true}
       value={key}
       min={low}

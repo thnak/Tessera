@@ -40,6 +40,7 @@ export function HtmlSelect({
   return (
     <Select
       label={label}
+      hideLabel={true}
       options={options}
       disabledOptions={locked}
       controlled={true}

@@ -40,7 +40,7 @@ export function InstrumentInputPanels() {
           <TextField label="Disabled" defaultValue="read only" disabled={true} />
           <View className="ip-field">
             <Text className="ttf-label">Select</Text>
-            <Select label="Select" options={["48 kHz"]} defaultValue={1} />
+            <Select label="Select" hideLabel options={["48 kHz"]} defaultValue={1} />
           </View>
         </View>
       </View>

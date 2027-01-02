@@ -16,9 +16,12 @@
 // disabled options, Home and End jump, a printable key jumps to the next label starting with it.
 // Choosing an option sets the value, reports it and closes; choosing the chosen option reports too.
 //
+// `label` shows above the trigger, as TextField's does; `hideLabel` keeps it as the accessible name
+// only, for a toolbar or a caller that draws its own.
+//
 // Accessibility: the trigger is a `button` named by `label` with `aria-expanded`; its value text is a
 // polite live region, so a change is announced without moving focus. Parts: `tsel`, `tsel-trigger`,
-// `tsel-value`, `tsel-text`, `tsel-placeholder`, `tsel-chevron`, `tsel-popup`, from `select.css`.
+// `tsel-value`, `tsel-text`, `tsel-placeholder`, `tsel-chevron`, `tsel-popup` (and `tsel-label`, `tsel-labelled`), from `select.css`.
 
 import { KeyEvent, length, useRef, useState } from "tessera";
 import { SelectOption } from "./SelectOption";
@@ -32,6 +35,7 @@ export type SelectProps = {
   value?: int;
   controlled?: boolean;
   disabled?: boolean;
+  hideLabel?: boolean;
   onChange?: (value: int) => void;
 };
 
@@ -44,6 +48,7 @@ export function Select({
   value = 0,
   controlled = false,
   disabled = false,
+  hideLabel = false,
   onChange,
 }: SelectProps) {
   const [open, setOpen] = useState<bool>(false);
@@ -51,7 +56,8 @@ export function Select({
   const triggerRef = useRef<View>(null);
   const current = controlled ? value : own;
   return (
-    <View className={`tsel ${open ? "tsel-open" : "tsel-closed"} ${disabled ? "tsel-disabled" : "tsel-enabled"}`}>
+    <View className={`tsel ${open ? "tsel-open" : "tsel-closed"} ${disabled ? "tsel-disabled" : "tsel-enabled"} ${hideLabel ? "" : "tsel-labelled"}`}>
+      {!hideLabel && <Text part="field-label" className="tsel-label">{label}</Text>}
       <View
         ref={triggerRef}
         role="button"

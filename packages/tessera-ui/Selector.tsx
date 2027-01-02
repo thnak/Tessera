@@ -23,6 +23,7 @@ export type SelectorProps = {
   controlled?: boolean;
   size?: string;
   disabled?: boolean;
+  hideLabel?: boolean;
   onChange?: (value: int) => void;
 };
 
@@ -36,6 +37,7 @@ export function Selector({
   controlled = false,
   size = "md",
   disabled = false,
+  hideLabel = false,
   onChange,
 }: SelectorProps) {
   return (
@@ -49,6 +51,7 @@ export function Selector({
         value={value}
         controlled={controlled}
         disabled={disabled}
+        hideLabel={hideLabel}
         onChange={onChange}
       />
     </View>

@@ -9,7 +9,8 @@
 // day or a preset closes it. The date is the same `int` key `yyyymmdd` (`0` = none) as Calendar's;
 // `min`, `max`, `today`, `firstDay`, `months`, `showWeekNumbers`, `markedDays`, `disabledDays`, `weekdays`,
 // `monthNames` pass through. Uncontrolled from `defaultValue`, or `controlled` with `value`; `onChange(key)`
-// fires when the date changes.
+// fires when the date changes. `label` shows above the field, as TextField's does; `hideLabel` keeps
+// it as the accessible name only.
 //
 // Typing: the text is parsed on Enter and on blur. The code generator cannot emit a string `slice` yet
 // (only the list form), so a typed date is the eight digits `yyyymmdd`, read whole by the strict
@@ -19,7 +20,7 @@
 // an empty text clears the date. `clearable` shows a Clear button while a date is set. `presetLabels`
 // and `presetDays` (keys, computed by the app from its clock) show a `CalendarPresets` list at the
 // inline-start side (`presetsPlacement="start"`), as a row below the calendar (`"bottom"`) or both
-// (`"both"`). Parts: `tdp`, `tdp-row`, `tdp-trigger`, `tdp-field`, `tdp-input`, `tdp-value`, `tdp-glyph`, `tdp-clear`,
+// (`"both"`). Parts: `tdp`, `tdp-label`, `tdp-row`, `tdp-trigger`, `tdp-field`, `tdp-input`, `tdp-value`, `tdp-glyph`, `tdp-clear`,
 // `tdp-open-btn`, `tdp-error`, `tdp-pop`, `tdp-body`, `tdp-main`, from `datepicker.css`.
 
 import { KeyEvent, TextChangeEvent, useRef, useState } from "tessera";
@@ -54,6 +55,7 @@ export type DatePickerProps = {
   presetsLabel?: string;
   dayFirst?: boolean;
   disabled?: boolean;
+  hideLabel?: boolean;
   onChange?: (value: int) => void;
 };
 
@@ -98,6 +100,7 @@ export function DatePicker({
   presetsLabel = "Presets",
   dayFirst = false,
   disabled = false,
+  hideLabel = false,
   onChange,
 }: DatePickerProps) {
   const [open, setOpen] = useState<boolean>(false);
@@ -139,6 +142,7 @@ export function DatePicker({
   const showClear = clearable && !disabled && (current > 0 || (editing && !empty));
   return (
     <View className="tdp">
+      {!hideLabel && <Text part="field-label" className="tdp-label">{label}</Text>}
       <View
         ref={trigger}
         onKeyDown={(e: KeyEvent) => {

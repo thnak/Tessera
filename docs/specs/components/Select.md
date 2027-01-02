@@ -19,7 +19,7 @@ on the overlay host, not a native menu) over the declarative `<Overlay>` element
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `options`, `disabledOptions`, `placeholder`, `defaultValue`, `value`, `controlled`, `disabled`, `onChange` | FR1-FR8 |
+| Props | `label`, `options`, `disabledOptions`, `placeholder`, `defaultValue`, `value`, `controlled`, `disabled`, `hideLabel`, `onChange` | FR1-FR9 |
 | Behavior | The trigger shows the chosen option; activating it opens a listbox; choosing sets, reports and closes | FR1-FR6 |
 | Accessibility | `button` trigger, `listbox` popup, `option` rows with `aria-selected` | AR1-AR4 |
 | Overlay | One non-modal `overlay`-layer entry anchored to the trigger | section 7 |
@@ -37,7 +37,8 @@ field ([ComboBox](ComboBox.md)) and not an action menu ([Menu](Menu.md)).
 
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
-| `label` | string | required | Name of the trigger and the listbox | n/a |
+| `label` | string | required | Visible label above the trigger, and the name of the trigger and the listbox | n/a |
+| `hideLabel` | bool | false | Draws no visible label; `label` stays the accessible name | n/a |
 | `options` | `string[]` | `[]` | The closed list | n/a |
 | `disabledOptions` | `int[]` | `[]` | 1-based positions that cannot be chosen | A position out of range is ignored |
 | `placeholder` | string | `"Select"` | Shown while the value is 0 | n/a |
@@ -61,6 +62,7 @@ language has no array indexing, so the trigger renders every option's text and h
 | FR6 | The listbox MUST be a `focusGroup="vertical"` with `typeahead`; focus enters on open. | Engine behavior |
 | FR7 | A disabled Select MUST NOT open and MUST report `aria-disabled`. | Disabled contract |
 | FR8 | Controlled: the Select shows `value` and only reports. | Caller owns state |
+| FR9 | `label` MUST show above the trigger unless `hideLabel`; the trigger keeps its width either way. | As TextField |
 
 | State | Carried by | Painted by |
 |---|---|---|
@@ -84,6 +86,7 @@ ORD1: disabled beats open. ORD2: Escape beats an option press in one frame (the 
 | Part | Mapping | Notes |
 |---|---|---|
 | `tsel`, `tsel-open`, `tsel-closed`, `tsel-disabled`, `tsel-enabled` | target | root and states |
+| `tsel-label` (also `::part(field-label)`), `tsel-labelled` | target | the visible label and its presence |
 | `tsel-trigger`, `tsel-value`, `tsel-text`, `tsel-placeholder`, `tsel-chevron` | target | trigger |
 | `tsel-popup` | target | the `listbox`, in the overlay layer (shared with ComboBox) |
 | `tsel-opt`, `-on`, `-off`, `-disabled`, `-enabled`, `tsel-opt-label` | target | a SelectOption |

@@ -9547,6 +9547,7 @@ prop packages/tessera-ui/DatePicker.tsx DatePicker.defaultValue
 prop packages/tessera-ui/DatePicker.tsx DatePicker.disabled
 prop packages/tessera-ui/DatePicker.tsx DatePicker.disabledDays
 prop packages/tessera-ui/DatePicker.tsx DatePicker.firstDay
+prop packages/tessera-ui/DatePicker.tsx DatePicker.hideLabel
 prop packages/tessera-ui/DatePicker.tsx DatePicker.invalidMessage
 prop packages/tessera-ui/DatePicker.tsx DatePicker.label
 prop packages/tessera-ui/DatePicker.tsx DatePicker.markedDays
@@ -9567,6 +9568,7 @@ prop packages/tessera-ui/DatePicker.tsx DatePicker.today
 prop packages/tessera-ui/DatePicker.tsx DatePicker.typeable
 prop packages/tessera-ui/DatePicker.tsx DatePicker.value
 prop packages/tessera-ui/DatePicker.tsx DatePicker.weekdays
+part packages/tessera-ui/DatePicker.tsx DatePicker::field-label
 
 component packages/tessera-ui/DateRangePicker.tsx DateRangePicker
 prop packages/tessera-ui/DateRangePicker.tsx DateRangePicker.controlled
@@ -10714,11 +10716,13 @@ prop packages/tessera-ui/Select.tsx Select.controlled
 prop packages/tessera-ui/Select.tsx Select.defaultValue
 prop packages/tessera-ui/Select.tsx Select.disabled
 prop packages/tessera-ui/Select.tsx Select.disabledOptions
+prop packages/tessera-ui/Select.tsx Select.hideLabel
 prop packages/tessera-ui/Select.tsx Select.label
 prop packages/tessera-ui/Select.tsx Select.onChange
 prop packages/tessera-ui/Select.tsx Select.options
 prop packages/tessera-ui/Select.tsx Select.placeholder
 prop packages/tessera-ui/Select.tsx Select.value
+part packages/tessera-ui/Select.tsx Select::field-label
 
 component packages/tessera-ui/SelectOption.tsx SelectOption
 prop packages/tessera-ui/SelectOption.tsx SelectOption.disabled
@@ -10748,6 +10752,7 @@ prop packages/tessera-ui/Selector.tsx Selector.controlled
 prop packages/tessera-ui/Selector.tsx Selector.defaultValue
 prop packages/tessera-ui/Selector.tsx Selector.disabled
 prop packages/tessera-ui/Selector.tsx Selector.disabledOptions
+prop packages/tessera-ui/Selector.tsx Selector.hideLabel
 prop packages/tessera-ui/Selector.tsx Selector.label
 prop packages/tessera-ui/Selector.tsx Selector.onChange
 prop packages/tessera-ui/Selector.tsx Selector.options
