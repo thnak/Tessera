@@ -7,6 +7,8 @@
 #include "tessera/ui/style/layout/touch_action.hpp"
 #include "tessera/ui/style/selector/pseudo_state.hpp"
 
+#include <string_view>
+
 // Interaction-policy surface of `ui::Node` (docs/architecture/god-type-audit-v1.md section 3.1):
 // visibility, hit eligibility, focus reachability, selection policy, the cursor the app reports and
 // the pseudo-class bits selector matching reads. These are the inputs the input router, the focus
@@ -77,6 +79,8 @@ public:
     // Sequential focus order key. The ordering contract lives on FocusManager::focus_next.
     void set_tab_index(int tab_index);
     [[nodiscard]] int tab_index() const;
+    // The generated `tabIndex={expr}` value as text; text that is not an integer keeps the order 0.
+    void set_tab_index_text(std::string_view value);
 
     void set_auto_focus(bool auto_focus);
     [[nodiscard]] bool auto_focus() const;

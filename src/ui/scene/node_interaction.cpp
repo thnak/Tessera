@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 
 namespace tessera::ui {
@@ -83,6 +84,12 @@ void NodeInteractionApi::set_tab_index(int tab_index) {
         decor.tab_index = next;
         return changed;
     });
+}
+
+void NodeInteractionApi::set_tab_index_text(std::string_view value) {
+    int parsed = 0;
+    (void)std::from_chars(value.data(), value.data() + value.size(), parsed);
+    set_tab_index(parsed);
 }
 
 void NodeInteractionApi::set_pseudo_state(style::PseudoState state) {

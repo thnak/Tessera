@@ -35,11 +35,11 @@ inline constexpr EventRow kViewEvents[] = {
 };
 
 // `View` and `Text` become focusable with `tabIndex` (issue #226, docs/specs/jsx-intrinsics-v1/
-// common-and-events.md). Both are literals: the focus order is a static property of the tree.
+// common-and-events.md). `tabIndex` is `0`, `-1` or an int expression; `autoFocus` is a literal.
 inline constexpr PropRow kViewProps[] = {
     {"tabIndex",
-     "0 | -1",
-     ValueKind::Literal,
+     "0 | -1 | number",
+     ValueKind::Expression,
      false,
      "",
      "props.tabIndex",

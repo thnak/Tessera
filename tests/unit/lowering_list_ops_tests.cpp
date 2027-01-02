@@ -39,6 +39,22 @@ void test_filter_lowers_to_list_filter() {
           "the value is a list filter: " + text);
 }
 
+// `Math.round` rounds a half toward +infinity, unlike `round`, so it lowers to `floor(x + 0.5)`.
+void test_math_rounding_lowers_in_a_handler() {
+    const auto fixture =
+        parse(component_with_list_handler("    const n = Math.round(Math.abs(rows.length - 2.5));\n"
+                                          "    setItems(rows.slice(0, n));\n"));
+    const auto lowered = lower(*fixture);
+    check(lowered.has_value(), "the handler lowers: " + describe_errors(*fixture, lowered));
+    if (!lowered) {
+        return;
+    }
+    const std::string text = describe(*lowered);
+    check(text.find("floor") != std::string::npos && text.find("abs") != std::string::npos &&
+              text.find("0.5") != std::string::npos,
+          "the calls are the pure functions: " + text);
+}
+
 void test_slice_lowers_to_list_slice() {
     const auto fixture = parse(component_with_list_handler("    setItems(rows.slice(0, 2));\n"));
     const auto lowered = lower(*fixture);
@@ -443,6 +459,7 @@ void test_unknown_method_is_rejected() {
 
 int main() {
     test_filter_lowers_to_list_filter();
+    test_math_rounding_lowers_in_a_handler();
     test_slice_lowers_to_list_slice();
     test_string_slice_lowers_to_string_call();
     test_list_state_slice_keeps_list_slice();

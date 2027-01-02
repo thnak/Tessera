@@ -122,6 +122,12 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
             !dynamic_value(MetadataField::FocusGroup, "focusGroup", prop("focusGroup"))) {
             return false;
         }
+        // A literal `tabIndex` is set once in build(); an expression is re-applied.
+        if (const ir::Expr* tab = prop("tabIndex");
+            tab != nullptr && tab->kind != ir::ExprKind::Literal &&
+            !dynamic_value(MetadataField::TabIndex, "tabIndex", tab)) {
+            return false;
+        }
         for (const auto& [name, value] : node.props) {
             if (name.rfind("aria-", 0) != 0) {
                 continue;
@@ -235,6 +241,7 @@ bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& comp
         for (const auto& [name, value] : node.props) {
             const bool metadata = name == "id" || name == "className" || name == "role" ||
                                   name == "focusGroup" || name.rfind("aria-", 0) == 0 ||
+                                  (name == "tabIndex" && value->kind != ir::ExprKind::Literal) ||
                                   (name == "src" && node.kind == ir::NodeKind::Image) ||
                                   (name == "d" && node.kind == ir::NodeKind::Path);
             if (metadata && !collect(name, value.get())) {

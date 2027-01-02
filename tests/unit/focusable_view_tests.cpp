@@ -107,6 +107,18 @@ void test_minus_one_and_text_lower() {
     check(text.has_value(), "a focusable Text lowers: " + first_message(text));
 }
 
+void test_an_expression_and_a_scroll_take_tab_index() {
+    std::unique_ptr<FileFixture> keep;
+    const auto dynamic =
+        lower_page(page("<View role=\"button\" aria-label=\"x\" tabIndex={1 > 0 ? 0 : -1}>"), keep);
+    check(dynamic.has_value(), "a tabIndex expression lowers: " + first_message(dynamic));
+    std::unique_ptr<FileFixture> keep_scroll;
+    const auto scroll = lower_page(
+        page("<Scroll role=\"group\" aria-label=\"deck\" tabIndex={0}>", "<View />", "</Scroll>"),
+        keep_scroll);
+    check(scroll.has_value(), "a focusable Scroll lowers: " + first_message(scroll));
+}
+
 void test_bad_values_are_rejected() {
     const auto rejects = [](std::string_view opening, std::string_view code, const char* why) {
         std::unique_ptr<FileFixture> keep;
@@ -421,6 +433,7 @@ int main() {
     test_props_and_events_lower_to_ir();
     test_minus_one_and_text_lower();
     test_bad_values_are_rejected();
+    test_an_expression_and_a_scroll_take_tab_index();
     test_focusable_needs_a_role_and_a_name();
     test_codegen_marks_the_node_and_binds_events();
     test_tab_reaches_the_view_and_key_events_fire();

@@ -73,8 +73,7 @@ bool lower_ref(NodeState& state, const ElementInfo& element, const jsx::Expr& va
     return state.hooks.set_ref_target(value.text, node.id);
 }
 
-// `tabIndex` takes `{0}` or `{-1}` (issue #226): the focus order is a static property of the tree,
-// and a positive value would reorder the whole Tab sequence, so it has no V1 spelling.
+// `tabIndex`: `{0}`, `{-1}` or an int expression (#226). A positive literal has no V1 spelling.
 bool apply_tab_index(NodeState& state, const jsx::Expr& value, jsx::Span span, ir::Node& node) {
     std::optional<std::int64_t> parsed;
     if (value.kind == jsx::ExprKind::Number && value.number == 0.0) {
@@ -85,9 +84,17 @@ bool apply_tab_index(NodeState& state, const jsx::Expr& value, jsx::Span span, i
                value.operands[0]->number == 1.0) {
         parsed = -1;
     }
+    if (!parsed && value.kind != jsx::ExprKind::Number && value.kind != jsx::ExprKind::String &&
+        !(value.kind == jsx::ExprKind::Unary && value.text == "-")) {
+        ir::ExprPtr lowered = lower_node_expression(state, value);
+        if (!lowered) {
+            return false;
+        }
+        put_prop(node, "tabIndex", std::move(lowered));
+        return true;
+    }
     if (!parsed) {
-        fail_node(state, "TESSERA_IR_UNSUPPORTED", "`tabIndex` accepts the literal `0` or `-1`",
-                  span,
+        fail_node(state, "TESSERA_IR_UNSUPPORTED", "a `tabIndex` literal is `0` or `-1`", span,
                   "write `tabIndex={0}` to join the Tab order or `tabIndex={-1}` for programmatic "
                   "focus only");
         return false;
@@ -338,8 +345,8 @@ bool apply_literal_attribute(NodeState& state, const ElementInfo& element, std::
             return false;
         }
         if (info.prop->name == "tabIndex") {
-            fail_node(state, "TESSERA_IR_UNSUPPORTED", "`tabIndex` accepts the literal `0` or `-1`",
-                      span, "write `tabIndex={0}` or `tabIndex={-1}`");
+            fail_node(state, "TESSERA_IR_UNSUPPORTED", "a `tabIndex` literal is `0` or `-1`", span,
+                      "write `tabIndex={0}` or `tabIndex={-1}`");
             return false;
         }
         if (info.prop->name == "autoFocus" && !std::holds_alternative<bool>(value->literal)) {

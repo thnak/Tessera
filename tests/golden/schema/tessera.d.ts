@@ -322,7 +322,7 @@ export interface CommonProps {
 
 export interface ViewProps extends CommonProps {
   ref?: ElementRef<ViewElement>;
-  tabIndex?: 0 | -1;
+  tabIndex?: 0 | -1 | number;
   autoFocus?: boolean;
   focusTrap?: boolean;
   focusGroup?: "horizontal" | "vertical" | "both" | "grid";
@@ -370,7 +370,7 @@ export interface ViewProps extends CommonProps {
 
 export interface TextProps extends CommonProps {
   ref?: ElementRef<TextElement>;
-  tabIndex?: 0 | -1;
+  tabIndex?: 0 | -1 | number;
   autoFocus?: boolean;
   focusTrap?: boolean;
   focusGroup?: "horizontal" | "vertical" | "both" | "grid";
@@ -597,6 +597,8 @@ export interface ScrollProps extends CommonProps {
   zoomable?: boolean;
   minZoom?: number;
   maxZoom?: number;
+  tabIndex?: 0 | -1 | number;
+  autoFocus?: boolean;
   onScroll?: (e: ScrollEvent) => void;
   onClick?: (e: ClickEvent) => void;
   onDoubleClick?: (e: ClickEvent) => void;

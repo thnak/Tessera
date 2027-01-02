@@ -41,6 +41,8 @@ std::string metadata_member(const DynamicMetadata& entry) {
         return base + "d";
     case MetadataField::MarkdownSource:
         return base + "source";
+    case MetadataField::TabIndex:
+        return base + "tab_index";
     case MetadataField::Aria: {
         std::string name = "aria_";
         for (const char c : entry.name) {
@@ -99,6 +101,9 @@ void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_vie
     case MetadataField::MarkdownSource:
         // apply_state() applies a Markdown source through its binding member directly; this generic
         // hook has no node pointer that reaches the binding, so it is a no-op here.
+        break;
+    case MetadataField::TabIndex:
+        writer.line(node + "->set_tab_index_text(" + value + ");");
         break;
     case MetadataField::Style: {
         // A resolver that knows the property emits the typed property-id setter, which parses the

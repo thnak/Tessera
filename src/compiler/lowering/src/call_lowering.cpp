@@ -5,6 +5,7 @@
 // plus the list sort forms of issue #1625.
 
 #include "expression_lowering_internal.hpp"
+#include "stdlib_lowering.hpp"
 #include "tessera/compiler/ir/numeric_types.hpp"
 
 #include <cstdint>
@@ -313,11 +314,15 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
             args.push_back(std::move(text));
             return ir::make_call("regexTest", std::move(args));
         }
-        // Issue #1884: `Math.max`/`Math.min` map to the pure `max`/`min` functions, or to
-        // `maxOf`/`minOf` for one spread argument.
         if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Math" &&
             (callee.text == "max" || callee.text == "min")) {
             return lower_extremum(state, expr, callee);
+        }
+        if (receiver.kind == jsx::ExprKind::Identifier && receiver.text == "Math" &&
+            !state.context.frame_functions) {
+            if (auto rounded = lower_math_rounding(state, expr, callee.text)) {
+                return std::move(*rounded);
+            }
         }
         // ADR-126: `Math.sin(x)` in a Stage frame expression is the frame function `sin`.
         if (state.context.frame_functions && receiver.kind == jsx::ExprKind::Identifier &&

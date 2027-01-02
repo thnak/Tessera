@@ -142,11 +142,13 @@ void emit_focusability(NodeEmitContext& context) {
         context.node.kind == ir::NodeKind::TextArea) {
         context.writer.line(context.variable + "->set_focusable(true);");
     }
-    // `tabIndex`/`autoFocus` on a `View` or `Text` (issue #226). Lowering validated the domain: the
-    // literal is 0 (joins the Tab order) or -1 (programmatic and pointer focus only), and the node
-    // has a role and a name.
+    // `tabIndex`/`autoFocus` on a `View`, `Text` or `Scroll` (issue #226). Lowering validated the
+    // domain: a literal is 0 (joins the Tab order) or -1 (programmatic and pointer focus only), and
+    // the node has a role and a name. An expression is applied by apply_state().
     if (const ir::Expr* tab_index = context.prop("tabIndex");
-        tab_index != nullptr && tab_index->kind == ir::ExprKind::Literal) {
+        tab_index != nullptr && tab_index->kind != ir::ExprKind::Literal) {
+        context.writer.line(context.variable + "->set_focusable(true);");
+    } else if (tab_index != nullptr) {
         if (const auto* value = std::get_if<std::int64_t>(&tab_index->literal)) {
             context.writer.line(context.variable + "->set_focusable(true);");
             context.writer.line(context.variable + "->set_tab_index(" + std::to_string(*value) +

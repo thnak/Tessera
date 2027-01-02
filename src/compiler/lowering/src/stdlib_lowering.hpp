@@ -29,6 +29,11 @@ lower_stdlib_call(LoweringState& state, const jsx::Expr& expr, const jsx::Expr& 
                                                                 const std::string& ns,
                                                                 const std::string& method);
 
+// `Math.abs`/`floor`/`ceil`/`round` as the pure functions, in both tiers; nullopt for another name,
+// an engaged null pointer reports an error.
+[[nodiscard]] std::optional<ir::ExprPtr>
+lower_math_rounding(LoweringState& state, const jsx::Expr& call, const std::string& method);
+
 // An object literal in the interpreted tier, lowered to `objectOf` / `objectMerge`.
 [[nodiscard]] ir::ExprPtr lower_stdlib_object(LoweringState& state, const jsx::Expr& object);
 
