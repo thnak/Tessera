@@ -152,6 +152,12 @@ public:
         new_capture_incomplete_ = incomplete;
     }
 
+    // A renderer is attached that paints the old image: whatever restyles the page must wait for
+    // it, or the old image shows the new styles.
+    [[nodiscard]] bool captures_images() const noexcept {
+        return hooks_.capture_old != nullptr;
+    }
+
     // Queues the update; it runs at the next `tick`. Several starts in one tick run every update
     // in call order and produce one transition that uses the last call's spec.
     ViewTransitionHandle start(std::function<void()> update, const ViewTransitionSpec& spec);

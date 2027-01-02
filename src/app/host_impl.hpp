@@ -340,6 +340,7 @@ struct AppHost::Impl {
     void update_view_transition_environment();
     bool begin_view_transition_phase(double dt);
     void commit_view_transition_phase(HostFrame& frame);
+    bool theme_restyle_pending_ = false; // `set_theme` on a running host, applied by the frame
     static void capture_shared_thunk(void* context, ui::animation::SharedElementSnapshot& out);
     static void shared_diag_thunk(void* context, std::string_view code, std::string_view name);
     static void skip_diag_thunk(void* context, ui::animation::ViewTransitionSkipReason reason,

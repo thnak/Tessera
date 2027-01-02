@@ -88,7 +88,16 @@ bool AppHost::set_theme(std::string_view id) {
     // Keep `useThemeState()` in step with the cascade: its consumers read the same active id. The
     // push is what a `setTheme` request (#1236) lands on after the host accepts the value.
     state.push_environment("theme", state.active_theme_id);
-    state.apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
+    // With a transition renderer attached, a running app restyles at its next frame, after a
+    // transition has captured the old page: applied here, the old image would already wear the new
+    // theme (and resolve every node from a style tree that no pass has filled).
+    if (state.frames_started && state.view_transition.captures_images()) {
+        state.theme_restyle_pending_ = true;
+        state.loop.request_frame();
+        state.loop.mark_render_dirty();
+    } else {
+        state.apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
+    }
     return true;
 }
 

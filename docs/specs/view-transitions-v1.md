@@ -167,6 +167,9 @@ Idle -> Capturing -> Updating -> Composing -> Finished -> Idle
    CSS transitions and keyframe animations are not started. This prevents the change from being
    animated twice (once per node and once by the view transition). Style, layout and paint then
    run for the new tree as usual.
+   A theme switch (`set_theme`) made before the capture, as a click handler that also navigates does,
+   restyles at the frame that follows the capture, so `A` keeps the old theme.
+
 3. **Composing**: render the new tree into texture `B`, after the state its first layout reports back (a measured size) has landed. While a picture in it is still decoding,
    progress stays 0 and `B` is rendered again each tick, for at most 300 ms. On each tick, draw `A` and `B` with the
    effect at `progress = easing(clamp((now - start) / duration, 0, 1))`, where `now` is the

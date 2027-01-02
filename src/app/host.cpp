@@ -338,6 +338,9 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     // is collected as this frame's Paint|Render dirt.
     state.step_scroll(dt);
     state.begin_view_transition_phase(dt);
+    if (std::exchange(state.theme_restyle_pending_, false)) {
+        state.apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
+    }
     frame.tick = state.pipeline->tick(state.root, dt, alpha);
 
     // The repaint latches (a full repaint, the carried damage of an unpainted frame) are applied

@@ -10,6 +10,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/testing/err_stream.hpp"
+#include "tessera/ui/animation/view_transition.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -319,6 +320,28 @@ void startup_registrations_share_one_cascade() {
     check(is_rgb(sink.pixel(10, 10), 255, 255, 255), "the first frame paints the active theme");
 }
 
+// With a transition renderer attached, a switch waits for the frame: a view transition captures
+// the old page before it restyles.
+void switch_waits_for_the_frame_when_transitions_capture() {
+    Fixture fixture;
+    tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
+                               fixture.config);
+    host.register_embedded_theme(theme_blob());
+    (void)host.begin_frame(0.0);
+    host.end_frame();
+    tessera::ui::animation::ViewTransitionHooks hooks;
+    hooks.capture_old = [](void*) {};
+    host.view_transitions().set_hooks(hooks);
+
+    const auto before = host.cascade_generation();
+    check(host.set_theme("dark"), "the switch is accepted");
+    check(host.cascade_generation() == before, "the old styles stay until the frame");
+    const tessera::app::HostFrame frame = host.begin_frame(0.0);
+    host.end_frame();
+    check(host.cascade_generation() == before + 1 && frame.style_rebuilt,
+          "the frame applies the theme");
+}
+
 void live_reload_of_the_asset_text() {
     Fixture fixture;
     tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
@@ -395,6 +418,7 @@ int main() {
     startup_registrations_share_one_cascade();
     generated_set_theme_request_reaches_the_host();
     corrupt_blob_leaves_the_theme();
+    switch_waits_for_the_frame_when_transitions_capture();
     live_reload_of_the_asset_text();
     reserved_pair_falls_back();
     if (failures != 0) {
