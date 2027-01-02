@@ -23,6 +23,11 @@ inline bool NodeScrollApi::scrollable_y() const {
 inline float NodeScrollApi::content_width() const {
     return node().peek<NodeScroll>().content_width();
 }
+inline bool NodeScrollApi::css_scrollable() const {
+    const NodeScroll& scroll = node().peek<NodeScroll>();
+    return scroll.css_scroll_x() || scroll.css_scroll_y();
+}
+
 inline float NodeScrollApi::content_height() const {
     return node().peek<NodeScroll>().content_height();
 }

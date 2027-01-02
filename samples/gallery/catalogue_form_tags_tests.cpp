@@ -99,6 +99,9 @@ void test_form_tag_inputs() {
         check(false, "time: the hour column opens");
         return;
     }
+    // The column shows nine hours; the rest are reached by scrolling it.
+    check(hours->scrollable_y() && ui::scroll_into_view(*fourteen), "time: the column scrolls");
+    f.frame(0.0);
     f.click(*fourteen);
     check(f.page().at() == "14:30", "time: onChange gives HH:MM: " + f.page().at());
     f.key(ui::key::kEscape);

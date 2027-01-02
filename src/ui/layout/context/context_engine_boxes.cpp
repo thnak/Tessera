@@ -43,10 +43,11 @@ float paint_padding_px(const style::ComputedStyle& style, style::PropertyRef nam
     return 0.0f;
 }
 
-// The two style facts `apply_layout` reads from a box.
+// The style facts `apply_layout` reads from a box.
 void write_overflow_facts(const LayoutNode& node, LayoutBox& box) noexcept {
     box.clips = node.style.overflow != Overflow::Visible;
     box.out_of_flow = node.style.position == Position::Absolute;
+    box.scroll_container = node.style.scroll_container;
 }
 
 } // namespace
@@ -283,7 +284,7 @@ bool same_box(const LayoutBox& a, const LayoutBox& b) noexcept {
     return a.id == b.id && a.bounds.x == b.bounds.x && a.bounds.y == b.bounds.y &&
            a.bounds.width == b.bounds.width && a.bounds.height == b.bounds.height &&
            a.content_insets == b.content_insets && a.text_fit == b.text_fit && a.clips == b.clips &&
-           a.out_of_flow == b.out_of_flow;
+           a.out_of_flow == b.out_of_flow && a.scroll_container == b.scroll_container;
 }
 
 // True when a node's box can be left exactly as the previous pass emitted it: nothing below it
@@ -298,7 +299,8 @@ bool can_keep_box(const LayoutNode& node, const LayoutBox& old, float x, float y
            old.content_insets.right == node.layout.inset_right &&
            old.content_insets.bottom == node.layout.inset_bottom &&
            old.clips == (node.style.overflow != Overflow::Visible) &&
-           old.out_of_flow == (node.style.position == Position::Absolute);
+           old.out_of_flow == (node.style.position == Position::Absolute) &&
+           old.scroll_container == node.style.scroll_container;
 }
 
 // Rewrites `node`'s box at the walk's running `index` and, only when it is dirty or moved,

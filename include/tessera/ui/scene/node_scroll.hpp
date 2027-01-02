@@ -278,8 +278,21 @@ public:
         anchor_disabled_ = disabled;
     }
 
+    // The axes that CSS `overflow: auto|scroll` turned on, so a later style can turn off what it
+    // set and nothing else.
+    [[nodiscard]] bool css_scroll_x() const noexcept {
+        return css_scroll_x_;
+    }
+    [[nodiscard]] bool css_scroll_y() const noexcept {
+        return css_scroll_y_;
+    }
+    void set_css_scroll(bool x, bool y) noexcept {
+        css_scroll_x_ = x;
+        css_scroll_y_ = y;
+    }
+
 private:
-    // Fifteen floats and two flags (62 of the slot's 64 bytes); see the header comment for why the
+    // Fifteen floats and four flags (64 of the slot's 64 bytes); see the header comment for why the
     // flags are not separate fields on the node.
     // `static_assert` in node.hpp pins the sizeof(ui::Node) consequence.
     float content_width_ = 0.0f;
@@ -299,6 +312,8 @@ private:
     float bar_hold_ = 0.0f;
     bool bar_held_ = false;
     bool anchor_disabled_ = false;
+    bool css_scroll_x_ = false;
+    bool css_scroll_y_ = false;
 };
 
 } // namespace tessera::ui

@@ -134,9 +134,9 @@ forms also work on any ref whose node is a scroll container.
 configuration have no JSX form in V1 ("configured through `ScrollSnap`" names an API, not a prop)
 [Q10]. `zoomable`/`minZoom`/`maxZoom` give the container built-in pinch zoom (scroll gesture spec
 section 5.4); a `Pinch` claim scales the content about its midpoint, and the limits are clamped at
-runtime so a `minZoom` above `maxZoom` resolves to that single scale. `overflow` on `View` does not
-create a scroll container; use `Scroll`
-([`react-compat.md`](react-compat.md) section 4).
+runtime so a `minZoom` above `maxZoom` resolves to that single scale. CSS `overflow: auto|scroll` also
+makes a box scroll, on the axes it names
+([`react-compat.md`](react-compat.md) section 6, Q10).
 
 ## 3. `VirtualList` and `VirtualGrid`
 

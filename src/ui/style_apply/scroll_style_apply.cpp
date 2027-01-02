@@ -89,6 +89,11 @@ OverscrollEffect overscroll_effect_value(const ComputedStyle& style) {
 // `scrollbar-width` and `scrollbar-color` (thumb, then track) and the inline direction. An invalid
 // or `auto` colour keeps the engine's neutral thumb; the property validator has already rejected a
 // malformed value, so a failure here only means a form it does not model (a function with spaces).
+bool overflow_scrolls(const ComputedStyle& style, PropertyId id) {
+    const std::string value = keyword(style, id);
+    return value == "auto" || value == "scroll";
+}
+
 ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
     ScrollbarLook look;
     const std::string width = keyword(style, PropertyId::ScrollbarWidth);
@@ -134,13 +139,20 @@ struct ScrollInputs {
     OverflowAnchor anchor;
     ScrollbarLook look;
     std::optional<sticky::Insets> sticky;
+    bool scroll_x;
+    bool scroll_y;
 };
 
 ScrollInputs resolve_scroll_inputs(const ComputedStyle& style) {
-    return ScrollInputs{resolve_snap_inputs(style),       scroll_behavior_value(style),
-                        overscroll_behavior_value(style), overscroll_effect_value(style),
-                        overflow_anchor_value(style),     scrollbar_look_value(style),
-                        resolve_sticky_insets(style)};
+    return ScrollInputs{resolve_snap_inputs(style),
+                        scroll_behavior_value(style),
+                        overscroll_behavior_value(style),
+                        overscroll_effect_value(style),
+                        overflow_anchor_value(style),
+                        scrollbar_look_value(style),
+                        resolve_sticky_insets(style),
+                        overflow_scrolls(style, PropertyId::OverflowX),
+                        overflow_scrolls(style, PropertyId::OverflowY)};
 }
 
 } // namespace
@@ -170,6 +182,14 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
         changed = true;
     }
     changed = sticky::set(node, inputs.sticky) || changed;
+    // `Scroll` takes its axes from its prop, and a text field scrolls its own text.
+    const ElementKind kind = node.element_kind();
+    if (kind != ElementKind::Scroll && kind != ElementKind::TextInput &&
+        kind != ElementKind::TextArea) {
+        const bool before = node.css_scrollable();
+        node.set_css_scroll(inputs.scroll_x, inputs.scroll_y);
+        changed = changed || before != node.css_scrollable();
+    }
     return changed;
 }
 

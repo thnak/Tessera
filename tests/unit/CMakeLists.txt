@@ -3623,6 +3623,10 @@ tessera_add_test_executable(paint_background_clip_tests TEST paint_background_cl
     SOURCES paint_background_clip_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_properties tessera_style_stylesheet)
 
+tessera_add_test_executable(overflow_scroll_tests TEST overflow_scroll
+    SOURCES overflow_scroll_tests.cpp
+    LIBS tessera_app tessera_runtime)
+
 tessera_add_test_executable(overflow_hit_tests TEST overflow_hit
     SOURCES overflow_hit_tests.cpp
     LIBS tessera_scene_style tessera_paint tessera_style_properties tessera_style_stylesheet)

@@ -29,6 +29,10 @@ public:
     [[nodiscard]] bool scrollable_x() const;
     [[nodiscard]] bool scrollable_y() const;
     void set_content_size(float width, float height);
+    // Applies CSS `overflow: auto|scroll` per axis. A node already scrollable by other means (a
+    // `Scroll` element, a virtual list) is left alone.
+    void set_css_scroll(bool x, bool y);
+    [[nodiscard]] bool css_scrollable() const;
     [[nodiscard]] float content_width() const;
     [[nodiscard]] float content_height() const;
     [[nodiscard]] float scroll_x() const;

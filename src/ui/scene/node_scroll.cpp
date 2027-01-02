@@ -139,6 +139,27 @@ void NodeScrollApi::set_scrollable_y(bool scrollable) {
     set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
 }
 
+void NodeScrollApi::set_css_scroll(bool x, bool y) {
+    Node& self = node();
+    const bool owned_x = self.peek<NodeScroll>().css_scroll_x();
+    const bool owned_y = self.peek<NodeScroll>().css_scroll_y();
+    // Nothing of CSS's own and scrollable already: the axes belong to someone else.
+    if (!owned_x && !owned_y && (scrollable_x() || scrollable_y())) {
+        return;
+    }
+    // Only a change of the request acts, so a scroll lock that switched an axis off stays in force.
+    if (x == owned_x && y == owned_y) {
+        return;
+    }
+    self.slot<NodeScroll>().set_css_scroll(x, y);
+    if (x != owned_x) {
+        set_scrollable_x(x);
+    }
+    if (y != owned_y) {
+        set_scrollable_y(y);
+    }
+}
+
 void NodeScrollApi::set_content_size(float width, float height) {
     Node& self = node();
     const float next_width = std::max(0.0f, std::isfinite(width) ? width : 0.0f);

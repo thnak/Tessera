@@ -108,6 +108,8 @@ struct ResolvedStyle {
     // box).
     bool inline_align_self = false;
     Overflow overflow = Overflow::Visible;
+    // `auto` or `scroll` on either axis. Separate from `overflow`, which reads `hidden` on y first.
+    bool scroll_container = false;
     BoxSizing box_sizing = BoxSizing::ContentBox;
 
     Length width;

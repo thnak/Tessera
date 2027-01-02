@@ -145,9 +145,8 @@ SubtreeLayers fold_subtree(Node& node, SubtreeLayers layers) {
 
 void sync_clip_shape(Node& node, const style::ComputedStyle& style, SceneStyleSyncResult& result);
 
-// `overflow: hidden|clip` keeps hits inside the box. `auto` and `scroll` are left alone: CSS does
-// not yet make a node scrollable, so clipping their hits would leave the overflowed content
-// unreachable.
+// `overflow: hidden|clip` keeps hits inside the box. An `auto` or `scroll` box does that through
+// its scroll container.
 bool clips_hit_testing(const Node& node, const style::ComputedStyle& style) {
     const style::Keyword x = style.keyword(style::PropertyId::OverflowX);
     const style::Keyword y = style.keyword(style::PropertyId::OverflowY);

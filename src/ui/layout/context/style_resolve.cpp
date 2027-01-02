@@ -283,6 +283,7 @@ ResolvedStyle resolve_style(const ComputedStyle& computed, const LayoutViewport&
     const bool clip_y = overflow_y.is("hidden") || overflow_y.is("clip");
     const bool scroll_x = overflow_x.is("scroll") || overflow_x.is("auto");
     const bool scroll_y = overflow_y.is("scroll") || overflow_y.is("auto");
+    out.scroll_container = scroll_x || scroll_y;
     if (clip_y) {
         out.overflow = Overflow::Hidden;
     } else if (scroll_y) {

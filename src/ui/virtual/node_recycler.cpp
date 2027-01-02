@@ -99,6 +99,7 @@ void clear_node_item_state(Node& node) noexcept {
     (void)sticky::set(node, std::nullopt);
     node.set_sticky(false);
     node.set_paint_outsets(Node::PaintOutsets{});
+    node.set_css_scroll(false, false);
     node.set_scrollable_x(false);
     node.set_scrollable_y(false);
     node.set_content_size(0.0f, 0.0f);

@@ -49,12 +49,16 @@ Extent scrollable_overflow(const LayoutResult& result, std::size_t at) {
 
 } // namespace
 
-// Only the `Scroll` element gets it: a VirtualList/VirtualGrid owns its content size (its total
-// extent, which its rows do not fill), and a node whose caller declared a size (the harness
-// fixtures) keeps it.
+// Only the `Scroll` element and a box that declares `overflow: auto|scroll` get it: a
+// VirtualList/VirtualGrid owns its content size (its total extent, which its rows do not fill), and
+// a node whose caller declared a size (the harness fixtures) keeps it. A CSS box is measured before
+// it is scrollable: style sync turns its axes on after this layout pass.
 void produce_scroll_content(Node& node, const LayoutResult& result, const LayoutBox& box) {
-    if ((!node.scrollable_x() && !node.scrollable_y()) ||
-        node.element_kind() != ElementKind::Scroll) {
+    const ElementKind kind = node.element_kind();
+    const bool scrollable = node.scrollable_x() || node.scrollable_y();
+    const bool from_css = box.scroll_container && (!scrollable || node.css_scrollable()) &&
+                          kind != ElementKind::TextInput && kind != ElementKind::TextArea;
+    if (!from_css && !(scrollable && kind == ElementKind::Scroll)) {
         return;
     }
     if (result.subtree_boxes.size() == result.boxes.size()) {

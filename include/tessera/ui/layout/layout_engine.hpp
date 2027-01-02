@@ -275,6 +275,8 @@ struct LayoutBox {
     // carry the scroll container's end padding after it. Both fit the struct's padding.
     bool clips = false;
     bool out_of_flow = false;
+    // Declares `overflow: auto|scroll`, so its content size is measured for scrolling.
+    bool scroll_container = false;
 };
 
 struct LayoutResult {
